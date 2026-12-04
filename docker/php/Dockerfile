@@ -7,6 +7,20 @@ ARG COMPOSER_IMAGE=composer:2.11.3@sha256:5b2137f112f939a92788ceb5e55f54859d9dbf
 
 FROM ${COMPOSER_IMAGE} AS composer-bin
 
+FROM ${PHP_IMAGE} AS office-renderer
+
+ARG LIBREOFFICE_VERSION=4:26.8.3.1-0+deb13u1
+RUN set -eux; \
+    apt-get update; \
+    set -- "libreoffice-writer-nogui=${LIBREOFFICE_VERSION}" "libreoffice-calc-nogui=${LIBREOFFICE_VERSION}" fonts-liberation2; \
+    apt-get --simulate install --no-install-recommends "$@"; \
+    apt-get install -y --no-install-recommends "$@"; \
+    rm -rf /var/lib/apt/lists/*; \
+    install -d -m 2770 -o 0 -g 10001 /spool
+COPY --chmod=755 docker/office/render.sh /usr/local/bin/marketplace-office-render
+USER 10001:10001
+ENTRYPOINT ["/usr/local/bin/marketplace-office-render"]
+
 FROM ${PHP_IMAGE} AS base
 
 # PHP extensions are compiled from PHP's own source tree (docker-php-ext-install). The moderation tools come from
@@ -20,6 +34,7 @@ RUN set -eux; \
         tesseract-ocr tesseract-ocr-eng zbar-tools poppler-utils libimage-exiftool-perl qpdf; \
     docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp; \
     docker-php-ext-install -j"$(nproc)" bcmath exif gd intl pcntl pdo_pgsql zip; \
+    install -d -m 2770 -o 0 -g 10001 /spool; \
     php -r 'exit(extension_loaded("Zend OPcache") ? 0 : 1);'; \
     rm -rf /var/lib/apt/lists/* /tmp/*
 

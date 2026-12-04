@@ -1,5 +1,5 @@
 <x-form.card heading="Confirm your email">
-    <p class="text-sm text-slate-600">We sent a 6-digit code to <span class="font-medium text-slate-900">{{ $email }}</span>. It expires in 10 minutes.</p>
+    <p class="text-sm text-slate-600">We sent a 6-digit code to <span class="font-medium text-slate-900">{{ $email }}</span>. It expires in {{ $expiryWindow }}.</p>
 
     <form wire:submit="verify" class="mt-6 space-y-5" novalidate>
         <x-form.field name="code" label="6-digit code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required class="text-center text-2xl tracking-[0.5em]" />

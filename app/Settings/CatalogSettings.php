@@ -10,6 +10,9 @@ class CatalogSettings extends Settings
     /** When off, the website shows "Price on request" instead of indicative customer prices. */
     public bool $show_indicative_prices_publicly;
 
+    /** Round customer unit prices to a positive INR increment, expressed as a decimal. */
+    public string $price_rounding_increment;
+
     public static function group(): string
     {
         return 'catalog';

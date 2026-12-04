@@ -7,11 +7,13 @@ use App\Domain\Security\EmailOtp;
 use App\Domain\Security\OtpResult;
 use App\Enums\OtpPurpose;
 use App\Models\User;
+use App\Settings\SecuritySettings;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
-/** Confirms a buyer's email with the 6-digit code (10 minutes, 5 attempts, resend after 60 seconds). */
+/** Confirms a buyer's email with the 6-digit code using the configured security limits. */
 #[Title('Confirm your email')]
 class VerifyEmail extends Component
 {
@@ -70,8 +72,13 @@ class VerifyEmail extends Component
         return $user;
     }
 
-    public function render(): View
+    public function render(SecuritySettings $security): View
     {
-        return view('livewire.storefront.auth.verify-email', ['email' => $this->user()->email]);
+        $ttlMinutes = $security->otp_ttl_minutes;
+
+        return view('livewire.storefront.auth.verify-email', [
+            'email' => $this->user()->email,
+            'expiryWindow' => $ttlMinutes.' '.Str::plural('minute', $ttlMinutes),
+        ]);
     }
 }

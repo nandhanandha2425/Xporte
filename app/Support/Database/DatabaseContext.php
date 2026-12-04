@@ -5,6 +5,7 @@ namespace App\Support\Database;
 use App\Enums\AccountType;
 use App\Enums\DbActor;
 use App\Enums\UserStatus;
+use App\Enums\VendorStatus;
 use App\Models\User;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Connection;
@@ -80,7 +81,8 @@ final class DatabaseContext
     /** The context for a signed-in user: suspended or unknown accounts get the anonymous `public` context. */
     public function forUser(?Authenticatable $user): void
     {
-        if (! $user instanceof User || $user->status !== UserStatus::Active) {
+        if (! $user instanceof User || $user->status !== UserStatus::Active
+            || ($user->isVendor() && $user->vendorStatus() === VendorStatus::Suspended)) {
             $this->set(DbActor::Public);
 
             return;

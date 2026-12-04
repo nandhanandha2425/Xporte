@@ -2,6 +2,7 @@
 
 use App\Auth\Roles;
 use App\Domain\Security\SecureFiles;
+use App\Enums\ModerationStatus;
 use App\Enums\VendorStatus;
 use App\Models\Media;
 use App\Models\ProductRevision;
@@ -19,6 +20,7 @@ beforeEach(function () {
     $this->owner = User::factory()->vendor($vendor)->create()->fresh();
     $this->file = $vendor->addMediaFromString('%PDF-1.4 fixture')
         ->usingFileName('business-document.pdf')->toMediaCollection('documents', 'local');
+    $this->file->forceFill(['moderation_status' => ModerationStatus::Clean])->save();
     $this->files = app(SecureFiles::class);
 });
 
@@ -76,6 +78,7 @@ it('lets product reviewers open private revision files', function () {
         'custom_properties' => [],
         'generated_conversions' => [],
         'responsive_images' => [],
+        'moderation_status' => ModerationStatus::Clean,
     ]);
     $file->model()->associate($revision);
     $file->save();

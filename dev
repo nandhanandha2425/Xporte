@@ -44,7 +44,7 @@ cmd_setup() {
         chmod 600 .env
         info "Created .env with random local database passwords (mode 600, git-ignored)."
     fi
-    compose build app
+    compose build app office-renderer
     php_nodeps composer install --no-interaction --no-progress
     grep -q '^APP_KEY=base64:' .env || php_nodeps php artisan key:generate --no-interaction
     compose up -d --wait pgsql
@@ -83,6 +83,15 @@ cmd_test() {
         if [[ "$arg" == --coverage* ]]; then php_opts=(-d pcov.enabled=1); fi
     done
     php_cmd php "${php_opts[@]}" vendor/bin/pest "$@"
+}
+
+cmd_test_office() {
+    require_vendor
+    if running queue; then
+        compose exec "${TTY[@]}" queue php vendor/bin/pest tests/Integration/OfficeRendererTest.php "$@"
+    else
+        compose run --rm "${TTY[@]}" queue php vendor/bin/pest tests/Integration/OfficeRendererTest.php "$@"
+    fi
 }
 
 cmd_psql() {
@@ -125,6 +134,8 @@ cmd_check() {
     php_nodeps vendor/bin/phpstan analyse --memory-limit=1G --no-progress || status=1
     info "== Tests"
     cmd_test || status=1
+    info "== Isolated Office rendering"
+    cmd_test_office || status=1
     cmd_audit || status=1
     info "== Environment (OP-01)"
     python3 -I scripts/check-environment.py || status=1
@@ -145,6 +156,7 @@ Usage: ./dev <command> [args]
   npm | npx …      Run npm or npx in the Node container
   vite [stop]      Start (or stop) the Vite dev server on 127.0.0.1:5174
   test [args]      Pest test suite (--coverage turns pcov on)
+  test-office      Office rendering integration tests from the queue container
   pint [args]      Code style (Laravel Pint); ./dev pint --test only reports
   phpstan [args]   Static analysis (Larastan)
   psql [database]  psql as mp_app (default database: marketplace)
@@ -167,7 +179,7 @@ case "$command" in
     restart) compose restart "$@" ;;
     ps) compose --profile vite ps "$@" ;;
     logs) compose --profile vite logs -f --tail=200 "$@" ;;
-    build) compose build "$@" app ;;
+    build) compose build "$@" app office-renderer ;;
     artisan) php_cmd php artisan "$@" ;;
     php) php_cmd php "$@" ;;
     composer) php_nodeps composer "$@" ;;
@@ -175,6 +187,7 @@ case "$command" in
     npx) node_cmd npx "$@" ;;
     vite) cmd_vite "$@" ;;
     test) cmd_test "$@" ;;
+    test-office) cmd_test_office "$@" ;;
     pint) php_nodeps vendor/bin/pint "$@" ;;
     phpstan) php_nodeps vendor/bin/phpstan analyse --memory-limit=1G "$@" ;;
     psql) cmd_psql "$@" ;;

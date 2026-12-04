@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Auth\Permissions;
 use App\Domain\Security\SecureFiles;
+use App\Enums\ModerationStatus;
 use App\Models\Media;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -19,6 +21,12 @@ final class SecureFileController
     {
         abort_unless((string) $request->query('viewer') === (string) $request->user()?->getAuthIdentifier(), 403);
         Gate::authorize('view', $media);
+        abort_if($media->getCustomProperty('retired', false) === true, 404);
+        if ($media->moderation_status === ModerationStatus::Flagged) {
+            Gate::authorize(Permissions::MODERATION_VIEW);
+        } else {
+            abort_unless(in_array($media->moderation_status, [ModerationStatus::Clean, ModerationStatus::Cleared], true), 404);
+        }
 
         return $files->response($media);
     }

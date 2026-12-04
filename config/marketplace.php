@@ -27,4 +27,11 @@ return [
 
     'currency' => env('APP_CURRENCY', 'INR'),
 
+    'clamav' => [
+        'host' => env('CLAMAV_HOST', 'clamav'),
+        'port' => (int) env('CLAMAV_PORT', 3310),
+    ],
+
+    'youtube_key' => env('YOUTUBE_API_KEY'),
+
 ];

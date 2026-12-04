@@ -12,6 +12,8 @@ class CustomerProfile extends Model
     /** @use HasFactory<CustomerProfileFactory> */
     use HasFactory;
 
+    public const array CONTACT_FIELDS = ['company_name', 'gstin', 'address_line1', 'address_line2', 'city', 'state_code', 'pincode', 'country_code'];
+
     /** @var list<string> */
     protected $fillable = ['company_name', 'gstin', 'address_line1', 'address_line2', 'city', 'state_code', 'pincode', 'country_code'];
 

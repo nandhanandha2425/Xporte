@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Auth\Permissions as P;
+use App\Models\Banner;
 use App\Models\Media;
 use App\Models\Product;
 use App\Models\ProductRevision;
@@ -24,6 +25,7 @@ class MediaPolicy extends Policy
             'viewProductFile' => P::PRODUCTS_VIEW,
             'viewQuotationFile' => P::QUOTATIONS_VIEW,
             'viewOfferPdf' => P::QUOTATIONS_DOWNLOAD_PDF,
+            'viewContentFile' => P::CONTENT_VIEW,
         ];
     }
 
@@ -38,6 +40,7 @@ class MediaPolicy extends Policy
             (new Product)->getMorphClass(), (new ProductRevision)->getMorphClass() => 'viewProductFile',
             (new Quotation)->getMorphClass() => 'viewQuotationFile',
             (new QuotationOffer)->getMorphClass() => 'viewOfferPdf',
+            (new Banner)->getMorphClass() => 'viewContentFile',
             default => null,
         };
 
@@ -62,5 +65,10 @@ class MediaPolicy extends Policy
     public function viewOfferPdf(User $user): bool
     {
         return $this->staffMay($user, 'viewOfferPdf');
+    }
+
+    public function viewContentFile(User $user): bool
+    {
+        return $this->staffMay($user, 'viewContentFile');
     }
 }

@@ -2,3 +2,4 @@
 # storage/ and git history out of every build.
 *
 !docker/php/conf.d/
+!docker/office/render.sh

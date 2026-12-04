@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Filament\Shared\Pages\ResetPassword;
 use App\Filament\Vendor\Pages\Dashboard;
+use App\Http\Middleware\RequireApprovedVendor;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetDatabaseContext;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
@@ -67,6 +68,10 @@ class VendorPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
+                RequireApprovedVendor::class,
+            ])
+            ->persistentMiddleware([
+                RequireApprovedVendor::class,
             ]);
     }
 }

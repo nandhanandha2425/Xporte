@@ -138,6 +138,11 @@ def config_checks() -> None:
             problems.append("runs as root")
         if name in INTERNAL_ONLY_SERVICES and set(svc.get("networks") or {}) != {"internal"}:
             problems.append("has internet access")
+        if name == "office-renderer" and (
+                svc.get("network_mode") != "none" or svc.get("user") != "10001:10001" or
+                {(v.get("type"), v.get("source"), v.get("target")) for v in svc.get("volumes") or []}
+                != {("volume", "office-spool", "/spool")}):
+            problems.append("renderer has access outside its spool")
         check(f"service {name}", not problems, "; ".join(problems))
     internal = config.get("networks", {}).get("internal", {})
     check("network 'internal' has no route out", internal.get("internal") is True)
@@ -177,6 +182,11 @@ def runtime_checks() -> None:
         networks = set(c["NetworkSettings"]["Networks"])
         if name in INTERNAL_ONLY_SERVICES and networks != {f"{PROJECT}_internal"}:
             problems.append(f"networks {sorted(networks)}")
+        if name == "office-renderer" and (
+                hc.get("NetworkMode") != "none" or c["Config"].get("User") != "10001:10001" or
+                {(m.get("Type"), m.get("Name"), m.get("Destination")) for m in c.get("Mounts", [])
+                 if m.get("Type") != "tmpfs"} != {("volume", f"{PROJECT}_office-spool", "/spool")}):
+            problems.append("renderer has access outside its spool")
         check(f"container {name}", not problems, "; ".join(problems))
     net = docker("network", "inspect", f"{PROJECT}_internal", "--format", "{{.Internal}}").stdout.strip()
     check("internal network is internal-only at runtime", net == "true")

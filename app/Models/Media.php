@@ -10,6 +10,8 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media as BaseMedia;
  * A stored file (Spatie Media Library). Files live on private disks and reach browsers only through SecureFiles
  * (docs/plan.md §5 level 2). vendor_id or customer_id records the owner for row-level security; files with neither,
  * such as offer PDFs, are visible to staff only.
+ *
+ * @property ModerationStatus $moderation_status
  */
 class Media extends BaseMedia
 {

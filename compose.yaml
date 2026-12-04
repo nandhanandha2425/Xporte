@@ -65,6 +65,38 @@ services:
     command: ["php", "artisan", "queue:listen", "--tries=3", "--timeout=300", "--memory=768", "--sleep=1"]
     mem_limit: 1536m
     cpus: 2.0
+    group_add: ["10001"]
+    volumes:
+      - type: bind
+        source: .
+        target: /app
+      - composer:/composer
+      - office-spool:/spool
+    depends_on:
+      pgsql:
+        condition: service_healthy
+      office-renderer:
+        condition: service_started
+
+  office-renderer:
+    <<: *hardened
+    image: marketplace/office-renderer:local
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+      target: office-renderer
+    user: "10001:10001"
+    network_mode: none
+    environment:
+      HOME: /tmp
+      SAL_DISABLE_OPENCL: "1"
+    volumes:
+      - office-spool:/spool
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+    mem_limit: 768m
+    pids_limit: 64
+    cpus: 1.0
 
   scheduler:
     <<: *php
@@ -200,3 +232,4 @@ volumes:
   clamav-db:
   composer:
   npm-cache:
+  office-spool:

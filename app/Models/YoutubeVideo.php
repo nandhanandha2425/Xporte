@@ -24,6 +24,12 @@ class YoutubeVideo extends Model
         ];
     }
 
+    public function isVisible(): bool
+    {
+        return $this->is_public !== false && $this->is_embeddable === true
+            && in_array($this->status, [YoutubeVideoStatus::Approved, YoutubeVideoStatus::ChangedAfterApproval], true);
+    }
+
     /** @return BelongsTo<User, $this> */
     public function approver(): BelongsTo
     {

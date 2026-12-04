@@ -17,8 +17,8 @@ enum OtpResult: string
     {
         return match ($this) {
             self::Sent => 'We have emailed you a 6-digit code.',
-            self::TooSoon => 'Please wait a minute before asking for another code.',
-            self::TooManySends => 'Too many codes requested. Please try again in 15 minutes.',
+            self::TooSoon => 'Please wait for the resend countdown before asking for another code.',
+            self::TooManySends => 'Too many codes requested. Please try again later.',
             self::Verified => 'Your email address is confirmed.',
             self::Invalid => 'That code is not correct.',
             self::Expired => 'That code has expired. Please ask for a new one.',

@@ -7,6 +7,7 @@ use App\Livewire\Storefront\Auth\Register;
 use App\Livewire\Storefront\Auth\ResetPassword;
 use App\Livewire\Storefront\Auth\VerifyEmail;
 use App\Models\User;
+use App\Settings\SecuritySettings;
 use Illuminate\Auth\Notifications\ResetPassword as ResetNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -89,4 +90,16 @@ it('lets a guest buyer claim their account with a single-use password reset link
     expect($buyer->is_guest)->toBeFalse()
         ->and(Hash::check('GuestNewPassword84', $buyer->password))->toBeTrue()
         ->and(Password::broker()->tokenExists($buyer, $notification->token))->toBeFalse();
+});
+
+it('shows the configured email verification code expiry window', function () {
+    $buyer = User::factory()->unverified()->create();
+    $this->actingAs($buyer);
+
+    $settings = app(SecuritySettings::class);
+    $settings->otp_ttl_minutes = 7;
+    Livewire::test(VerifyEmail::class)->assertSee('It expires in 7 minutes.');
+
+    $settings->otp_ttl_minutes = 1;
+    Livewire::test(VerifyEmail::class)->assertSee('It expires in 1 minute.');
 });

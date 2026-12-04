@@ -5,6 +5,7 @@ namespace App\Domain\Security;
 use App\Enums\OtpPurpose;
 use App\Models\EmailOtp as EmailOtpRecord;
 use App\Notifications\EmailCode;
+use App\Settings\SecuritySettings;
 use App\Support\Database\DatabaseContext;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -20,17 +21,10 @@ use SensitiveParameter;
  */
 final class EmailOtp
 {
-    public const int CODE_TTL_MINUTES = 10;
-
-    public const int MAX_ATTEMPTS = 5;
-
-    public const int RESEND_AFTER_SECONDS = 60;
-
-    public const int MAX_SENDS = 3;
-
-    public const int SEND_WINDOW_SECONDS = 900;
-
-    public function __construct(private readonly DatabaseContext $context) {}
+    public function __construct(
+        private readonly DatabaseContext $context,
+        private readonly SecuritySettings $settings,
+    ) {}
 
     public function send(string $email, OtpPurpose $purpose, ?Model $subject = null, ?string $ip = null): OtpResult
     {
@@ -43,13 +37,13 @@ final class EmailOtp
                 ]);
                 $now = now();
                 $recent = $this->sends($email, $purpose)
-                    ->where('last_sent_at', '>', $now->copy()->subSeconds(self::SEND_WINDOW_SECONDS))
-                    ->latest('last_sent_at')->limit(self::MAX_SENDS)->get();
+                    ->where('last_sent_at', '>', $now->copy()->subSeconds($this->settings->otp_send_window_seconds))
+                    ->latest('last_sent_at')->limit($this->settings->otp_sends)->get();
 
-                if ($recent->first()?->last_sent_at->gt($now->copy()->subSeconds(self::RESEND_AFTER_SECONDS))) {
+                if ($recent->first()?->last_sent_at->gt($now->copy()->subSeconds($this->settings->otp_resend_seconds))) {
                     return OtpResult::TooSoon;
                 }
-                if ($recent->count() >= self::MAX_SENDS) {
+                if ($recent->count() >= $this->settings->otp_sends) {
                     return OtpResult::TooManySends;
                 }
 
@@ -63,7 +57,7 @@ final class EmailOtp
                     'subject_type' => $subject?->getMorphClass(),
                     'subject_id' => $subject?->getKey(),
                     'code_hash' => $this->hash($email, $purpose, $code),
-                    'expires_at' => $now->copy()->addMinutes(self::CODE_TTL_MINUTES),
+                    'expires_at' => $now->copy()->addMinutes($this->settings->otp_ttl_minutes),
                     'attempts' => 0,
                     'sends' => $recent->count() + 1,
                     'last_sent_at' => $now,
@@ -77,7 +71,7 @@ final class EmailOtp
                 return $result;
             }
 
-            Notification::route('mail', $email)->notify(new EmailCode($result, $purpose, self::CODE_TTL_MINUTES));
+            Notification::route('mail', $email)->notify(new EmailCode($result, $purpose, $this->settings->otp_ttl_minutes));
 
             return OtpResult::Sent;
         });
@@ -98,7 +92,7 @@ final class EmailOtp
             if ($record === null) {
                 return OtpResult::Expired;
             }
-            if ($record->attempts >= self::MAX_ATTEMPTS) {
+            if ($record->attempts >= $this->settings->otp_attempts) {
                 return OtpResult::Locked;
             }
             if ($record->expires_at->isPast()) {
@@ -108,7 +102,7 @@ final class EmailOtp
             if (strlen($code) !== 6 || ! hash_equals($record->code_hash, $this->hash($email, $purpose, $code))) {
                 $record->forceFill(['attempts' => $record->attempts + 1])->save();
 
-                return $record->attempts >= self::MAX_ATTEMPTS ? OtpResult::Locked : OtpResult::Invalid;
+                return $record->attempts >= $this->settings->otp_attempts ? OtpResult::Locked : OtpResult::Invalid;
             }
 
             $record->forceFill(['consumed_at' => now()])->save();
@@ -125,7 +119,7 @@ final class EmailOtp
             return 0;
         }
 
-        return max(0, self::RESEND_AFTER_SECONDS - (int) $current->last_sent_at->diffInSeconds(now()));
+        return max(0, $this->settings->otp_resend_seconds - (int) $current->last_sent_at->diffInSeconds(now()));
     }
 
     /** @return Builder<EmailOtpRecord> */

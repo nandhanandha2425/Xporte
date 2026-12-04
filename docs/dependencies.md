@@ -146,6 +146,12 @@ The inherited Phase 1 lock file was checked against Packagist release metadata a
 - Livewire 4.4.11 uses MIT and supports the Laravel 13 Illuminate components. [Livewire](https://packagist.org/packages/livewire/livewire)
 - Spatie Permission 8.5.2, Activity Log 5.1.6, Settings 3.10.3 and Media Library 11.23.15 use MIT and support Laravel 13. Activity Log requires PHP 8.4. [Permission](https://packagist.org/packages/spatie/laravel-permission) · [Activity Log](https://packagist.org/packages/spatie/laravel-activitylog) · [Settings](https://packagist.org/packages/spatie/laravel-settings) · [Media Library](https://packagist.org/packages/spatie/laravel-medialibrary)
 
+## Phase 2 Office rendering (2026-12-04)
+
+Debian trixie’s signed repositories provide the headless Writer and Calc packages. The image uses the exact security build `4:26.8.3.1-0+deb13u1`. The Debian security tracker lists the current trixie build as fixed for its outstanding actionable advisories, with two older issues listed as unimportant. The Docker build simulates the package install before installing it. [Writer package](https://packages.debian.org/trixie/libreoffice-writer-nogui) · [Calc package](https://packages.debian.org/trixie/libreoffice-calc-nogui) · [Debian security tracker](https://security-tracker.debian.org/tracker/source-package/libreoffice)
+
+LibreOffice is an MPL 2.0 process in a separate rootless container. The container runs as an unprivileged user with a read-only root, no network, a bounded temporary filesystem and one private spool shared with the queue worker. It receives Office files after malware and archive checks. It returns PDF renditions for full page scans. [LibreOffice licensing](https://www.libreoffice.org/licenses/) · [Headless command parameters](https://help.libreoffice.org/latest/en-US/text/shared/guide/start_parameters.html)
+
 ## Planned for later phases (verified again when installed)
 
 | Phase | Packages |

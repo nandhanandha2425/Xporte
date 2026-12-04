@@ -11,10 +11,14 @@ use Spatie\LaravelSettings\Settings;
  */
 class TaxSettings extends Settings
 {
-    /** @var list<array{gstin: string, state_code: string, label: string}> */
+    /**
+     * @phpstan-var list<array{gstin: string, state_code: string, label: string}>
+     */
     public array $registrations;
 
-    /** @var array<int|string, array{name: string, utgst: bool}> GST state code => name and whether UTGST applies */
+    /**
+     * @phpstan-var array<int|string, array{name: string, utgst: bool}>
+     */
     public array $states;
 
     /** @var list<string> GST rates in percent, as decimal strings */

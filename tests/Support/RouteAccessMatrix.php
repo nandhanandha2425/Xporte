@@ -68,6 +68,42 @@ final class RouteAccessMatrix
                 '200' => self::DASHBOARD_STAFF,
                 '302 /admin/multi-factor-authentication/set-up' => ['staff_no_mfa'],
             ]),
+            'filament.admin.resources.moderation.index' => self::outcomes('403', [
+                '302 /admin/login' => ['guest'],
+                '200' => ['staff_super_admin', 'staff_admin', 'staff_catalog'],
+                '302 /admin/multi-factor-authentication/set-up' => ['staff_no_mfa'],
+            ]),
+            'filament.admin.resources.vendors.index' => self::outcomes('403', [
+                '302 /admin/login' => ['guest'],
+                '200' => self::DASHBOARD_STAFF,
+                '302 /admin/multi-factor-authentication/set-up' => ['staff_no_mfa'],
+            ]),
+            'filament.admin.resources.customers.index' => self::outcomes('403', [
+                '302 /admin/login' => ['guest'],
+                '200' => ['staff_super_admin', 'staff_admin', 'staff_sales', 'staff_support'],
+                '302 /admin/multi-factor-authentication/set-up' => ['staff_no_mfa'],
+            ]),
+            'filament.admin.resources.categories.index' => self::outcomes('403', [
+                '302 /admin/login' => ['guest'],
+                '200' => ['staff_super_admin', 'staff_admin', 'staff_catalog'],
+                '302 /admin/multi-factor-authentication/set-up' => ['staff_no_mfa'],
+            ]),
+            'filament.admin.resources.markup-rules.index' => self::outcomes('403', [
+                '302 /admin/login' => ['guest'],
+                '200' => ['staff_super_admin', 'staff_admin', 'staff_sales'],
+                '302 /admin/multi-factor-authentication/set-up' => ['staff_no_mfa'],
+            ]),
+            'filament.admin.pages.settings.catalog' => self::outcomes('403', [
+                '302 /admin/login' => ['guest'],
+                '200' => ['staff_super_admin'],
+                '302 /admin/multi-factor-authentication/set-up' => ['staff_no_mfa'],
+            ]),
+            'filament.admin.pages.settings.tax' => self::outcomes('403', [
+                '302 /admin/login' => ['guest'],
+                '200' => ['staff_super_admin'],
+                '302 /admin/multi-factor-authentication/set-up' => ['staff_no_mfa'],
+            ]),
+            ...self::phaseTwoAdminRoutes(),
             'filament.admin.auth.profile' => self::outcomes('403', [
                 '302 /admin/login' => ['guest'],
                 '200' => [...self::DASHBOARD_STAFF, 'staff_no_role'],
@@ -85,7 +121,11 @@ final class RouteAccessMatrix
             'filament.vendor.auth.password-reset.reset' => self::everyone('403'), // unsigned link
             'filament.vendor.auth.logout' => self::outcomes('403', ['302 /vendor/login' => ['guest', ...self::PANEL_VENDORS]]),
             'filament.vendor.pages.dashboard' => self::outcomes('403', ['302 /vendor/login' => ['guest'], '200' => self::PANEL_VENDORS]),
-            'filament.vendor.auth.profile' => self::outcomes('403', ['302 /vendor/login' => ['guest'], '200' => self::PANEL_VENDORS]),
+            'filament.vendor.auth.profile' => self::outcomes('403', [
+                '302 /vendor/login' => ['guest'],
+                '200' => ['vendor_approved'],
+                '302 /vendor' => ['vendor_draft', 'vendor_pending', 'vendor_rejected'],
+            ]),
 
             // Filament export and import downloads: staff-only tables, so no one else can see a record.
             'filament.exports.download' => self::outcomes('404', ['401' => ['guest']]),
@@ -109,6 +149,36 @@ final class RouteAccessMatrix
     public static function key(Route $route): string
     {
         return $route->getName() ?? $route->methods()[0].' '.(string) preg_replace('/^livewire-[0-9a-f]+/', 'livewire-*', $route->uri());
+    }
+
+    /** @return array<string, array<string, string>> */
+    private static function phaseTwoAdminRoutes(): array
+    {
+        $content = ['staff_super_admin', 'staff_admin', 'staff_support'];
+        $routes = [
+            'resources.activity-log.index' => ['staff_super_admin', 'staff_admin'],
+            'resources.announcements.index' => $content,
+            'resources.banners.index' => $content,
+            'resources.blocklist.index' => ['staff_super_admin', 'staff_admin'],
+            'resources.contact-enquiries.index' => $content,
+            'resources.faqs.index' => $content,
+            'resources.pages.index' => $content,
+            'resources.roles.index' => ['staff_super_admin'],
+            'resources.staff.index' => ['staff_super_admin', 'staff_admin'],
+            'pages.settings.brand' => ['staff_super_admin'],
+            'pages.settings.quotations' => ['staff_super_admin'],
+            'pages.settings.security' => ['staff_super_admin'],
+        ];
+        $rules = [];
+        foreach ($routes as $name => $roles) {
+            $rules['filament.admin.'.$name] = self::outcomes('403', [
+                '302 /admin/login' => ['guest'],
+                '200' => $roles,
+                '302 /admin/multi-factor-authentication/set-up' => ['staff_no_mfa'],
+            ]);
+        }
+
+        return $rules;
     }
 
     /** A request path for the route, with sample values for its parameters (none of them refer to real records). */

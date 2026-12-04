@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\VendorStatus;
 use App\Models\User;
 use LogicException;
 
@@ -28,7 +29,8 @@ abstract class Policy
 
     protected function ownsVendorRecord(User $user, ?int $vendorId): bool
     {
-        return $vendorId !== null && $user->isVendor() && $user->isActive() && $user->vendor_id === $vendorId;
+        return $vendorId !== null && $user->isVendor() && $user->isActive() && $user->vendor_id === $vendorId
+            && $user->vendorStatus() !== VendorStatus::Suspended;
     }
 
     protected function ownsCustomerRecord(User $user, ?int $customerId): bool
