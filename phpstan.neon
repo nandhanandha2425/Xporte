@@ -10,3 +10,5 @@ parameters:
         - database
         - routes
     tmpDir: storage/framework/cache/phpstan
+    # Read each model's casts() method, so enum, date and encrypted casts are typed (models declare it as array).
+    parseModelCastsMethod: true

@@ -138,11 +138,18 @@ against the `v13.11.0` tag on GitHub.
 - **laravel/sail:** its non-root container user breaks file ownership under rootless Docker.
 - **filament-shield:** not needed.
 
+## Phase 1 lock file verification (2026-12-04)
+
+The inherited Phase 1 lock file was checked against Packagist release metadata and inside the rootless PHP 8.4.28 container. Composer accepted the platform requirements and the locked dry run required no changes. The locked audit reported no advisories or abandoned packages. The project licence check passed. This is a verification of the existing lock file.
+
+- Filament 5.12.4 and its Media Library and Settings plugins use MIT. Filament Support accepts Laravel 13 and Livewire 4.4.9 or later. Filament supplies the authenticator and QR dependencies through Composer. [Filament](https://packagist.org/packages/filament/filament) · [Support](https://packagist.org/packages/filament/support) · [Media Library plugin](https://packagist.org/packages/filament/spatie-laravel-media-library-plugin) · [Settings plugin](https://packagist.org/packages/filament/spatie-laravel-settings-plugin)
+- Livewire 4.4.11 uses MIT and supports the Laravel 13 Illuminate components. [Livewire](https://packagist.org/packages/livewire/livewire)
+- Spatie Permission 8.5.2, Activity Log 5.1.6, Settings 3.10.3 and Media Library 11.23.15 use MIT and support Laravel 13. Activity Log requires PHP 8.4. [Permission](https://packagist.org/packages/spatie/laravel-permission) · [Activity Log](https://packagist.org/packages/spatie/laravel-activitylog) · [Settings](https://packagist.org/packages/spatie/laravel-settings) · [Media Library](https://packagist.org/packages/spatie/laravel-medialibrary)
+
 ## Planned for later phases (verified again when installed)
 
 | Phase | Packages |
 |---|---|
-| 1 | filament/filament 5.x and livewire/livewire 4.x, spatie/laravel-permission, spatie/laravel-activitylog, spatie/laravel-settings, spatie/laravel-medialibrary, and pragmarx/google2fa with bacon/bacon-qr-code only if Filament's two-factor login needs them |
 | 2 | spatie/laravel-honeypot |
 | 4 | spatie/laravel-sitemap, @fontsource-variable/inter, pest-plugin-browser with Playwright |
 | 5 | barryvdh/laravel-dompdf (dompdf is LGPL-2.1, as approved in the plan) |

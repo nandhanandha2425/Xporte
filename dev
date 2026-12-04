@@ -49,6 +49,7 @@ cmd_setup() {
     grep -q '^APP_KEY=base64:' .env || php_nodeps php artisan key:generate --no-interaction
     compose up -d --wait pgsql
     php_cmd php artisan migrate --no-interaction --force
+    php_cmd php artisan app:sync-permissions --no-interaction
     node_cmd npm ci --no-audit
     node_cmd npm run build
     info "Setup complete. Start the stack with ./dev up"

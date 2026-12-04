@@ -1,0 +1,160 @@
+<?php
+
+namespace Tests\Support;
+
+use Illuminate\Routing\Route;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * AC-01: the expected result of every route for every persona (docs/plan.md §12). Results are written as the status
+ * code, plus the redirect path for redirects ("302 /login"). Routes are keyed by name, or by method and URI when
+ * unnamed. tests/Feature/Access/RouteAccessTest.php fails when a route has no entry here, or an entry has no route.
+ */
+final class RouteAccessMatrix
+{
+    private const array CUSTOMERS = ['customer', 'customer_unverified', 'customer_guest', 'customer_suspended'];
+
+    /** Vendors that may sign in to the supplier panel: every status except suspended (AC-05). */
+    private const array PANEL_VENDORS = ['vendor_draft', 'vendor_pending', 'vendor_approved', 'vendor_rejected'];
+
+    private const array VENDORS = [...self::PANEL_VENDORS, 'vendor_suspended'];
+
+    /** Staff roles with the dashboard permission and two-factor sign-in set up. */
+    private const array DASHBOARD_STAFF = ['staff_super_admin', 'staff_admin', 'staff_sales', 'staff_catalog', 'staff_support'];
+
+    private const array STAFF = [...self::DASHBOARD_STAFF, 'staff_no_role', 'staff_no_mfa', 'staff_suspended'];
+
+    /** @return array<string, array<string, string>> route key => persona => expected result */
+    public static function expectations(): array
+    {
+        $signedInElsewhere = self::outcomes('', [
+            '200' => ['guest'],
+            '302 /account' => self::CUSTOMERS,
+            '302 /vendor' => self::VENDORS,
+            '302 /admin' => self::STAFF,
+        ]);
+
+        return [
+            // Customer website.
+            'home' => self::everyone('200'),
+            'login' => $signedInElsewhere,
+            'register' => $signedInElsewhere,
+            'password.request' => $signedInElsewhere,
+            'password.reset' => $signedInElsewhere,
+            'verification.notice' => self::outcomes('403', [
+                '302 /login' => ['guest'],
+                '200' => ['customer_unverified'],
+                '302 /account' => ['customer', 'customer_guest'],
+            ]),
+            'account' => self::outcomes('403', [
+                '302 /login' => ['guest'],
+                '200' => ['customer', 'customer_guest'],
+                '302 /verify-email' => ['customer_unverified'],
+            ]),
+            'logout' => self::outcomes('302 /', ['302 /login' => ['guest']]),
+            // An unknown file is not found for everyone signed in; SecureFilesTest covers real files and signatures.
+            'files.show' => self::outcomes('404', ['302 /login' => ['guest']]),
+
+            // Admin panel: staff only, with two-factor sign-in (docs/plan.md §2, AC-01).
+            'filament.admin.auth.login' => self::outcomes('302 /admin', ['200' => ['guest']]),
+            'filament.admin.auth.password-reset.request' => self::outcomes('302 /admin', ['200' => ['guest']]),
+            'filament.admin.auth.password-reset.reset' => self::everyone('403'), // unsigned link
+            'filament.admin.auth.logout' => self::outcomes('403', [
+                '302 /admin/login' => ['guest', ...self::DASHBOARD_STAFF, 'staff_no_role', 'staff_no_mfa'],
+            ]),
+            'filament.admin.pages.dashboard' => self::outcomes('403', [
+                '302 /admin/login' => ['guest'],
+                '200' => self::DASHBOARD_STAFF,
+                '302 /admin/multi-factor-authentication/set-up' => ['staff_no_mfa'],
+            ]),
+            'filament.admin.auth.profile' => self::outcomes('403', [
+                '302 /admin/login' => ['guest'],
+                '200' => [...self::DASHBOARD_STAFF, 'staff_no_role'],
+                '302 /admin/multi-factor-authentication/set-up' => ['staff_no_mfa'],
+            ]),
+            'filament.admin.auth.multi-factor-authentication.set-up-required' => self::outcomes('403', [
+                '302 /admin/login' => ['guest'],
+                '302 /admin/profile' => [...self::DASHBOARD_STAFF, 'staff_no_role'],
+                '200' => ['staff_no_mfa'],
+            ]),
+
+            // Supplier panel: vendor accounts that are not suspended.
+            'filament.vendor.auth.login' => self::outcomes('302 /vendor', ['200' => ['guest']]),
+            'filament.vendor.auth.password-reset.request' => self::outcomes('302 /vendor', ['200' => ['guest']]),
+            'filament.vendor.auth.password-reset.reset' => self::everyone('403'), // unsigned link
+            'filament.vendor.auth.logout' => self::outcomes('403', ['302 /vendor/login' => ['guest', ...self::PANEL_VENDORS]]),
+            'filament.vendor.pages.dashboard' => self::outcomes('403', ['302 /vendor/login' => ['guest'], '200' => self::PANEL_VENDORS]),
+            'filament.vendor.auth.profile' => self::outcomes('403', ['302 /vendor/login' => ['guest'], '200' => self::PANEL_VENDORS]),
+
+            // Filament export and import downloads: staff-only tables, so no one else can see a record.
+            'filament.exports.download' => self::outcomes('404', ['401' => ['guest']]),
+            'filament.imports.failed-rows.download' => self::outcomes('404', ['401' => ['guest']]),
+
+            // Livewire endpoints and scripts.
+            'default-livewire.update' => self::everyone('404'), // not a Livewire request
+            'livewire.upload-file' => self::everyone('401'), // unsigned
+            'livewire.preview-file' => self::everyone('401'), // unsigned
+            'GET livewire-*/livewire.js' => self::everyone('200'),
+            'GET livewire-*/livewire.min.js.map' => self::everyone('200'),
+            'GET livewire-*/livewire.csp.min.js.map' => self::everyone('200'),
+            'GET livewire-*/js/{component}.js' => self::everyone('404'),
+            'GET livewire-*/css/{component}.css' => self::everyone('404'),
+            'GET livewire-*/css/{component}.global.css' => self::everyone('404'),
+
+            'GET up' => self::everyone('200'),
+        ];
+    }
+
+    public static function key(Route $route): string
+    {
+        return $route->getName() ?? $route->methods()[0].' '.(string) preg_replace('/^livewire-[0-9a-f]+/', 'livewire-*', $route->uri());
+    }
+
+    /** A request path for the route, with sample values for its parameters (none of them refer to real records). */
+    public static function uri(Route $route): string
+    {
+        return '/'.ltrim((string) preg_replace_callback('/\{([^}:?]+)(?::[^}]+)?\??\}/', fn (array $match) => match ($match[1]) {
+            'media' => '00000000-0000-4000-8000-000000000000',
+            'export', 'import' => '999999',
+            'component' => 'missing-component',
+            'filename' => 'missing.png',
+            default => 'sample-'.$match[1],
+        }, $route->uri()), '/');
+    }
+
+    /** @param  TestResponse<Response>  $response */
+    public static function outcome(TestResponse $response): string
+    {
+        $status = (string) $response->getStatusCode();
+        if (! $response->isRedirect()) {
+            return $status;
+        }
+
+        $path = parse_url((string) $response->headers->get('Location'), PHP_URL_PATH);
+
+        return $status.' '.(is_string($path) && $path !== '' ? $path : '/');
+    }
+
+    /** @return array<string, string> */
+    private static function everyone(string $outcome): array
+    {
+        return array_fill_keys(Personas::ALL, $outcome);
+    }
+
+    /**
+     * @param  array<int|string, list<string>>  $exceptions  outcome => personas (PHP turns keys such as '200' into ints)
+     * @return array<string, string>
+     */
+    private static function outcomes(string $otherwise, array $exceptions): array
+    {
+        $outcomes = self::everyone($otherwise);
+        foreach ($exceptions as $outcome => $personas) {
+            foreach ($personas as $persona) {
+                $outcomes[$persona] = (string) $outcome;
+            }
+        }
+
+        return $outcomes;
+    }
+}

@@ -57,13 +57,13 @@ return [
     | providers to represent the model / table. These providers may then
     | be assigned to any extra authentication guards you have defined.
     |
-    | Supported: "database", "eloquent"
+    | Supported: "database", "eloquent", "eloquent-context" (App\Auth\ContextAwareUserProvider)
     |
     */
 
     'providers' => [
         'users' => [
-            'driver' => 'eloquent',
+            'driver' => 'eloquent-context',
             'model' => env('AUTH_MODEL', User::class),
         ],
 

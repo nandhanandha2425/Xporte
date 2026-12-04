@@ -7,5 +7,5 @@ it('answers the health check', function () {
 it('serves the home page', function () {
     $this->get('/')
         ->assertOk()
-        ->assertSee('<title>'.e(config('app.name')).'</title>', false);
+        ->assertSee('<title>'.e(config('app.name')).' · B2B sourcing made simple</title>', false);
 });

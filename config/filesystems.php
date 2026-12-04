@@ -30,11 +30,22 @@ return [
 
     'disks' => [
 
+        // Private files (originals, documents, offer PDFs). Never served directly: browsers get them only through
+        // App\Http\Controllers\SecureFileController, which checks permission (docs/plan.md §5 level 2).
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
-            'throw' => false,
+            'serve' => false,
+            'throw' => true,
+            'report' => false,
+        ],
+
+        // Uploads wait here until the safe-upload pipeline has checked them (v2.1 #4).
+        'quarantine' => [
+            'driver' => 'local',
+            'root' => storage_path('app/quarantine'),
+            'serve' => false,
+            'throw' => true,
             'report' => false,
         ],
 
