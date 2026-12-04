@@ -1,0 +1,30 @@
+<?php
+
+return [
+
+    /*
+    |--------------------------------------------------------------------------
+    | Display time zone
+    |--------------------------------------------------------------------------
+    |
+    | Every timestamp is stored in UTC (config/app.php). People see times in
+    | this zone; India Standard Time by default.
+    |
+    */
+
+    'display_timezone' => env('APP_DISPLAY_TIMEZONE', 'Asia/Kolkata'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Currency
+    |--------------------------------------------------------------------------
+    |
+    | ISO 4217 code for every amount in the marketplace. Amounts are formatted
+    | for the application locale (APP_LOCALE, en_IN by default), which gives
+    | Indian digit grouping such as ₹12,34,567.50.
+    |
+    */
+
+    'currency' => env('APP_CURRENCY', 'INR'),
+
+];

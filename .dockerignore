@@ -1,0 +1,4 @@
+# Build context allowlist: only the files the images actually copy. Keeps .env, vendor/, node_modules/,
+# storage/ and git history out of every build.
+*
+!docker/php/conf.d/

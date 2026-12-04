@@ -1,0 +1,187 @@
+#!/usr/bin/env bash
+# ./dev — developer entry point for the marketplace. Everything runs in containers under rootless Docker; nothing
+# (PHP, Composer, Node, npm) is installed on the host. Run ./dev help for the command list.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$ROOT"
+
+# Only ever talk to the rootless daemon, never to the system-wide socket.
+unset DOCKER_HOST
+export DOCKER_CONTEXT=rootless
+
+TTY=()
+if [[ ! -t 0 || ! -t 1 ]]; then TTY=(-T); fi
+
+compose() { docker compose "$@"; }
+die() { printf '\033[31m%s\033[0m\n' "$*" >&2; exit 1; }
+info() { printf '\033[36m%s\033[0m\n' "$*"; }
+
+require_env() { [[ -f .env ]] || die "No .env yet. Run ./dev setup first."; }
+require_vendor() { [[ -f vendor/autoload.php ]] || die "PHP dependencies are missing. Run ./dev setup first."; }
+running() { [[ -n "$(compose ps --status running --quiet "$1" 2>/dev/null)" ]]; }
+
+# PHP commands run inside the running app container when there is one, otherwise in a one-off container
+# (which starts pgsql first). php_nodeps skips the database for tools that never need it.
+php_cmd() {
+    require_env
+    if running app; then compose exec "${TTY[@]}" app "$@"; else compose run --rm "${TTY[@]}" app "$@"; fi
+}
+php_nodeps() { require_env; compose run --rm --no-deps "${TTY[@]}" app "$@"; }
+node_cmd() { require_env; compose run --rm "${TTY[@]}" node "$@"; }
+
+random_secret() { od -An -tx1 -N24 /dev/urandom | tr -d ' \n'; }
+set_env() { # set_env KEY VALUE (values are hex, so they need no escaping)
+    if grep -q "^$1=" .env; then sed -i "s|^$1=.*|$1=$2|" .env; else printf '%s=%s\n' "$1" "$2" >>.env; fi
+}
+
+cmd_setup() {
+    if [[ ! -f .env ]]; then
+        (umask 077 && cp .env.example .env)
+        set_env DB_PASSWORD "$(random_secret)"
+        set_env DB_CATALOG_PASSWORD "$(random_secret)"
+        set_env DB_SUPERUSER_PASSWORD "$(random_secret)"
+        chmod 600 .env
+        info "Created .env with random local database passwords (mode 600, git-ignored)."
+    fi
+    compose build app
+    php_nodeps composer install --no-interaction --no-progress
+    grep -q '^APP_KEY=base64:' .env || php_nodeps php artisan key:generate --no-interaction
+    compose up -d --wait pgsql
+    php_cmd php artisan migrate --no-interaction --force
+    node_cmd npm ci --no-audit
+    node_cmd npm run build
+    info "Setup complete. Start the stack with ./dev up"
+}
+
+cmd_up() {
+    require_env
+    require_vendor
+    compose up -d --remove-orphans "$@"
+    compose up -d --wait app mailpit
+    info "App   http://127.0.0.1:8080"
+    info "Mail  http://127.0.0.1:8025"
+    info "ClamAV keeps loading virus signatures in the background (./dev ps shows when it is healthy)."
+}
+
+cmd_vite() {
+    if [[ "${1:-}" == "stop" ]]; then
+        compose --profile vite stop vite
+        rm -f public/hot
+        return
+    fi
+    [[ -d node_modules ]] || die "npm dependencies are missing. Run ./dev npm ci first."
+    compose --profile vite up -d vite
+    info "Vite dev server on http://127.0.0.1:5174 — pages at http://127.0.0.1:8080 now use hot assets. Stop: ./dev vite stop"
+}
+
+cmd_test() {
+    require_vendor
+    local php_opts=()
+    for arg in "$@"; do
+        if [[ "$arg" == --coverage* ]]; then php_opts=(-d pcov.enabled=1); fi
+    done
+    php_cmd php "${php_opts[@]}" vendor/bin/pest "$@"
+}
+
+cmd_psql() {
+    require_env
+    running pgsql || compose up -d --wait pgsql
+    compose exec "${TTY[@]}" pgsql psql --username=mp_app --dbname="${1:-marketplace}" "${@:2}"
+}
+
+cmd_shell() {
+    local service="${1:-app}"
+    case "$service" in
+        app | queue | scheduler) compose exec "${TTY[@]}" "$service" bash ;;
+        *) compose exec "${TTY[@]}" "$service" sh ;;
+    esac
+}
+
+cmd_audit() {
+    require_vendor
+    local status=0
+    info "== composer validate"
+    php_nodeps composer validate --strict --no-check-publish || status=1
+    info "== composer audit (advisories + abandoned packages)"
+    php_nodeps composer audit --locked --no-interaction || status=1
+    info "== PHP licence allowlist"
+    php_nodeps php scripts/check-composer-licenses.php || status=1
+    info "== npm audit"
+    node_cmd npm audit --audit-level=high || status=1
+    info "== npm licence allowlist"
+    node_cmd node scripts/check-npm-licenses.mjs || status=1
+    info "== pinning: lock files, image digests, download checksums"
+    python3 -I scripts/check-pinning.py || status=1
+    return "$status"
+}
+
+cmd_check() {
+    local status=0
+    info "== Pint"
+    php_nodeps vendor/bin/pint --test || status=1
+    info "== Larastan"
+    php_nodeps vendor/bin/phpstan analyse --memory-limit=1G --no-progress || status=1
+    info "== Tests"
+    cmd_test || status=1
+    cmd_audit || status=1
+    info "== Environment (OP-01)"
+    python3 -I scripts/check-environment.py || status=1
+    if [[ "$status" -eq 0 ]]; then info "All phase-gate checks passed."; else die "Some phase-gate checks failed."; fi
+}
+
+usage() {
+    cat <<'EOF'
+Usage: ./dev <command> [args]
+
+  setup            First run: .env with random local passwords, build images, install dependencies, migrate, build assets
+  up | down        Start / stop the stack (app, queue, scheduler, pgsql, clamav, mailpit). Data volumes are kept.
+  restart | ps     Restart services / show their status
+  logs [service]   Follow logs
+  build            Rebuild the PHP image
+  artisan …        php artisan …
+  php | composer … Run PHP or Composer in the PHP container
+  npm | npx …      Run npm or npx in the Node container
+  vite [stop]      Start (or stop) the Vite dev server on 127.0.0.1:5174
+  test [args]      Pest test suite (--coverage turns pcov on)
+  pint [args]      Code style (Laravel Pint); ./dev pint --test only reports
+  phpstan [args]   Static analysis (Larastan)
+  psql [database]  psql as mp_app (default database: marketplace)
+  shell [service]  Shell inside a running service (default: app)
+  doctor           OP-01: least-privilege and container-hardening checks
+  audit            OP-02: composer/npm audit, licence allowlist, lock files, digests and checksums
+  check            Phase gate: Pint, Larastan, tests, audit and doctor
+  check-secrets    Scan staged changes for local secrets before committing
+
+App http://127.0.0.1:8080 · Mail http://127.0.0.1:8025 · Vite http://127.0.0.1:5174
+EOF
+}
+
+command="${1:-help}"
+shift || true
+case "$command" in
+    setup) cmd_setup ;;
+    up) cmd_up "$@" ;;
+    down) compose --profile tools --profile vite down --remove-orphans "$@" ;;
+    restart) compose restart "$@" ;;
+    ps) compose --profile vite ps "$@" ;;
+    logs) compose --profile vite logs -f --tail=200 "$@" ;;
+    build) compose build "$@" app ;;
+    artisan) php_cmd php artisan "$@" ;;
+    php) php_cmd php "$@" ;;
+    composer) php_nodeps composer "$@" ;;
+    npm) node_cmd npm "$@" ;;
+    npx) node_cmd npx "$@" ;;
+    vite) cmd_vite "$@" ;;
+    test) cmd_test "$@" ;;
+    pint) php_nodeps vendor/bin/pint "$@" ;;
+    phpstan) php_nodeps vendor/bin/phpstan analyse --memory-limit=1G "$@" ;;
+    psql) cmd_psql "$@" ;;
+    shell) cmd_shell "$@" ;;
+    doctor) python3 -I scripts/check-environment.py ;;
+    audit) cmd_audit ;;
+    check) cmd_check ;;
+    check-secrets) scripts/check-staged-secrets.sh ;;
+    help | -h | --help) usage ;;
+    *) usage >&2; exit 1 ;;
+esac
