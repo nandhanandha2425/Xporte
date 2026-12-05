@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Shared\Pages\ResetPassword;
+use App\Filament\Vendor\Pages\Auth\Register;
 use App\Filament\Vendor\Pages\Dashboard;
 use App\Http\Middleware\RequireApprovedVendor;
 use App\Http\Middleware\SecurityHeaders;
@@ -36,6 +37,7 @@ class VendorPanelProvider extends PanelProvider
             ->path('vendor')
             ->brandName(config('app.name').' Supplier Centre')
             ->login()
+            ->registration(Register::class)
             ->passwordReset(resetAction: ResetPassword::class)
             ->profile(isSimple: false)
             ->multiFactorAuthentication([AppAuthentication::make()->recoverable()->brandName((string) config('app.name'))])

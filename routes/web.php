@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\LogoutController;
+use App\Http\Controllers\ProductPreviewController;
 use App\Http\Controllers\SecureFileController;
 use App\Http\Controllers\Storefront\HomeController;
 use App\Livewire\Storefront\Account\Profile;
@@ -40,3 +41,8 @@ Route::post('/logout', LogoutController::class)->middleware('auth')->name('logou
 Route::get('/files/{media:uuid}', SecureFileController::class)
     ->middleware(['auth', 'signed', 'private'])
     ->name('files.show');
+
+Route::get('/preview/products/{revision}', ProductPreviewController::class)
+    ->whereNumber('revision')
+    ->middleware(['auth', 'private'])
+    ->name('products.preview');

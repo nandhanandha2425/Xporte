@@ -10,7 +10,7 @@ use App\Enums\BusinessType;
 use App\Enums\VendorSource;
 use App\Enums\VendorStatus;
 use App\Filament\Admin\Resources\VendorResource\Pages\ListVendors;
-use App\Jobs\RefreshYoutubeVideo;
+use App\Models\Category;
 use App\Models\User;
 use App\Models\Vendor;
 use App\Rules\NoContactInfo;
@@ -85,11 +85,10 @@ class VendorResource extends Resource
             Action::make('checkVideo')
                 ->label('Check video')
                 ->authorize('update')
+                ->visible(fn (Vendor $record): bool => $record->status !== VendorStatus::Suspended)
                 ->schema([TextInput::make('url')->label('YouTube URL')->required()->maxLength(500)])
-                ->action(function (Vendor $record, array $data, YouTube $youtube): void {
-                    $id = $youtube->videoId($data['url']);
-                    $record->update(['youtube_video_id' => $id]);
-                    RefreshYoutubeVideo::dispatch($id)->afterCommit();
+                ->action(function (Vendor $record, array $data, YouTube $youtube, VendorLifecycle $vendors): void {
+                    $vendors->queueVideo(self::staff(), $record, $youtube->videoId($data['url']));
                     Notification::make()->success()->title('Video queued for review')->send();
                 }),
             Action::make('retireDocument')
@@ -130,7 +129,7 @@ class VendorResource extends Resource
                 ->label('Review company changes')
                 ->authorize('reviewChanges')
                 ->visible(fn (Vendor $record): bool => (bool) $record->pending_changes)
-                ->modalContent(fn (Vendor $record) => view('filament.admin.contact', ['details' => $record->pending_changes ?? []]))
+                ->modalContent(fn (Vendor $record) => view('filament.admin.contact', ['details' => self::pendingCompanyDetails($record)]))
                 ->schema([Select::make('decision')->options(['approve' => 'Approve', 'reject' => 'Reject'])->required()])
                 ->action(fn (Vendor $record, array $data, VendorLifecycle $vendors) => $vendors->reviewCompany(self::staff(), $record, $data['decision'] === 'approve')),
         ]);
@@ -139,6 +138,35 @@ class VendorResource extends Resource
     public static function getPages(): array
     {
         return ['index' => ListVendors::route('/')];
+    }
+
+    /** @return array<string, mixed> */
+    private static function pendingCompanyDetails(Vendor $vendor): array
+    {
+        $pending = $vendor->pending_changes ?? [];
+        $details = array_intersect_key($pending, array_flip(['company_name', 'business_type', 'year_established', 'description']));
+        foreach ($details as $field => $value) {
+            if ($value === null) {
+                $details[$field] = 'Remove current value';
+            }
+        }
+        if (isset($details['business_type'])) {
+            $details['business_type'] = BusinessType::tryFrom($details['business_type'])?->getLabel() ?? $details['business_type'];
+        }
+        if (isset($pending['category_ids'])) {
+            $details['product_categories'] = Category::query()->whereIn('id', $pending['category_ids'])->orderBy('name')
+                ->pluck('name')->implode(', ') ?: 'Remove all categories';
+        }
+        if (array_key_exists('youtube_video_id', $pending)) {
+            $details['company_video'] = $pending['youtube_video_id'] !== null
+                ? 'https://www.youtube.com/watch?v='.$pending['youtube_video_id']
+                : 'Remove current video';
+        }
+        if (isset($pending['logo_media_id'])) {
+            $details['company_logo'] = 'Replacement submitted';
+        }
+
+        return $details;
     }
 
     private static function staff(): User

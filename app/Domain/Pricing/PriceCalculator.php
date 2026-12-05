@@ -42,6 +42,7 @@ final class PriceCalculator
      */
     public function forOffering(ProductOffering $offering): array
     {
+        $offering->loadMissing(['revision', 'priceTiers']);
         $revision = $offering->revision ?? throw new LogicException('An offering requires a revision.');
         $rule = $this->rules->resolve(
             $offering->offering_type,

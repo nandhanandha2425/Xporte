@@ -5,6 +5,7 @@ namespace App\Filament\Admin\Resources;
 use App\Enums\MarkupScope;
 use App\Enums\OfferingType;
 use App\Filament\Admin\Resources\MarkupRuleResource\Pages\ListMarkupRules;
+use App\Jobs\RecalculateCatalogPrices;
 use App\Models\Category;
 use App\Models\MarkupRule;
 use App\Models\Product;
@@ -60,8 +61,8 @@ class MarkupRuleResource extends Resource
             TextColumn::make('starts_at')->dateTime()->placeholder('Immediately'),
             TextColumn::make('ends_at')->dateTime()->placeholder('No expiry'),
         ])->recordActions([
-            EditAction::make()->mutateDataUsing(self::normaliseTarget(...)),
-            DeleteAction::make(),
+            EditAction::make()->mutateDataUsing(self::normaliseTarget(...))->after(fn () => RecalculateCatalogPrices::dispatch()->afterCommit()),
+            DeleteAction::make()->after(fn () => RecalculateCatalogPrices::dispatch()->afterCommit()),
         ]);
     }
 

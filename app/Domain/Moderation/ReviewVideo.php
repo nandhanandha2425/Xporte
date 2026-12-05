@@ -2,12 +2,17 @@
 
 namespace App\Domain\Moderation;
 
+use App\Domain\Catalog\CatalogProjector;
+use App\Enums\ProductStatus;
 use App\Enums\ReviewDecision;
 use App\Enums\ScanStatus;
+use App\Enums\VendorStatus;
 use App\Enums\YoutubeVideoStatus;
 use App\Models\ModerationReview;
 use App\Models\ModerationScan;
+use App\Models\Product;
 use App\Models\User;
+use App\Models\Vendor;
 use App\Models\YoutubeVideo;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -15,11 +20,13 @@ use Illuminate\Validation\ValidationException;
 
 final class ReviewVideo
 {
+    public function __construct(private readonly CatalogProjector $catalog) {}
+
     public function decide(User $reviewer, ModerationScan $scan, ReviewDecision $decision, bool $manuallyConfirmed, string $reason): void
     {
         Gate::forUser($reviewer)->authorize('review', $scan);
 
-        DB::transaction(function () use ($reviewer, $scan, $decision, $manuallyConfirmed, $reason): void {
+        $videoId = DB::transaction(function () use ($reviewer, $scan, $decision, $manuallyConfirmed, $reason): string {
             if ($scan->scannable_type !== (new YoutubeVideo)->getMorphClass()) {
                 throw ValidationException::withMessages(['video' => 'This scan does not belong to a video.']);
             }
@@ -52,6 +59,16 @@ final class ReviewVideo
                 DB::table('catalog_products')->where('youtube_video_id', $video->video_id)->update(['youtube_video_id' => null]);
             }
             activity('moderation')->causedBy($reviewer)->performedOn($video)->event($decision->value)->log('Reviewed supplier video');
+
+            return $video->video_id;
         });
+
+        if ($decision === ReviewDecision::Cleared) {
+            Vendor::query()->where('status', VendorStatus::Approved)->where('youtube_video_id', $videoId)
+                ->each(fn (Vendor $vendor) => $this->catalog->syncVendor($vendor));
+            Product::query()->where('status', ProductStatus::Published)
+                ->whereHas('liveRevision', fn ($query) => $query->where('youtube_video_id', $videoId))
+                ->each(fn (Product $product) => $this->catalog->syncProduct($product));
+        }
     }
 }

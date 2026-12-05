@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ProductStatus;
+use App\Enums\RevisionState;
 use Database\Factories\ProductFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -75,6 +76,36 @@ class Product extends Model implements HasMedia
     public function duplicatedFrom(): BelongsTo
     {
         return $this->belongsTo(Product::class, 'duplicated_from_id');
+    }
+
+    public function displayStatus(): string
+    {
+        return match ($this->status) {
+            ProductStatus::Published => 'Published',
+            ProductStatus::Inactive => 'Inactive',
+            ProductStatus::Archived => 'Archived',
+            default => $this->live_revision_id !== null
+                ? 'Approved'
+                : match ($this->workingRevision?->state) {
+                    RevisionState::PendingApproval => 'Pending approval',
+                    RevisionState::Rejected => 'Rejected',
+                    default => 'Draft',
+                },
+        };
+    }
+
+    public function updateBadge(): ?string
+    {
+        if ($this->live_revision_id === null) {
+            return null;
+        }
+
+        return match ($this->workingRevision?->state) {
+            RevisionState::PendingApproval => 'Update pending',
+            RevisionState::Rejected => 'Update rejected',
+            RevisionState::Draft => 'Update draft',
+            default => null,
+        };
     }
 
     public function registerMediaCollections(): void

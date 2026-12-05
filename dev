@@ -50,6 +50,9 @@ cmd_setup() {
     compose up -d --wait pgsql
     php_cmd php artisan migrate --no-interaction --force
     php_cmd php artisan app:sync-permissions --no-interaction
+    if [[ ! -e public/storage && ! -L public/storage ]]; then
+        ln -s ../storage/app/public public/storage
+    fi
     node_cmd npm ci --no-audit
     node_cmd npm run build
     info "Setup complete. Start the stack with ./dev up"

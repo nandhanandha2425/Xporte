@@ -75,7 +75,7 @@ class ProductPolicy extends Policy
     /** Only the owning vendor or an admin may preview a revision (§8.2). */
     public function preview(User $user, Product $product): bool
     {
-        return $this->staffMay($user, 'preview') || $this->ownsVendorRecord($user, $product->vendor_id);
+        return $this->staffMay($user, 'preview') || ($this->isApprovedVendor($user) && $this->ownsVendorRecord($user, $product->vendor_id));
     }
 
     /** Products are archived, never deleted. */

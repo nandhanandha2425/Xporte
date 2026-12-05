@@ -2,16 +2,22 @@
 
 namespace App\Domain\Vendors;
 
+use App\Domain\Catalog\CatalogProjector;
 use App\Domain\Moderation\ContactInfoDetector;
+use App\Domain\Moderation\QuarantineUploads;
 use App\Enums\AccountType;
 use App\Enums\ModerationStatus;
 use App\Enums\UserStatus;
 use App\Enums\VendorSource;
 use App\Enums\VendorStatus;
+use App\Jobs\RefreshYoutubeVideo;
+use App\Models\Category;
 use App\Models\Media;
 use App\Models\User;
 use App\Models\Vendor;
+use App\Models\YoutubeVideo;
 use App\Support\Database\DatabaseContext;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Password;
@@ -22,15 +28,26 @@ final class VendorLifecycle
     public function __construct(
         private readonly DatabaseContext $context,
         private readonly ContactInfoDetector $detector,
+        private readonly CatalogProjector $catalog,
     ) {}
 
-    public function submit(User $owner, Vendor $vendor): Vendor
+    /**
+     * @param  array<string, mixed>  $details
+     * @param  list<UploadedFile>  $documents
+     */
+    public function submit(User $owner, Vendor $vendor, array $details = [], array $documents = []): Vendor
     {
         abort_unless($owner->isActive() && $owner->isVendor() && $owner->vendor_id === $vendor->id, 403);
 
-        return $this->context->asSystem(fn () => DB::transaction(function () use ($owner, $vendor): Vendor {
+        return $this->context->asSystem(fn () => DB::transaction(function () use ($owner, $vendor, $details, $documents): Vendor {
             $vendor = $this->lock($vendor, [VendorStatus::Draft, VendorStatus::Rejected]);
+            $details = array_intersect_key($details, array_flip(['company_name', 'description', 'business_type', ...Vendor::CONTACT_FIELDS]));
+            $this->checkPublicText($details['company_name'] ?? $vendor->company_name, $details['description'] ?? $vendor->description);
+            foreach ($documents as $document) {
+                app(QuarantineUploads::class)->store($vendor, $document, 'documents');
+            }
             $this->save($vendor, $owner, 'submitted', [
+                ...$details,
                 'status' => VendorStatus::Pending,
                 'submitted_at' => now(),
                 'rejection_reason' => null,
@@ -61,6 +78,7 @@ final class VendorLifecycle
                 'verified_at' => $verified ? now() : null,
                 'reviewed_by' => $staff->id,
             ]);
+            $this->catalog->syncVendor($vendor);
         });
     }
 
@@ -147,21 +165,61 @@ final class VendorLifecycle
         });
     }
 
+    public function queueVideo(User $staff, Vendor $vendor, string $videoId): void
+    {
+        Gate::forUser($staff)->authorize('update', $vendor);
+
+        DB::transaction(function () use ($staff, $vendor, $videoId): void {
+            $vendor = $this->lock($vendor, [VendorStatus::Draft, VendorStatus::Pending, VendorStatus::Approved, VendorStatus::Rejected]);
+            if ($vendor->youtube_video_id !== $videoId) {
+                $changes = $vendor->isApproved()
+                    ? [
+                        'pending_changes' => [...($vendor->pending_changes ?? []), 'youtube_video_id' => $videoId],
+                        'pending_changes_submitted_at' => now(),
+                    ]
+                    : ['youtube_video_id' => $videoId];
+                $this->save($vendor, $staff, 'video_queued', $changes);
+            }
+
+            RefreshYoutubeVideo::dispatch($videoId)->afterCommit();
+        });
+    }
+
     /** @param array<string, mixed> $changes */
-    public function editCompany(User $owner, Vendor $vendor, array $changes): void
+    public function editCompany(User $owner, Vendor $vendor, array $changes, ?UploadedFile $logo = null): void
     {
         abort_unless($owner->isActive() && $owner->isVendor() && $owner->vendor_id === $vendor->id, 403);
 
-        DB::transaction(function () use ($owner, $vendor, $changes): void {
+        DB::transaction(function () use ($owner, $vendor, $changes, $logo): void {
             $vendor = $this->lock($vendor, [VendorStatus::Approved]);
             $private = array_intersect_key($changes, array_flip(Vendor::CONTACT_FIELDS));
-            $public = array_intersect_key($changes, array_flip(['company_name', 'description', 'business_type', 'year_established']));
-            if ($public !== []) {
-                $this->checkPublicText($public['company_name'] ?? null, $public['description'] ?? null);
-                $private['pending_changes'] = [...($vendor->pending_changes ?? []), ...$public];
-                $private['pending_changes_submitted_at'] = now();
+            $public = array_intersect_key($changes, array_flip(['company_name', 'description', 'business_type', 'year_established', 'youtube_video_id', 'category_ids']));
+            $previous = $vendor->pending_changes ?? [];
+            $pending = $previous;
+            $this->checkPublicText($public['company_name'] ?? null, $public['description'] ?? null);
+            foreach ($public as $field => $value) {
+                $live = match ($field) {
+                    'category_ids' => $vendor->categories()->orderBy('categories.id')->pluck('categories.id')->all(),
+                    'business_type' => $vendor->business_type?->value,
+                    default => $vendor->getAttribute($field),
+                };
+                if ($value === $live) {
+                    unset($pending[$field]);
+                } else {
+                    $pending[$field] = $value;
+                }
+            }
+            if ($logo !== null) {
+                $pending['logo_media_id'] = app(QuarantineUploads::class)->store($vendor, $logo, 'pending_logo')->id;
+            }
+            if ($pending !== $previous) {
+                $private['pending_changes'] = $pending ?: null;
+                $private['pending_changes_submitted_at'] = $pending === [] ? null : now();
             }
             $this->save($vendor, $owner, 'profile_updated', $private);
+            if (isset($pending['youtube_video_id']) && $pending['youtube_video_id'] !== ($previous['youtube_video_id'] ?? null)) {
+                RefreshYoutubeVideo::dispatch((string) $pending['youtube_video_id'])->afterCommit();
+            }
         });
     }
 
@@ -176,14 +234,39 @@ final class VendorLifecycle
             }
             $changes = $approve ? array_intersect_key(
                 $vendor->pending_changes,
-                array_flip(['company_name', 'description', 'business_type', 'year_established']),
+                array_flip(['company_name', 'description', 'business_type', 'year_established', 'youtube_video_id']),
             ) : [];
             $this->checkPublicText($changes['company_name'] ?? null, $changes['description'] ?? null);
+            if ($approve) {
+                $pending = $vendor->pending_changes;
+                if (isset($changes['youtube_video_id'])
+                    && YoutubeVideo::query()->where('video_id', $changes['youtube_video_id'])->first()?->isVisible() !== true) {
+                    throw ValidationException::withMessages(['vendor' => 'Approve the replacement video in Moderation first.']);
+                }
+                if (isset($pending['category_ids'])) {
+                    $categoryIds = $pending['category_ids'];
+                    if (Category::query()->whereIn('id', $categoryIds)->where('is_active', true)->count() !== count($categoryIds)) {
+                        throw ValidationException::withMessages(['vendor' => 'Select active product categories before approving the profile.']);
+                    }
+                    $vendor->categories()->sync($categoryIds);
+                }
+                if (isset($pending['logo_media_id'])) {
+                    $logo = $vendor->media()->where('collection_name', 'pending_logo')->whereKey($pending['logo_media_id'])->first();
+                    if (! $logo instanceof Media || $logo->disk !== 'local'
+                        || ! in_array($logo->moderation_status, [ModerationStatus::Clean, ModerationStatus::Cleared], true)) {
+                        throw ValidationException::withMessages(['vendor' => 'Wait for the replacement logo to clear moderation.']);
+                    }
+                    $logo->forceFill(['collection_name' => 'logo'])->save();
+                }
+            }
             $this->save($vendor, $staff, $approve ? 'profile_approved' : 'profile_rejected', [
                 ...$changes,
                 'pending_changes' => null,
                 'pending_changes_submitted_at' => null,
             ]);
+            if ($approve) {
+                $this->catalog->syncVendor($vendor);
+            }
         });
     }
 

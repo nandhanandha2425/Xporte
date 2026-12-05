@@ -16,6 +16,7 @@ use App\Models\MarkupRule;
 use App\Models\Media;
 use App\Models\ModerationScan;
 use App\Models\Product;
+use App\Models\ProductOffering;
 use App\Models\Quotation;
 use App\Models\QuotationFollowUp;
 use App\Models\Role;
@@ -47,6 +48,7 @@ const POLICY_MODELS = [
     Policies\MarkupRulePolicy::class => [MarkupRule::class],
     Policies\MediaPolicy::class => [Media::class],
     Policies\ModerationScanPolicy::class => [ModerationScan::class],
+    Policies\ProductOfferingPolicy::class => [ProductOffering::class],
     Policies\ProductPolicy::class => [Product::class],
     Policies\QuotationFollowUpPolicy::class => [QuotationFollowUp::class],
     Policies\QuotationPolicy::class => [Quotation::class],

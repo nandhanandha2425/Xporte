@@ -2,6 +2,7 @@
 
 namespace App\Filament\Admin\Resources;
 
+use App\Domain\Moderation\ReviewProductText;
 use App\Domain\Moderation\ReviewUpload;
 use App\Domain\Moderation\ReviewVideo;
 use App\Enums\ModerationStatus;
@@ -68,6 +69,17 @@ class ModerationScanResource extends Resource
                         Gate::authorize('review', $record);
                         $review->decide($reviewer, $record, ReviewDecision::from($data['decision']), $data['reason']);
                         Notification::make()->success()->title('Decision saved')->send();
+                    }),
+                Action::make('clearProductText')
+                    ->label('Clear product text')
+                    ->authorize('review')
+                    ->visible(fn (ModerationScan $record): bool => $record->scanner === 'text' && $record->outcome === 'flagged')
+                    ->schema([Textarea::make('reason')->required()->maxLength(1000)])
+                    ->action(function (ModerationScan $record, array $data, ReviewProductText $review): void {
+                        $reviewer = auth()->user();
+                        abort_unless($reviewer instanceof User, 403);
+                        $review->clear($reviewer, $record, $data['reason']);
+                        Notification::make()->success()->title('Text clearance recorded')->send();
                     }),
                 Action::make('reviewVideo')
                     ->label('Review video')

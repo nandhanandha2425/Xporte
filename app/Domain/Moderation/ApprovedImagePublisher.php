@@ -24,8 +24,10 @@ final class ApprovedImagePublisher
         }
 
         $width = imagesx($decoded);
-        if ($width > 1920) {
-            $scaled = imagescale($decoded, 1920);
+        $height = imagesy($decoded);
+        if (max($width, $height) > 1920) {
+            $factor = 1920 / max($width, $height);
+            $scaled = imagescale($decoded, max(1, (int) round($width * $factor)), max(1, (int) round($height * $factor)));
             if ($scaled === false) {
                 throw ValidationException::withMessages(['image' => 'The image could not be resized.']);
             }

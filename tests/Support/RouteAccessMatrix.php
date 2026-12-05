@@ -55,6 +55,7 @@ final class RouteAccessMatrix
             'logout' => self::outcomes('302 /', ['302 /login' => ['guest']]),
             // An unknown file is not found for everyone signed in; SecureFilesTest covers real files and signatures.
             'files.show' => self::outcomes('404', ['302 /login' => ['guest']]),
+            'products.preview' => self::outcomes('404', ['302 /login' => ['guest']]),
 
             // Admin panel: staff only, with two-factor sign-in (docs/plan.md §2, AC-01).
             'filament.admin.auth.login' => self::outcomes('302 /admin', ['200' => ['guest']]),
@@ -117,10 +118,36 @@ final class RouteAccessMatrix
 
             // Supplier panel: vendor accounts that are not suspended.
             'filament.vendor.auth.login' => self::outcomes('302 /vendor', ['200' => ['guest']]),
+            'filament.vendor.auth.register' => self::outcomes('302 /vendor', ['200' => ['guest']]),
             'filament.vendor.auth.password-reset.request' => self::outcomes('302 /vendor', ['200' => ['guest']]),
             'filament.vendor.auth.password-reset.reset' => self::everyone('403'), // unsigned link
             'filament.vendor.auth.logout' => self::outcomes('403', ['302 /vendor/login' => ['guest', ...self::PANEL_VENDORS]]),
             'filament.vendor.pages.dashboard' => self::outcomes('403', ['302 /vendor/login' => ['guest'], '200' => self::PANEL_VENDORS]),
+            'filament.vendor.pages.company' => self::outcomes('403', [
+                '302 /vendor/login' => ['guest'],
+                '200' => ['vendor_approved'],
+                '302 /vendor' => ['vendor_draft', 'vendor_pending', 'vendor_rejected'],
+            ]),
+            'filament.vendor.resources.inventory.index' => self::outcomes('403', [
+                '302 /vendor/login' => ['guest'],
+                '200' => ['vendor_approved'],
+                '302 /vendor' => ['vendor_draft', 'vendor_pending', 'vendor_rejected'],
+            ]),
+            'filament.vendor.resources.products.index' => self::outcomes('403', [
+                '302 /vendor/login' => ['guest'],
+                '200' => ['vendor_approved'],
+                '302 /vendor' => ['vendor_draft', 'vendor_pending', 'vendor_rejected'],
+            ]),
+            'filament.vendor.resources.products.create' => self::outcomes('403', [
+                '302 /vendor/login' => ['guest'],
+                '200' => ['vendor_approved'],
+                '302 /vendor' => ['vendor_draft', 'vendor_pending', 'vendor_rejected'],
+            ]),
+            'filament.vendor.resources.products.edit' => self::outcomes('403', [
+                '302 /vendor/login' => ['guest'],
+                '404' => ['vendor_approved'],
+                '302 /vendor' => ['vendor_draft', 'vendor_pending', 'vendor_rejected'],
+            ]),
             'filament.vendor.auth.profile' => self::outcomes('403', [
                 '302 /vendor/login' => ['guest'],
                 '200' => ['vendor_approved'],
@@ -168,8 +195,16 @@ final class RouteAccessMatrix
             'pages.settings.brand' => ['staff_super_admin'],
             'pages.settings.quotations' => ['staff_super_admin'],
             'pages.settings.security' => ['staff_super_admin'],
+            'resources.products.index' => self::DASHBOARD_STAFF,
+            'resources.products.create' => ['staff_super_admin', 'staff_admin', 'staff_catalog'],
         ];
-        $rules = [];
+        $rules = [
+            'filament.admin.resources.products.view' => self::outcomes('403', [
+                '302 /admin/login' => ['guest'],
+                '404' => self::DASHBOARD_STAFF,
+                '302 /admin/multi-factor-authentication/set-up' => ['staff_no_mfa'],
+            ]),
+        ];
         foreach ($routes as $name => $roles) {
             $rules['filament.admin.'.$name] = self::outcomes('403', [
                 '302 /admin/login' => ['guest'],
@@ -186,7 +221,7 @@ final class RouteAccessMatrix
     {
         return '/'.ltrim((string) preg_replace_callback('/\{([^}:?]+)(?::[^}]+)?\??\}/', fn (array $match) => match ($match[1]) {
             'media' => '00000000-0000-4000-8000-000000000000',
-            'export', 'import' => '999999',
+            'export', 'import', 'revision', 'record' => '999999',
             'component' => 'missing-component',
             'filename' => 'missing.png',
             default => 'sample-'.$match[1],

@@ -4,6 +4,7 @@ namespace App\Filament\Admin\Resources\MarkupRuleResource\Pages;
 
 use App\Domain\Pricing\PriceCalculator;
 use App\Filament\Admin\Resources\MarkupRuleResource;
+use App\Jobs\RecalculateCatalogPrices;
 use App\Models\MarkupRule;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
@@ -19,7 +20,8 @@ class ListMarkupRules extends ListRecords
     protected function getHeaderActions(): array
     {
         return [
-            CreateAction::make()->mutateDataUsing(MarkupRuleResource::normaliseTarget(...)),
+            CreateAction::make()->mutateDataUsing(MarkupRuleResource::normaliseTarget(...))
+                ->after(fn () => RecalculateCatalogPrices::dispatch()->afterCommit()),
             Action::make('calculator')
                 ->label('Test markup')
                 ->authorize(fn (): bool => Gate::allows('viewAny', MarkupRule::class))

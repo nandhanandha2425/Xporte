@@ -15,3 +15,5 @@ Schedule::call(function (): void {
     YoutubeVideo::query()->whereIn('status', [YoutubeVideoStatus::Approved, YoutubeVideoStatus::ChangedAfterApproval])
         ->select(['id', 'video_id'])->eachById(fn (YoutubeVideo $video) => RefreshYoutubeVideo::dispatch($video->video_id));
 })->name('refresh-youtube-moderation')->daily()->withoutOverlapping();
+
+Schedule::command('catalog:rebuild')->daily()->withoutOverlapping();
