@@ -128,7 +128,7 @@ against the `v13.11.0` tag on GitHub.
 | laravel/pao | Reformats test output for AI agents; not needed |
 | phpunit/phpunit ^12.5 | Pest 5 brings PHPUnit 13.4 |
 | concurrently, @laravel/multiplex, the `setup`/`dev` Composer scripts | Run PHP, queue and Vite on the host. Replaced by `./dev` and the compose services. |
-| The Bunny font provider in `vite.config.js` and `@fonts` in the placeholder page | Downloads font files from fonts.bunny.net during `vite build`, which is neither pinned nor checksummed. Fonts will be self-hosted from npm (`@fontsource-variable/inter`, OFL) in Phase 4. |
+| The Bunny font provider in `vite.config.js` and `@fonts` in the placeholder page | Downloads font files from fonts.bunny.net during `vite build`, which is neither pinned nor checksummed. Inter is self-hosted from `resources/fonts` instead (see [Phase 4 storefront assets](#phase-4-storefront-assets-2026-12-05)). |
 
 ## Rejected during planning (still applies)
 
@@ -152,10 +152,80 @@ Debian trixie’s signed repositories provide the headless Writer and Calc packa
 
 LibreOffice is an MPL 2.0 process in a separate rootless container. The container runs as an unprivileged user with a read-only root, no network, a bounded temporary filesystem and one private spool shared with the queue worker. It receives Office files after malware and archive checks. It returns PDF renditions for full page scans. [LibreOffice licensing](https://www.libreoffice.org/licenses/) · [Headless command parameters](https://help.libreoffice.org/latest/en-US/text/shared/guide/start_parameters.html)
 
+## Phase 4 storefront assets (2026-12-05)
+
+### Inter font (self-hosted, OFL-1.1)
+
+The storefront's only web font is Inter 4.1. It is served from the application's own build output, and nothing is
+fetched from a font CDN.
+
+| File | Upstream file at tag `v4.1` | Git blob hash (same as upstream) | SHA-256 |
+|---|---|---|---|
+| `resources/fonts/InterVariable.woff2` (352,240 bytes) | `docs/font-files/InterVariable.woff2` | `5a8d3e72ad7ffb62af3b146e1b1f54ab5813a212` | `693b77d4f32ee9b8bfc995589b5fad5e99adf2832738661f5402f9978429a8e3` |
+| `resources/fonts/OFL-Inter.txt` | `LICENSE.txt` | `9b2ca37b3ffc77391d8b2ebef4a974ef32bf46ea` | `262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a` |
+
+- **Source:** the designer's official repository, [rsms/inter](https://github.com/rsms/inter), tag `v4.1` (commit
+  `e3a3d4c57d5ecc01453a575621882a384c1995a3`). Checked on 2026-12-05: `git hash-object` of each local file equals
+  the blob hash that the GitHub contents API reports for that tag.
+- **Licence:** SIL Open Font License 1.1, which is on the allowlist for fonts. The licence text ships next to the font.
+- **Coverage:** includes the Indian rupee sign (U+20B9) used in every storefront price.
+- **Instead of `@fontsource-variable/inter`:** the plan named that npm repackaging. The file is taken from the
+  designer's repository instead, so the build gains no npm package. Vite fingerprints it into `public/build/assets`.
+- **Size:** 344 KiB for every weight in one file, loaded with `font-display: swap`. If the Phase 6 Lighthouse run
+  flags it, switch to unicode-range subsets (Basic Latin plus the currency block that holds ₹).
+- `./dev audit` compares both SHA-256 values with this file (`scripts/check-pinning.py`).
+
+### Demo catalog and images (development only)
+
+`DemoCatalogSeeder` publishes four fictional suppliers and products through the real workflow: upload, malware and
+contact-information scans, staff approval and the public catalog projection. It refuses to run in production and does
+nothing if the demo suppliers already exist. Supplier emails use the reserved `.invalid` domain, and phone numbers,
+names and stock locations are placeholders that tests check never reach public pages.
+
+The demo product photos (`database/seeders/demo/*.jpg`) and the default home hero image
+(`public/images/storefront/sourcing-warehouse*.webp`) were AI-generated for this project. They contain no text,
+logos or real brands. The hero image is shown only while no home banner is set in the admin panel. Replace both with
+licensed photography before launch.
+
+## Phase 4 site pages (2026-12-07)
+
+The storefront pages and API use the existing application dependencies.
+
+| Need | Decision |
+|---|---|
+| `sitemap.xml` | Written by `SitemapController` with PHP's built-in XMLWriter extension (enabled in the official PHP image). **spatie/laravel-sitemap is not installed**: its value is crawling a site to discover pages, which pulls in spatie/crawler and an HTTP client chain, while our sitemap is a direct list of public catalog rows. |
+| `robots.txt` | Served by `RobotsController` (production rules, or `Disallow: /` everywhere else). The static `public/robots.txt` from the Laravel skeleton was removed so the route is reached. |
+| Contact form spam controls | Built in: a hidden field, an encrypted start time with a minimum and maximum age, per-IP and per-email rate limits and the blocklist (`App\Domain\Security\Blocklist`). spatie/laravel-honeypot is reconsidered with the Phase 5 quote form. |
+| Search suggestions, mega-menu, wishlist hearts | Plain JavaScript in `resources/js/app.js` (2.9 KB gzipped for the whole storefront script). |
+
+### Browser and accessibility tests (development only)
+
+Checked against Packagist and the tagged source on GitHub on 2026-12-07:
+
+- **pestphp/pest-plugin-browser v5.2.0** (MIT, commit `2b5c7b51bceba3a04a5ca1c5e3f0bb236f544357`) is pinned in the
+  Composer development lock. It supports PHP 8.4 and Pest 5. PHP's `sockets` extension is built in the development
+  stage. Its bundled **axe-core 4.10.3** (`resources/js/axe.min.js`) is covered by the owner's 2026-12-07 approval for
+  MPL-2.0 in development test tools. Production Composer installs omit development dependencies.
+- **Playwright 1.65.2** and its matching `playwright-core` (Apache-2.0) are pinned in the npm development lock with
+  registry SHA-512 integrity. Upstream supports Node 26 and Debian 13. The `browser-test` image copies Node from the
+  same pinned image used by the build and installs Chromium's shared libraries from Debian's signed repositories.
+- **Chrome for Testing headless shell 159.0.8154.6**, Playwright revision `1255`, is installed in the browser test
+  stage only. The archives come from Google's Chrome for Testing storage. Each SHA-256 below was computed after
+  matching the archive to the `x-goog-hash` MD5 sent by Google. Docker checks the SHA-256 before extraction.
+
+| Chrome for Testing archive path | SHA-256 |
+|---|---|
+| `linux64/chrome-headless-shell-linux64.zip` | `77a6442fd3c8acd3bef9e1067fc26f5ef464277d22f0e8cb58dc3e4077a3e458` |
+| `linux-arm64/chrome-headless-shell-linux-arm64.zip` | `e1262e9f4f244c441dcb54aa0e9abe4cf7b266ab02dc666fd975bd55aba9b3dc` |
+
+Browser tests access the local test application and PostgreSQL on the internal Docker network. The test container
+has no published ports or external network access. [Pest package metadata](https://packagist.org/packages/pestphp/pest-plugin-browser#v5.2.0) ·
+[Playwright browser manifest](https://github.com/microsoft/playwright/blob/v1.65.2/packages/playwright-core/browsers.json) ·
+[Chrome for Testing availability](https://googlechromelabs.github.io/chrome-for-testing/) · [axe-core licence](https://github.com/dequelabs/axe-core/blob/v4.10.3/LICENSE)
+
 ## Planned for later phases (verified again when installed)
 
 | Phase | Packages |
 |---|---|
-| 2 | spatie/laravel-honeypot |
-| 4 | spatie/laravel-sitemap, @fontsource-variable/inter, pest-plugin-browser with Playwright |
+| 5 | spatie/laravel-honeypot, if the quote form needs more than the contact form's built-in controls |
 | 5 | barryvdh/laravel-dompdf (dompdf is LGPL-2.1, as approved in the plan) |

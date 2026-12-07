@@ -15,6 +15,7 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
@@ -22,6 +23,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // Row-level security context for the signed-in user (docs/plan.md v2.1 #7). It must run after the session has
         // started and before route model binding loads any protected row.
         $middleware->web(append: [SetDatabaseContext::class, SecurityHeaders::class]);
+        // The public API has no session, so it always runs as the public actor.
+        $middleware->api(append: [SetDatabaseContext::class, SecurityHeaders::class]);
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: SetDatabaseContext::class);
 
         $middleware->alias([

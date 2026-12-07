@@ -38,6 +38,41 @@ final class RouteAccessMatrix
         return [
             // Customer website.
             'home' => self::everyone('200'),
+            'storefront.products.index' => self::everyone('200'),
+            'storefront.products.show' => self::everyone('404'),
+            'storefront.categories.index' => self::everyone('200'),
+            'storefront.categories.show' => self::everyone('404'),
+            'storefront.offerings.show' => self::everyone('200'),
+            'storefront.suppliers.show' => self::everyone('404'),
+            'storefront.quote' => self::everyone('200'),
+            'storefront.become-supplier' => self::everyone('200'),
+            // About, terms and privacy answer before an admin publishes them; other content pages exist only once published.
+            'storefront.about' => self::everyone('200'),
+            'storefront.terms' => self::everyone('200'),
+            'storefront.privacy' => self::everyone('200'),
+            'storefront.pages.show' => self::everyone('404'),
+            'storefront.faqs' => self::everyone('200'),
+            'storefront.contact' => self::everyone('200'),
+            'storefront.contact.store' => self::everyone('302 /'), // an empty message fails validation and goes back
+            'sitemap' => self::everyone('200'),
+            'robots' => self::everyone('200'),
+            'storefront.wishlist' => self::outcomes('403', [
+                '302 /login' => ['guest'],
+                '200' => ['customer', 'customer_guest'],
+                '302 /verify-email' => ['customer_unverified'],
+            ]),
+            'storefront.wishlist.toggle' => self::outcomes('403', [
+                '302 /login' => ['guest'],
+                '404' => ['customer', 'customer_guest'], // no such product
+                '302 /verify-email' => ['customer_unverified'],
+            ]),
+
+            // Public catalog API v1: the same answer for everyone, signed in or not.
+            'api.v1.categories.index' => self::everyone('200'),
+            'api.v1.products.index' => self::everyone('200'),
+            'api.v1.products.show' => self::everyone('404'),
+            'api.v1.suppliers.show' => self::everyone('404'),
+            'api.v1.search.suggest' => self::everyone('200'),
             'login' => $signedInElsewhere,
             'register' => $signedInElsewhere,
             'password.request' => $signedInElsewhere,
@@ -223,6 +258,7 @@ final class RouteAccessMatrix
             'media' => '00000000-0000-4000-8000-000000000000',
             'export', 'import', 'revision', 'record' => '999999',
             'component' => 'missing-component',
+            'offering' => 'white-labeling',
             'filename' => 'missing.png',
             default => 'sample-'.$match[1],
         }, $route->uri()), '/');

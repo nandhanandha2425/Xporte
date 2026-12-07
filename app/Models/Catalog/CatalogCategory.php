@@ -14,6 +14,9 @@ class CatalogCategory extends CatalogModel
 
     public const ?string CREATED_AT = 'created_at';
 
+    /** The columns public pages read (PublicCategoryData), plus the keys that link categories. */
+    public const array COLUMNS = ['id', 'parent_id', 'slug', 'name', 'description', 'icon', 'is_featured', 'seo_title', 'seo_description'];
+
     /** @return array<string, string> */
     protected function casts(): array
     {

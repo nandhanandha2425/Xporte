@@ -1,13 +1,62 @@
 @props(['title' => null])
 @php
     $user = auth()->user();
-    $pageTitle = filled($title) ? $title.' · '.config('app.name') : config('app.name').' · B2B sourcing made simple';
+    $siteName = app(\App\Settings\GeneralSettings::class)->site_name ?: config('app.name');
+    $pageTitle = filled($title) ? $title.' · '.$siteName : $siteName.' · B2B sourcing made simple';
+    $isProduct = request()->routeIs('storefront.products.show');
+    $isPreview = request()->routeIs('products.preview');
+    $hasWishlist = $user === null || $user->isCustomer();
+    $searchQuery = request()->routeIs('storefront.products.index') && is_string(request()->query('q'))
+        ? mb_substr(request()->query('q'), 0, 120)
+        : '';
+    $searchCategory = match (true) {
+        request()->routeIs('storefront.categories.show') => (string) request()->route('slug'),
+        request()->routeIs('storefront.products.index') && is_string(request()->query('category')) => request()->query('category'),
+        default => '',
+    };
+    $offeringSlug = request()->routeIs('storefront.offerings.show') ? (string) request()->route('offering') : null;
+    // Categories for the search scope and the menu. The search service is shared across the request, so listing pages
+    // reuse the same query.
+    $menuCategories = $isPreview ? [] : app(\App\Domain\Catalog\ProductSearch::class)->categoryTree();
+    $accountHref = match (true) {
+        $user === null => route('login'),
+        $user->isVendor() => url('/vendor'),
+        $user->isStaff() => url('/admin'),
+        default => route('account'),
+    };
+    $accountLabel = match (true) {
+        $user === null => 'Sign in',
+        $user->isVendor() => 'Supplier Centre',
+        $user->isStaff() => 'Admin',
+        default => 'Account',
+    };
+    $footerLinks = [
+        'Buyers' => [
+            [route('storefront.products.index'), 'All products'],
+            [route('storefront.categories.index'), 'Categories'],
+            [route('storefront.quote'), 'Request a quote'],
+            ...($hasWishlist ? [[route('storefront.wishlist'), 'Wishlist']] : []),
+        ],
+        'Sourcing' => array_map(
+            fn (\App\Enums\OfferingType $type): array => [route('storefront.offerings.show', ['offering' => $type->slug()]), $type->getLabel()],
+            \App\Enums\OfferingType::cases(),
+        ),
+        'Suppliers' => [
+            [route('storefront.become-supplier'), 'Become a supplier'],
+            [url('/vendor/login'), 'Supplier sign in'],
+        ],
+        'Company' => [
+            [route('storefront.about'), 'About us'],
+            [route('storefront.contact'), 'Contact us'],
+            [route('storefront.faqs'), 'FAQs'],
+        ],
+    ];
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full bg-slate-50">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $pageTitle }}</title>
     @isset($meta)
@@ -15,33 +64,107 @@
     @endisset
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="flex min-h-full flex-col font-sans text-slate-900 antialiased">
+<body @class(['flex min-h-full flex-col font-sans text-slate-900 antialiased', 'storefront-mobile-layout' => ! $isPreview, 'storefront-product-layout' => $isProduct])>
     <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:shadow">Skip to content</a>
 
-    <header class="border-b border-slate-200 bg-white">
-        <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-            <a href="{{ route('home') }}" class="flex items-center gap-2 text-lg font-semibold tracking-tight" wire:navigate>
-                <span aria-hidden="true" class="grid size-8 place-items-center rounded-lg bg-brand-600 text-sm font-bold text-white">M</span>
-                <span>{{ config('app.name') }}</span>
+    <header class="relative z-20 border-b border-slate-200 bg-white">
+        <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2.5 px-4 py-2.5 sm:px-6 lg:flex-nowrap lg:gap-8 lg:px-8 lg:py-3">
+            <a href="{{ route('home') }}" class="flex min-h-11 min-w-0 shrink-0 items-center gap-2.5 font-semibold tracking-tight text-slate-950 sm:gap-3" wire:navigate>
+                <span aria-hidden="true" class="storefront-brand-mark size-8 shrink-0 sm:size-9"></span>
+                <span class="max-w-[11rem] truncate text-lg sm:max-w-none sm:text-xl">{{ $siteName }}</span>
             </a>
 
-            <nav aria-label="Account" class="flex items-center gap-2 text-sm font-medium">
-                @if ($user === null)
-                    <a href="{{ route('login') }}" class="rounded-lg px-3 py-2 text-slate-700 hover:bg-slate-100" wire:navigate>Sign in</a>
-                    <a href="{{ route('register') }}" class="rounded-lg bg-brand-600 px-3 py-2 text-white hover:bg-brand-700" wire:navigate>Create account</a>
-                @elseif ($user->isCustomer())
-                    <a href="{{ route('account') }}" class="rounded-lg px-3 py-2 text-slate-700 hover:bg-slate-100" wire:navigate>Your account</a>
-                    <form method="POST" action="{{ route('logout') }}">
-                        @csrf
-                        <button type="submit" class="rounded-lg px-3 py-2 text-slate-700 hover:bg-slate-100">Sign out</button>
-                    </form>
-                @elseif ($user->isVendor())
-                    <a href="{{ url('/vendor') }}" class="rounded-lg px-3 py-2 text-slate-700 hover:bg-slate-100">Supplier Centre</a>
-                @else
-                    <a href="{{ url('/admin') }}" class="rounded-lg px-3 py-2 text-slate-700 hover:bg-slate-100">Admin</a>
+            @unless ($isPreview)
+                <form method="get" action="{{ route('storefront.products.index') }}" role="search" aria-label="Products and suppliers" data-site-search data-suggest-url="{{ route('api.v1.search.suggest') }}" class="order-last flex w-full min-w-0 lg:order-none lg:max-w-2xl lg:flex-1">
+                    @if ($menuCategories !== [])
+                        <label for="site-search-category" class="sr-only">Search in</label>
+                        <select id="site-search-category" name="category" class="hidden h-11 w-40 shrink-0 cursor-pointer truncate rounded-l-xl border border-r-0 border-slate-300 bg-white pr-8 pl-3 text-sm text-slate-700 lg:block">
+                            <option value="">All categories</option>
+                            @foreach ($menuCategories as $group)
+                                <option value="{{ $group['category']->slug }}" @selected($searchCategory === $group['category']->slug)>{{ $group['category']->name }}</option>
+                                @foreach ($group['children'] as $child)
+                                    <option value="{{ $child->slug }}" @selected($searchCategory === $child->slug)>&nbsp;&nbsp;&nbsp;{{ $child->name }}</option>
+                                @endforeach
+                            @endforeach
+                        </select>
+                    @endif
+                    <div class="relative min-w-0 flex-1">
+                        <label for="site-search" class="sr-only">Search products and suppliers</label>
+                        @svg('heroicon-o-magnifying-glass', 'pointer-events-none absolute top-1/2 left-3.5 size-5 -translate-y-1/2 text-slate-500', ['aria-hidden' => 'true'])
+                        <input id="site-search" name="q" type="search" maxlength="120" value="{{ $searchQuery }}" placeholder="Search products or suppliers" autocomplete="off" enterkeyhint="search"
+                            role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="site-search-suggestions"
+                            @class(['h-11 w-full border border-r-0 border-slate-300 bg-slate-50 pr-3 pl-11 text-base text-slate-900 placeholder:text-slate-500 focus:bg-white sm:text-sm', 'rounded-l-xl lg:rounded-l-none' => $menuCategories !== [], 'rounded-l-xl' => $menuCategories === []])>
+                        <div id="site-search-suggestions" role="listbox" aria-label="Search suggestions" hidden class="storefront-suggestions"></div>
+                    </div>
+                    <button type="submit" class="inline-flex h-11 shrink-0 cursor-pointer items-center rounded-r-xl bg-slate-900 px-3.5 text-sm font-semibold text-white transition-colors hover:bg-slate-700 motion-reduce:transition-none sm:px-5">
+                        @svg('heroicon-o-magnifying-glass', 'size-5 sm:hidden', ['aria-hidden' => 'true'])
+                        <span class="sr-only sm:not-sr-only">Search</span>
+                    </button>
+                </form>
+            @endunless
+
+            <div class="ml-auto flex shrink-0 items-center gap-1 sm:gap-3">
+                @if ($hasWishlist && ! $isPreview)
+                    <a href="{{ route('storefront.wishlist') }}" @if (request()->routeIs('storefront.wishlist')) aria-current="page" @endif class="hidden min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-slate-700 hover:text-brand-800 aria-[current=page]:text-brand-800 sm:inline-flex">
+                        @svg('heroicon-o-heart', 'size-5 shrink-0', ['aria-hidden' => 'true'])
+                        <span class="sr-only xl:not-sr-only">Wishlist</span>
+                    </a>
                 @endif
-            </nav>
+                <a href="{{ $accountHref }}" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-slate-700 hover:text-brand-800 sm:px-1">
+                    @svg('heroicon-o-user', 'size-4 shrink-0', ['aria-hidden' => 'true'])
+                    <span>{{ $accountLabel }}</span>
+                </a>
+                @if (! $isPreview)
+                    <a href="{{ route('storefront.quote') }}" data-quote-trigger class="hidden min-h-11 items-center gap-2 rounded-xl bg-brand-700 px-4 text-sm font-semibold whitespace-nowrap text-white transition hover:bg-brand-800 sm:inline-flex">
+                        Get Quote
+                        @svg('heroicon-o-arrow-up-right', 'size-4 shrink-0', ['aria-hidden' => 'true'])
+                    </a>
+                @endif
+            </div>
         </div>
+
+        @unless ($isPreview)
+            <nav aria-label="Main navigation" class="hidden border-t border-slate-100 lg:block">
+                <div class="mx-auto flex h-11 max-w-7xl items-center gap-7 px-8 text-sm font-medium text-slate-700">
+                    @if ($menuCategories !== [])
+                        <details class="storefront-mega-menu" data-mega-menu>
+                            <summary @class(['storefront-nav-link cursor-pointer list-none gap-1.5', 'font-semibold text-brand-800' => request()->routeIs('storefront.categories.*')])>
+                                @svg('heroicon-o-bars-3', 'size-4 shrink-0', ['aria-hidden' => 'true'])
+                                All categories
+                                @svg('heroicon-o-chevron-down', 'storefront-mega-menu-chevron size-4 shrink-0', ['aria-hidden' => 'true'])
+                            </summary>
+                            <div class="storefront-mega-menu-panel">
+                                <div class="mx-auto max-w-7xl px-8 py-6">
+                                    <ul class="grid grid-cols-4 gap-x-8 gap-y-6">
+                                        @foreach ($menuCategories as $group)
+                                            <li class="min-w-0">
+                                                <a href="{{ route('storefront.categories.show', ['slug' => $group['category']->slug]) }}" class="font-semibold text-slate-950 hover:text-brand-800 hover:underline" wire:navigate.hover>{{ $group['category']->name }}</a>
+                                                @if ($group['children'] !== [])
+                                                    <ul class="mt-2 grid gap-1.5">
+                                                        @foreach ($group['children'] as $child)
+                                                            <li><a href="{{ route('storefront.categories.show', ['slug' => $child->slug]) }}" class="text-sm font-normal text-slate-600 hover:text-brand-800 hover:underline" wire:navigate.hover>{{ $child->name }}</a></li>
+                                                        @endforeach
+                                                    </ul>
+                                                @endif
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                    <a href="{{ route('storefront.categories.index') }}" class="mt-6 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-brand-700 hover:text-brand-800 hover:underline" wire:navigate.hover>
+                                        Browse all categories
+                                        @svg('heroicon-o-arrow-right', 'size-4 shrink-0', ['aria-hidden' => 'true'])
+                                    </a>
+                                </div>
+                            </div>
+                        </details>
+                    @endif
+                    <a href="{{ route('storefront.products.index') }}" @if (request()->routeIs('storefront.products.index')) aria-current="page" @endif class="storefront-nav-link" wire:navigate.hover>All products</a>
+                    @foreach (\App\Enums\OfferingType::cases() as $sourcingType)
+                        <a href="{{ route('storefront.offerings.show', ['offering' => $sourcingType->slug()]) }}" @if ($offeringSlug === $sourcingType->slug()) aria-current="page" @endif class="storefront-nav-link" wire:navigate.hover>{{ $sourcingType->getLabel() }}</a>
+                    @endforeach
+                    <a href="{{ route('storefront.become-supplier') }}" @if (request()->routeIs('storefront.become-supplier')) aria-current="page" @endif class="storefront-nav-link ml-auto text-slate-600 aria-[current=page]:text-brand-800" wire:navigate.hover>Become a supplier</a>
+                </div>
+            </nav>
+        @endunless
     </header>
 
     @if (session('status'))
@@ -50,15 +173,89 @@
         </div>
     @endif
 
-    <main id="main" class="flex-1">
+    <main id="main" class="flex-1" tabindex="-1">
         {{ $slot }}
     </main>
 
     <footer class="border-t border-slate-200 bg-white">
-        <div class="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-            <p>&copy; {{ now()->year }} {{ config('app.name') }}. Every quotation is handled by our team.</p>
-            <a href="{{ url('/vendor/login') }}" class="hover:text-slate-700">Supplier sign in</a>
+        @unless ($isPreview)
+            <div class="mx-auto grid max-w-7xl gap-8 px-4 pt-10 pb-6 sm:px-6 lg:grid-cols-[1.2fr_repeat(4,minmax(0,1fr))] lg:px-8">
+                <div class="max-w-xs">
+                    <a href="{{ route('home') }}" class="inline-flex min-h-11 items-center gap-2.5 font-semibold tracking-tight text-slate-950" wire:navigate>
+                        <span aria-hidden="true" class="storefront-brand-mark size-8 shrink-0"></span>
+                        {{ $siteName }}
+                    </a>
+                    <p class="mt-2 text-sm leading-relaxed text-slate-600">B2B sourcing made simple. One marketplace team manages every quotation, from request to offer.</p>
+                </div>
+                <div class="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-4 lg:col-span-4">
+                    @foreach ($footerLinks as $heading => $links)
+                        <nav aria-labelledby="footer-{{ Str::slug($heading) }}">
+                            <h2 id="footer-{{ Str::slug($heading) }}" class="text-sm font-semibold text-slate-950">{{ $heading }}</h2>
+                            <ul class="mt-2 grid gap-0.5 text-sm text-slate-600">
+                                @foreach ($links as [$href, $label])
+                                    <li><a href="{{ $href }}" class="inline-flex min-h-9 items-center hover:text-brand-800 hover:underline">{{ $label }}</a></li>
+                                @endforeach
+                            </ul>
+                        </nav>
+                    @endforeach
+                </div>
+            </div>
+        @endunless
+        <div class="mx-auto flex max-w-7xl flex-col gap-3 border-t border-slate-100 px-4 py-5 text-sm text-slate-600 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+            <p>&copy; {{ now()->year }} {{ $siteName }}.</p>
+            <nav aria-label="Legal" class="flex flex-wrap items-center gap-x-5 gap-y-2">
+                <a href="{{ route('storefront.terms') }}" class="hover:text-brand-800">Terms of use</a>
+                <a href="{{ route('storefront.privacy') }}" class="hover:text-brand-800">Privacy policy</a>
+                @if ($user?->isCustomer())
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" class="cursor-pointer hover:text-brand-800">Sign out</button>
+                    </form>
+                @endif
+            </nav>
         </div>
     </footer>
+
+    @unless ($isPreview)
+        <nav aria-label="Mobile navigation" class="storefront-mobile-nav sm:hidden">
+            <a href="{{ route('home') }}" @if (request()->routeIs('home')) aria-current="page" @endif wire:navigate>
+                @svg('heroicon-o-home', 'size-5', ['aria-hidden' => 'true'])
+                <span>Home</span>
+            </a>
+            <a href="{{ route('storefront.categories.index') }}" @if (request()->routeIs('storefront.categories.*', 'storefront.products.*', 'storefront.offerings.show')) aria-current="page" @endif wire:navigate>
+                @svg('heroicon-o-squares-2x2', 'size-5', ['aria-hidden' => 'true'])
+                <span>Categories</span>
+            </a>
+            <a href="{{ route('storefront.quote') }}" data-quote-trigger @if (request()->routeIs('storefront.quote')) aria-current="page" @endif>
+                @svg('heroicon-o-document-text', 'size-5', ['aria-hidden' => 'true'])
+                <span>Get Quote</span>
+            </a>
+            @if ($hasWishlist)
+                <a href="{{ route('storefront.wishlist') }}" @if (request()->routeIs('storefront.wishlist')) aria-current="page" @endif>
+                    @svg('heroicon-o-heart', 'size-5', ['aria-hidden' => 'true'])
+                    <span>Wishlist</span>
+                </a>
+            @endif
+            <a href="{{ $accountHref }}" @if (request()->routeIs('account', 'login', 'register')) aria-current="page" @endif>
+                @svg('heroicon-o-user', 'size-5', ['aria-hidden' => 'true'])
+                <span>Account</span>
+            </a>
+        </nav>
+        <dialog id="storefront-quote-dialog" aria-labelledby="storefront-quote-dialog-title" class="storefront-quote-dialog">
+            <div class="storefront-quote-dialog-shell">
+                <header class="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4 sm:px-7 sm:py-5">
+                    <div>
+                        <h2 id="storefront-quote-dialog-title" tabindex="-1" class="text-xl font-semibold tracking-tight text-slate-950 sm:text-2xl">Get a quotation</h2>
+                        <p class="mt-1 text-sm text-slate-600">One request, coordinated by the marketplace team.</p>
+                    </div>
+                    <button type="button" data-dialog-close class="grid size-11 shrink-0 place-items-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100" aria-label="Close quotation form">
+                        @svg('heroicon-o-x-mark', 'size-5', ['aria-hidden' => 'true'])
+                    </button>
+                </header>
+                <div id="storefront-quote-dialog-content" class="storefront-quote-dialog-content"></div>
+            </div>
+        </dialog>
+        <div id="storefront-toasts" role="status" aria-live="polite" class="storefront-toasts"></div>
+    @endunless
 </body>
 </html>

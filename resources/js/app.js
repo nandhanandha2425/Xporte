@@ -1,1 +1,411 @@
-//
+function prepareQuoteForm(container) {
+    container.querySelectorAll('[data-quote-preview-form] button[type="submit"]').forEach((button) => {
+        button.disabled = false;
+    });
+    // Sort menus apply on change, so their submit button is only needed without JavaScript.
+    container.querySelectorAll('[data-autosubmit-button]').forEach((button) => {
+        button.hidden = true;
+    });
+}
+
+async function openQuote(trigger, dialog) {
+    const content = dialog.querySelector('#storefront-quote-dialog-content');
+    const title = dialog.querySelector('#storefront-quote-dialog-title');
+    const url = new URL(trigger.href);
+    url.searchParams.set('dialog', '1');
+
+    const loading = document.createElement('p');
+    loading.className = 'px-5 py-6 text-sm text-slate-600';
+    loading.role = 'status';
+    loading.textContent = 'Loading quotation form…';
+    content.replaceChildren(loading);
+    dialog.showModal();
+    title.focus();
+    dialog.addEventListener('close', () => trigger.focus(), {once: true});
+
+    try {
+        const response = await fetch(url, {headers: {Accept: 'text/html'}});
+        if (!response.ok) {
+            throw new Error('Unable to load quotation form');
+        }
+
+        const documentFragment = new DOMParser().parseFromString(await response.text(), 'text/html');
+        const fragment = documentFragment.querySelector('[data-quote-fragment]');
+
+        if (!fragment) {
+            throw new Error('Quotation form is missing');
+        }
+
+        if (dialog.open && content.firstChild === loading) {
+            content.replaceChildren(fragment);
+            prepareQuoteForm(content);
+        }
+    } catch {
+        if (dialog.open && content.firstChild === loading) {
+            window.location.assign(trigger.href);
+        }
+    }
+}
+
+document.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element)) {
+        return;
+    }
+
+    const dialogTrigger = event.target.closest('[data-dialog-open]');
+    if (dialogTrigger) {
+        const dialog = document.getElementById(dialogTrigger.dataset.dialogOpen);
+        if (dialog instanceof HTMLDialogElement) {
+            event.preventDefault();
+            dialog.showModal();
+            dialog.addEventListener('close', () => dialogTrigger.focus(), {once: true});
+        }
+        return;
+    }
+
+    const close = event.target.closest('[data-dialog-close]');
+    if (close) {
+        close.closest('dialog')?.close();
+        return;
+    }
+
+    const edit = event.target.closest('[data-quote-preview-edit]');
+    if (edit) {
+        const fragment = edit.closest('[data-quote-fragment]');
+        const form = fragment.querySelector('[data-quote-preview-form]');
+        edit.closest('[data-quote-preview-result]').hidden = true;
+        form.hidden = false;
+        form.querySelector('input').focus();
+        return;
+    }
+
+    const trigger = event.target.closest('a[data-quote-trigger]');
+    if (!trigger || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        return;
+    }
+
+    const dialog = document.getElementById('storefront-quote-dialog');
+    if (dialog instanceof HTMLDialogElement && !dialog.open) {
+        event.preventDefault();
+        openQuote(trigger, dialog);
+    }
+});
+
+document.addEventListener('change', (event) => {
+    const field = event.target;
+    if (field instanceof HTMLSelectElement && field.form?.hasAttribute('data-autosubmit')) {
+        field.form.requestSubmit();
+        return;
+    }
+
+    // Choosing another sourcing type in the quote form updates its minimum order.
+    if (field instanceof HTMLInputElement && field.type === 'radio' && field.dataset.moq) {
+        const fragment = field.closest('[data-quote-fragment]');
+        const quantity = fragment?.querySelector('[data-quote-quantity]');
+        if (quantity) {
+            quantity.min = field.dataset.moq;
+            quantity.placeholder = `Minimum ${Number(field.dataset.moq).toLocaleString('en-IN')}`;
+        }
+        fragment?.querySelector('[data-quote-moq-label]')?.replaceChildren(field.dataset.moqText ?? '');
+        fragment?.querySelector('[data-quote-offering-label]')?.replaceChildren(field.dataset.label ?? '');
+    }
+});
+
+document.addEventListener('submit', (event) => {
+    if (!event.target.matches('[data-quote-preview-form]')) {
+        return;
+    }
+
+    event.preventDefault();
+    const form = event.target;
+    const result = form.closest('[data-quote-fragment]').querySelector('[data-quote-preview-result]');
+    form.hidden = true;
+    result.hidden = false;
+    result.focus();
+});
+
+document.addEventListener('livewire:navigated', () => prepareQuoteForm(document));
+prepareQuoteForm(document);
+
+// Short confirmations, announced by the polite live region in the layout.
+function toast(message) {
+    const region = document.getElementById('storefront-toasts');
+    if (!region || !message) {
+        return;
+    }
+
+    const item = document.createElement('p');
+    item.className = 'storefront-toast';
+    item.textContent = message;
+    region.append(item);
+    window.setTimeout(() => item.remove(), 4000);
+}
+
+// Wishlist hearts save in place. Without JavaScript the form posts and the page reloads.
+document.addEventListener('submit', async (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || !form.matches('[data-wishlist-form]')) {
+        return;
+    }
+
+    event.preventDefault();
+    const button = form.querySelector('button[type="submit"]');
+    if (!button || button.getAttribute('aria-busy') === 'true') {
+        return;
+    }
+
+    button.setAttribute('aria-busy', 'true');
+    try {
+        const response = await fetch(form.action, {
+            method: 'POST',
+            headers: {Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest'},
+            body: new FormData(form),
+        });
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            const messages = {
+                419: 'Your session has expired. Reload the page and try again.',
+                429: 'Please wait a moment and try again.',
+            };
+            toast(messages[response.status] ?? body.message ?? 'Your wishlist could not be updated. Please try again.');
+            return;
+        }
+
+        // Every heart for this product on the page shows the new state.
+        document.querySelectorAll('form[data-wishlist-form]').forEach((other) => {
+            if (other.action === form.action) {
+                other.querySelector('button[aria-pressed]')?.setAttribute('aria-pressed', body.saved ? 'true' : 'false');
+            }
+        });
+        toast(body.message);
+    } catch {
+        toast('Your wishlist could not be updated. Check your connection and try again.');
+    } finally {
+        button.removeAttribute('aria-busy');
+    }
+});
+
+// The category menu is a <details> element: it also closes on Escape, on a click elsewhere and on navigation.
+function closeMegaMenus(except = null) {
+    document.querySelectorAll('details[data-mega-menu][open]').forEach((menu) => {
+        if (menu !== except) {
+            menu.open = false;
+        }
+    });
+}
+
+document.addEventListener('click', (event) => {
+    const menu = event.target instanceof Element ? event.target.closest('details[data-mega-menu]') : null;
+    closeMegaMenus(menu);
+});
+document.addEventListener('livewire:navigate', () => closeMegaMenus());
+
+// Search suggestions (an ARIA combobox): products, categories and suppliers while typing, within the chosen category.
+const suggestions = {request: null, timer: 0};
+
+function suggestionParts(input) {
+    return {form: input.closest('[data-site-search]'), list: document.getElementById(input.getAttribute('aria-controls'))};
+}
+
+function closeSuggestions(input) {
+    const {list} = suggestionParts(input);
+    if (list) {
+        list.hidden = true;
+        list.replaceChildren();
+    }
+    input.setAttribute('aria-expanded', 'false');
+    input.removeAttribute('aria-activedescendant');
+}
+
+function suggestionOption(id, item, withImage) {
+    const option = document.createElement('div');
+    option.id = id;
+    option.setAttribute('role', 'option');
+    option.setAttribute('aria-selected', 'false');
+    option.dataset.href = item.url;
+
+    if (withImage) {
+        const image = document.createElement(item.image_url ? 'img' : 'span');
+        image.className = 'size-9 shrink-0 rounded-md bg-slate-100 object-cover';
+        if (item.image_url) {
+            image.src = item.image_url;
+            image.alt = '';
+            image.width = 36;
+            image.height = 36;
+        }
+        option.append(image);
+    }
+
+    const name = document.createElement('span');
+    name.className = 'min-w-0 flex-1 truncate';
+    name.textContent = item.name;
+    option.append(name);
+
+    if (item.is_verified) {
+        const badge = document.createElement('span');
+        badge.className = 'shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800';
+        badge.textContent = 'Verified';
+        option.append(badge);
+    }
+
+    return option;
+}
+
+async function loadSuggestions(input) {
+    const {form, list} = suggestionParts(input);
+    const term = input.value.trim();
+    if (!form || !list || term.length < 2) {
+        closeSuggestions(input);
+        return;
+    }
+
+    suggestions.request?.abort();
+    const request = new AbortController();
+    suggestions.request = request;
+    const url = new URL(form.dataset.suggestUrl, window.location.origin);
+    url.searchParams.set('q', term);
+    const category = form.querySelector('select[name="category"]');
+    if (category?.value) {
+        url.searchParams.set('category', category.value);
+    }
+
+    let data;
+    try {
+        const response = await fetch(url, {headers: {Accept: 'application/json'}, signal: request.signal});
+        if (!response.ok) {
+            return;
+        }
+        data = (await response.json()).data;
+    } catch {
+        return;
+    }
+
+    if (request.signal.aborted || input.value.trim() !== term || !form.contains(document.activeElement)) {
+        return;
+    }
+
+    const groups = [['Products', data.products, true], ['Categories', data.categories, false], ['Suppliers', data.suppliers, false]]
+        .filter(([, items]) => items.length > 0);
+    if (groups.length === 0) {
+        closeSuggestions(input);
+        return;
+    }
+
+    list.replaceChildren(...groups.map(([label, items, withImage], groupIndex) => {
+        const group = document.createElement('div');
+        group.setAttribute('role', 'group');
+        group.setAttribute('aria-labelledby', `site-search-group-${groupIndex}`);
+        const heading = document.createElement('div');
+        heading.id = `site-search-group-${groupIndex}`;
+        heading.className = 'storefront-suggestion-heading';
+        heading.setAttribute('role', 'presentation');
+        heading.textContent = label;
+        group.append(heading, ...items.map((item, index) => suggestionOption(`site-search-option-${groupIndex}-${index}`, item, withImage)));
+
+        return group;
+    }));
+    input.removeAttribute('aria-activedescendant');
+    list.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+}
+
+document.addEventListener('input', (event) => {
+    const input = event.target;
+    if (input instanceof HTMLInputElement && input.getAttribute('role') === 'combobox' && input.closest('[data-site-search]')) {
+        window.clearTimeout(suggestions.timer);
+        suggestions.timer = window.setTimeout(() => loadSuggestions(input), 180);
+    }
+});
+
+document.addEventListener('change', (event) => {
+    const category = event.target;
+    if (!(category instanceof HTMLSelectElement) || category.name !== 'category' || !category.form?.matches('[data-site-search]')) {
+        return;
+    }
+
+    const input = category.form.querySelector('input[role="combobox"]');
+    if (input) {
+        window.clearTimeout(suggestions.timer);
+        closeSuggestions(input);
+        loadSuggestions(input);
+    }
+});
+
+document.addEventListener('keydown', (event) => {
+    const target = event.target;
+    if (event.key === 'Escape' && !(target instanceof HTMLInputElement && target.getAttribute('aria-expanded') === 'true')) {
+        const menu = document.querySelector('details[data-mega-menu][open]');
+        if (menu) {
+            menu.open = false;
+            menu.querySelector('summary')?.focus();
+        }
+        return;
+    }
+
+    if (!(target instanceof HTMLInputElement) || target.getAttribute('role') !== 'combobox' || !target.closest('[data-site-search]')) {
+        return;
+    }
+
+    const {list} = suggestionParts(target);
+    const options = list && !list.hidden ? [...list.querySelectorAll('[role="option"]')] : [];
+    const current = options.findIndex((option) => option.id === target.getAttribute('aria-activedescendant'));
+
+    if ((event.key === 'ArrowDown' || event.key === 'ArrowUp') && options.length > 0) {
+        event.preventDefault();
+        const next = event.key === 'ArrowDown'
+            ? (current + 1) % options.length
+            : (current <= 0 ? options.length : current) - 1;
+        options.forEach((option, index) => option.setAttribute('aria-selected', index === next ? 'true' : 'false'));
+        target.setAttribute('aria-activedescendant', options[next].id);
+        options[next].scrollIntoView({block: 'nearest'});
+    } else if (event.key === 'Enter' && current >= 0) {
+        event.preventDefault();
+        window.location.assign(options[current].dataset.href);
+    } else if (event.key === 'Escape' && options.length > 0) {
+        event.preventDefault();
+        closeSuggestions(target);
+    }
+});
+
+// Choosing a suggestion with the pointer: keep focus in the search box, then follow the suggestion.
+document.addEventListener('mousedown', (event) => {
+    if (event.target instanceof Element && event.target.closest('.storefront-suggestions')) {
+        event.preventDefault();
+    }
+});
+document.addEventListener('click', (event) => {
+    const option = event.target instanceof Element ? event.target.closest('.storefront-suggestions [role="option"]') : null;
+    if (option?.dataset.href) {
+        window.location.assign(option.dataset.href);
+    }
+});
+document.addEventListener('focusout', (event) => {
+    const form = event.target instanceof Element ? event.target.closest('[data-site-search]') : null;
+    if (!form || form.contains(event.relatedTarget)) {
+        return;
+    }
+
+    const input = form.querySelector('input[role="combobox"]');
+    if (input) {
+        closeSuggestions(input);
+    }
+});
+
+// Keep the selected category on mobile even though the desktop selector is hidden.
+document.addEventListener('submit', (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || !form.matches('[data-site-search]')) {
+        return;
+    }
+
+    form.querySelectorAll('input[name="q"], select[name="category"]').forEach((field) => {
+        if (field.value.trim() === '') {
+            field.disabled = true;
+        }
+    });
+});
+window.addEventListener('pageshow', () => {
+    document.querySelectorAll('[data-site-search] [disabled]').forEach((field) => {
+        field.disabled = false;
+    });
+});

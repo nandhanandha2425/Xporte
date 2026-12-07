@@ -26,7 +26,7 @@ PROJECT = "marketplace"
 SYSTEM_SOCKET = pathlib.Path("/var/run/docker.sock")
 ALLOWED_PORTS = {"app": {"8080"}, "mailpit": {"8025"}, "vite": {"5174"}}
 NON_ROOT_SERVICES = {"pgsql", "clamav", "mailpit"}
-INTERNAL_ONLY_SERVICES = {"pgsql", "scheduler"}
+INTERNAL_ONLY_SERVICES = {"browser", "pgsql", "scheduler"}
 results: list[bool] = []
 
 
@@ -97,7 +97,7 @@ def host_checks() -> None:
 
 def config_checks() -> None:
     print("compose configuration (all profiles)")
-    proc = docker("compose", "--profile", "tools", "--profile", "vite", "config", "--format", "json")
+    proc = docker("compose", "--profile", "*", "config", "--format", "json")
     if proc.returncode != 0:
         check("compose configuration resolves", False, "run ./dev setup to create .env")
         return

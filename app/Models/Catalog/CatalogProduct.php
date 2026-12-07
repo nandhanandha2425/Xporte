@@ -2,6 +2,8 @@
 
 namespace App\Models\Catalog;
 
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -11,6 +13,14 @@ class CatalogProduct extends CatalogModel
     protected $table = 'catalog_products';
 
     protected $primaryKey = 'product_id';
+
+    /** Every column public pages read: all of them except the search index (PV-02, no select *). */
+    public const array COLUMNS = [
+        'product_id', 'vendor_id', 'slug', 'name', 'short_description', 'description_html', 'category_id', 'subcategory_id',
+        'unit', 'country_of_origin', 'packaging_details', 'certifications', 'tags', 'specifications', 'variants', 'images',
+        'youtube_video_id', 'offering_types', 'price_min', 'price_max', 'min_moq', 'min_lead_time_days', 'sample_available',
+        'customization_available', 'is_featured', 'is_verified_supplier', 'in_stock', 'published_at', 'updated_at',
+    ];
 
     /** @return array<string, string> */
     protected function casts(): array
@@ -33,6 +43,27 @@ class CatalogProduct extends CatalogModel
             'in_stock' => 'boolean',
             'published_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Public columns with the supplier and category, and optionally the offerings (lowest minimum order first), each
+     * with named columns.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function forPublicPages(Builder $query, bool $withOfferings = false): void
+    {
+        $query->select(array_map(fn (string $column): string => 'catalog_products.'.$column, self::COLUMNS))
+            ->with([
+                'vendor' => fn (BelongsTo $vendor) => $vendor->select(CatalogVendor::COLUMNS),
+                'category' => fn (BelongsTo $category) => $category->select(CatalogCategory::COLUMNS),
+            ]);
+
+        if ($withOfferings) {
+            $query->with(['offerings' => fn (HasMany $offerings) => $offerings->select(CatalogProductOffering::COLUMNS)
+                ->orderBy('moq')->orderBy('offering_type')]);
+        }
     }
 
     /** @return BelongsTo<CatalogVendor, $this> */

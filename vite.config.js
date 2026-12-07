@@ -4,7 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 
 // Runs inside the vite container (./dev vite). The dev server listens on all container interfaces, but Docker
 // publishes it on 127.0.0.1:5174 only, and the browser is pointed at that address.
-// Fonts are self-hosted from npm packages (Phase 4); nothing is fetched from a font CDN at build time.
+// The Inter font is self-hosted from resources/fonts (docs/dependencies.md); nothing is fetched from a font CDN.
 export default defineConfig({
     plugins: [
         laravel({

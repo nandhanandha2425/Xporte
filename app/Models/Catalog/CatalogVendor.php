@@ -11,6 +11,12 @@ class CatalogVendor extends CatalogModel
 
     protected $primaryKey = 'vendor_id';
 
+    /** @var list<string> */
+    public const array COLUMNS = [
+        'vendor_id', 'slug', 'display_name', 'logo_url', 'logo_placeholder', 'description', 'youtube_video_id', 'is_verified',
+        'business_type', 'year_established', 'category_ids', 'product_count', 'published_at', 'updated_at',
+    ];
+
     /** @return array<string, string> */
     protected function casts(): array
     {

@@ -1,6 +1,9 @@
-<div class="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
-    <h1 class="text-2xl font-semibold tracking-tight">Your account</h1>
+<div class="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+    <h1 class="text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">Your account</h1>
     <p class="mt-1 text-sm text-slate-600">Signed in as <span class="font-medium text-slate-900">{{ $email }}</span></p>
+    <x-storefront.account-nav class="mt-5" />
+
+    <div class="max-w-3xl">
 
     <section aria-labelledby="details-heading" class="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 id="details-heading" class="text-lg font-semibold">Contact and company details</h2>
@@ -41,4 +44,5 @@
             </div>
         </form>
     </section>
+    </div>
 </div>

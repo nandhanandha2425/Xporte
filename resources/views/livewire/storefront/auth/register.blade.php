@@ -9,7 +9,7 @@
         <div>
             <label class="flex items-start gap-2 text-sm text-slate-700">
                 <input type="checkbox" wire:model="terms" class="mt-0.5 size-4 rounded border-slate-300 text-brand-600" @error('terms') aria-invalid="true" @enderror>
-                <span>I agree to the terms of use and privacy policy.</span>
+                <span>I agree to the <a href="{{ route('storefront.terms') }}" target="_blank" class="font-medium text-brand-700 hover:underline">terms of use</a> and <a href="{{ route('storefront.privacy') }}" target="_blank" class="font-medium text-brand-700 hover:underline">privacy policy</a>.</span>
             </label>
             @error('terms')
                 <p class="mt-1 text-sm text-red-700">{{ $message }}</p>

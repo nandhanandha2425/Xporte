@@ -13,6 +13,14 @@ class CatalogProductOffering extends CatalogModel
 
     public $incrementing = true;
 
+    /** @var list<string> */
+    public const array COLUMNS = [
+        'id', 'product_id', 'offering_type', 'price_min', 'price_max', 'price_tiers', 'moq', 'lead_time_min_days',
+        'lead_time_max_days', 'sample_available', 'sample_price', 'customization_moq', 'customizations', 'available_from',
+        'estimated_delivery_date', 'production_specs', 'package_quantity', 'stock_status', 'available_quantity',
+        'remaining_capacity', 'monthly_capacity', 'updated_at',
+    ];
+
     /** @return array<string, string> */
     protected function casts(): array
     {

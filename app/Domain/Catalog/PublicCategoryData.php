@@ -35,6 +35,12 @@ final readonly class PublicCategoryData
         );
     }
 
+    /** @param list<PublicCategoryData> $children */
+    public function withChildren(array $children): self
+    {
+        return new self($this->slug, $this->name, $this->description, $this->icon, $this->isFeatured, $this->seoTitle, $this->seoDescription, $children);
+    }
+
     /** @return array<string, mixed> */
     public function toArray(): array
     {

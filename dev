@@ -80,12 +80,29 @@ cmd_vite() {
 }
 
 cmd_test() {
+    require_env
     require_vendor
-    local php_opts=()
+    local php_opts=() browser_path=(tests/Browser) parallel=0 processes=0 browser=0 previous=""
     for arg in "$@"; do
         if [[ "$arg" == --coverage* ]]; then php_opts=(-d pcov.enabled=1); fi
+        if [[ "$arg" == --parallel || "$arg" == -p ]]; then parallel=1; fi
+        if [[ "$arg" == --processes* ]]; then processes=1; fi
+        if [[ "$arg" == --group=browser || ( "$previous" == --group && "$arg" == browser ) ]]; then
+            browser=1
+        fi
+        if [[ "$arg" == tests/Browser* ]]; then browser=1; browser_path=(); fi
+        previous="$arg"
     done
-    php_cmd php "${php_opts[@]}" vendor/bin/pest "$@"
+    # Parallel workers each need their own database. Only marketplace_test_test_1..8 exist, because mp_app
+    # deliberately cannot create databases (docker/postgres/initdb), so at most 8 workers run.
+    if [[ "$parallel" -eq 1 && "$processes" -eq 0 ]]; then set -- "$@" --processes=8; fi
+    if [[ "$browser" -eq 1 ]]; then
+        [[ -x node_modules/.bin/playwright ]] || die "Playwright is missing. Run ./dev npm ci first."
+        [[ -f public/build/manifest.json ]] || die "The browser suite needs built assets. Run ./dev npm run build first."
+        compose run --rm --build "${TTY[@]}" browser php "${php_opts[@]}" vendor/bin/pest "${browser_path[@]}" "$@"
+    else
+        php_cmd php "${php_opts[@]}" vendor/bin/pest "$@"
+    fi
 }
 
 cmd_test_office() {
@@ -137,6 +154,8 @@ cmd_check() {
     php_nodeps vendor/bin/phpstan analyse --memory-limit=1G --no-progress || status=1
     info "== Tests"
     cmd_test || status=1
+    info "== Browser accessibility"
+    cmd_test --group=browser || status=1
     info "== Isolated Office rendering"
     cmd_test_office || status=1
     cmd_audit || status=1
@@ -158,7 +177,7 @@ Usage: ./dev <command> [args]
   php | composer … Run PHP or Composer in the PHP container
   npm | npx …      Run npm or npx in the Node container
   vite [stop]      Start (or stop) the Vite dev server on 127.0.0.1:5174
-  test [args]      Pest test suite (--coverage turns pcov on)
+  test [args]      Pest tests (--group=browser runs in the isolated Chromium container)
   test-office      Office rendering integration tests from the queue container
   pint [args]      Code style (Laravel Pint); ./dev pint --test only reports
   phpstan [args]   Static analysis (Larastan)

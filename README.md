@@ -34,13 +34,48 @@ membership, and the system Docker socket is left untouched (plan §2).
 - Outgoing email (Mailpit): <http://127.0.0.1:8025>
 - Vite dev server with hot reload: `./dev vite` (<http://127.0.0.1:5174>), stop with `./dev vite stop`
 
+### Demo catalog
+
+To try the storefront on an empty local database, add four fictional suppliers and products:
+
+```sh
+./dev artisan db:seed --class=DemoCatalogSeeder
+```
+
+Each product goes through the real upload scan, approval and publishing steps, so the stack must be running
+(`./dev up`). The seeder also adds sample FAQs and placeholder Terms and Privacy pages, which say they are not real.
+It refuses to run in production and skips itself if the demo suppliers already exist.
+
+### Customer website and public API
+
+The website (http://127.0.0.1:8080) has the home page, all products, categories (`/categories`, `/categories/{slug}`),
+the sourcing-type pages (`/white-labeling`, `/pre-order`, `/ready-to-ship`), product and supplier pages
+(`/products/{slug}`, `/suppliers/{slug}`), the quote form (a preview until Phase 5), Become a supplier, About, FAQs,
+Contact, Terms and Privacy, sign-in and registration, the account and the wishlist. About, Terms and Privacy come from
+the admin panel's content pages; until those are published, About shows a built-in description and Terms and Privacy
+show a "being prepared" notice that search engines are told not to index.
+
+The read-only JSON API v1 serves the public catalog (120 requests a minute per IP address):
+
+| Endpoint | Returns |
+|---|---|
+| `GET /api/v1/categories` | Categories with their subcategories |
+| `GET /api/v1/products` | Products, with the website's filters: `q`, `category`, `supplier`, `offering`, `origin`, `verified`, `max_moq`, `min_price`, `max_price`, `sort`, `per_page` (up to 48) |
+| `GET /api/v1/products/{slug}` | One product with each sourcing option's customer terms |
+| `GET /api/v1/suppliers/{slug}` | A supplier's public profile (never contact details) |
+| `GET /api/v1/search/suggest?q=…&category=…` | Search suggestions: products, categories and suppliers |
+
+`/sitemap.xml` lists indexable public pages, published products, and suppliers, up to the sitemap limit of 50,000
+URLs. `/robots.txt` blocks all crawling outside production.
+
 ### Everyday commands
 
 | Command | What it does |
 |---|---|
 | `./dev artisan …` | Artisan inside the PHP container |
 | `./dev composer …` / `./dev npm …` | Composer / npm inside containers |
-| `./dev test` | Pest test suite (`--coverage` turns on pcov) |
+| `./dev test` | Pest test suite (`--coverage` turns on pcov; `--parallel` runs 8 workers, one per pre-created test database) |
+| `./dev test --group=browser` | Pest Browser and axe in the separate Chromium test container |
 | `./dev pint` / `./dev phpstan` | Code style (Pint) / static analysis (Larastan, level 8) |
 | `./dev psql` | psql as the application role `mp_app` |
 | `./dev logs [service]` | Follow logs |

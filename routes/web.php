@@ -1,9 +1,22 @@
 <?php
 
+use App\Enums\OfferingType;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\ProductPreviewController;
 use App\Http\Controllers\SecureFileController;
+use App\Http\Controllers\Storefront\BecomeSupplierController;
+use App\Http\Controllers\Storefront\CategoryIndexController;
+use App\Http\Controllers\Storefront\ContactController;
+use App\Http\Controllers\Storefront\ContentPageController;
+use App\Http\Controllers\Storefront\FaqController;
 use App\Http\Controllers\Storefront\HomeController;
+use App\Http\Controllers\Storefront\ProductIndexController;
+use App\Http\Controllers\Storefront\ProductShowController;
+use App\Http\Controllers\Storefront\QuoteController;
+use App\Http\Controllers\Storefront\RobotsController;
+use App\Http\Controllers\Storefront\SitemapController;
+use App\Http\Controllers\Storefront\SupplierShowController;
+use App\Http\Controllers\Storefront\WishlistController;
 use App\Livewire\Storefront\Account\Profile;
 use App\Livewire\Storefront\Auth\ForgotPassword;
 use App\Livewire\Storefront\Auth\Login;
@@ -19,6 +32,29 @@ use Illuminate\Support\Facades\Route;
  */
 
 Route::get('/', HomeController::class)->name('home');
+Route::get('/products', ProductIndexController::class)->name('storefront.products.index');
+Route::get('/products/{slug}', ProductShowController::class)->name('storefront.products.show');
+Route::get('/categories', CategoryIndexController::class)->name('storefront.categories.index');
+Route::get('/categories/{slug}', ProductIndexController::class)->name('storefront.categories.show');
+Route::get('/suppliers/{slug}', SupplierShowController::class)->name('storefront.suppliers.show');
+// The sourcing-type pages: /white-labeling, /pre-order and /ready-to-ship.
+Route::get('/{offering}', ProductIndexController::class)
+    ->whereIn('offering', OfferingType::slugs())
+    ->name('storefront.offerings.show');
+Route::get('/request-quote', QuoteController::class)->name('storefront.quote');
+Route::get('/become-a-supplier', BecomeSupplierController::class)->name('storefront.become-supplier');
+
+// Content pages. About, terms and privacy have fixed addresses; other published pages live under /pages.
+Route::get('/about', ContentPageController::class)->defaults('slug', 'about')->name('storefront.about');
+Route::get('/terms', ContentPageController::class)->defaults('slug', 'terms')->name('storefront.terms');
+Route::get('/privacy', ContentPageController::class)->defaults('slug', 'privacy')->name('storefront.privacy');
+Route::get('/pages/{slug}', ContentPageController::class)->name('storefront.pages.show');
+Route::get('/faqs', FaqController::class)->name('storefront.faqs');
+Route::get('/contact', [ContactController::class, 'show'])->name('storefront.contact');
+Route::post('/contact', [ContactController::class, 'store'])->name('storefront.contact.store');
+
+Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
+Route::get('/robots.txt', RobotsController::class)->name('robots');
 
 Route::middleware(['guest', 'private'])->group(function () {
     Route::livewire('/login', Login::class)->name('login');
@@ -34,6 +70,8 @@ Route::middleware(['auth', 'customer', 'private'])->group(function () {
 });
 Route::middleware(['auth', 'customer:verified', 'private'])->group(function () {
     Route::livewire('/account', Profile::class)->name('account');
+    Route::get('/wishlist', [WishlistController::class, 'index'])->name('storefront.wishlist');
+    Route::post('/wishlist/{slug}', [WishlistController::class, 'toggle'])->middleware('throttle:60,1')->name('storefront.wishlist.toggle');
 });
 
 Route::post('/logout', LogoutController::class)->middleware('auth')->name('logout');

@@ -98,6 +98,22 @@ services:
     pids_limit: 64
     cpus: 1.0
 
+  browser:
+    <<: *php
+    profiles: ["browser"]
+    image: marketplace/browser-test:local
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+      target: browser-test
+    volumes:
+      - type: bind
+        source: .
+        target: /app
+    networks:
+      - internal
+    shm_size: 256m
+
   scheduler:
     <<: *php
     # Scheduled tasks only dispatch work, so the scheduler gets no internet access.

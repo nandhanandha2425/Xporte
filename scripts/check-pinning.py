@@ -33,7 +33,7 @@ def main() -> int:
     for lock in ("composer.lock", "package-lock.json"):
         check(f"{lock} exists and is tracked by git", (ROOT / lock).exists() and lock in tracked)
 
-    proc = docker("compose", "--profile", "tools", "--profile", "vite", "config", "--format", "json")
+    proc = docker("compose", "--profile", "*", "config", "--format", "json")
     if proc.returncode == 0:
         for name, svc in sorted(json.loads(proc.stdout)["services"].items()):
             if "build" in svc:
@@ -56,6 +56,11 @@ def main() -> int:
     pcov_sum = re.search(r"PCOV_SHA256=([0-9a-f]{64})", dockerfile)
     check("pcov checksum matches docs/dependencies.md", bool(pcov_sum) and pcov_sum.group(1) in doc)
 
+    for arch in ("AMD64", "ARM64"):
+        chromium_sum = re.search(rf"CHROMIUM_{arch}_SHA256=([0-9a-f]{{64}})", dockerfile)
+        check(f"Chromium {arch.lower()} checksum matches docs/dependencies.md",
+              bool(chromium_sum) and chromium_sum.group(1) in doc)
+
     for script in ("dockerd-rootless.sh", "dockerd-rootless-setuptool.sh"):
         path = ROOTLESS_DIR / script
         if not path.exists():
@@ -63,6 +68,13 @@ def main() -> int:
             continue
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         check(f"{script} matches the checksum recorded in docs/dependencies.md", digest in doc, digest[:16])
+
+    # Third-party files committed to the repository instead of installed by a package manager.
+    for vendored in ("resources/fonts/InterVariable.woff2", "resources/fonts/OFL-Inter.txt"):
+        path = ROOT / vendored
+        digest = hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else ""
+        check(f"{vendored} matches the checksum recorded in docs/dependencies.md", bool(digest) and digest in doc,
+              digest[:16] or "missing")
 
     failed = results.count(False)
     print(f"\n{len(results) - failed} passed, {failed} failed")

@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Auth\ContextAwareUserProvider;
+use App\Domain\Accounts\SavedProducts;
+use App\Domain\Catalog\ProductSearch;
 use App\Enums\DbActor;
 use App\Http\Middleware\EnsureCustomer;
 use App\Models;
@@ -12,11 +14,13 @@ use App\Support\Database\DatabaseContext;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Auth\Middleware\RedirectIfAuthenticated;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Events\ConnectionEstablished;
 use Illuminate\Database\Events\TransactionRolledBack;
+use Illuminate\Http\Request;
 use Illuminate\Queue\Events\JobExceptionOccurred;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
@@ -24,6 +28,7 @@ use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Number;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -40,6 +45,10 @@ class AppServiceProvider extends ServiceProvider
             (string) config('database.default'),
             $app->runningInConsole() ? DbActor::System : null,
         ));
+
+        // One per request (or queued job), so every part of a page shares the category list and wishlist lookup.
+        $this->app->scoped(ProductSearch::class);
+        $this->app->scoped(SavedProducts::class);
     }
 
     public function boot(): void
@@ -70,6 +79,9 @@ class AppServiceProvider extends ServiceProvider
         }
 
         Event::listen(Login::class, fn (Login $event) => $this->recordSignIn($event->user));
+
+        // The public catalog API (docs/plan.md §9.4), including search suggestions as customers type.
+        RateLimiter::for('catalog-api', fn (Request $request) => Limit::perMinute(120)->by((string) $request->ip()));
     }
 
     /** Stamps the last sign-in time and writes it to the audit log, whatever the current database context. */

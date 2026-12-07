@@ -3,14 +3,16 @@
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
-/*
- * Base design tokens for the customer website. Phase 4 replaces these with the full design system (self-hosted
- * Inter Variable, refined red scale, spacing and elevation) after the design checkpoint (docs/plan.md §9.3).
- */
-@theme {
-    --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans',
-        sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+@font-face {
+    font-family: 'Inter Variable';
+    src: url('../fonts/InterVariable.woff2') format('woff2');
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+}
 
+@theme {
+    --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
     --color-brand-50: #fef2f2;
     --color-brand-100: #fee2e2;
     --color-brand-200: #fecaca;
@@ -21,8 +23,266 @@
 }
 
 @layer base {
+    :root {
+        --storefront-mobile-nav-height: 64px;
+    }
+
     :focus-visible {
-        outline: 2px solid var(--color-brand-600);
+        outline: 2px solid var(--color-brand-700);
         outline-offset: 2px;
+    }
+
+    html:has(dialog:modal) {
+        overflow: hidden;
+    }
+
+    dialog::backdrop {
+        background: rgb(15 23 42 / 54%);
+    }
+}
+
+@layer components {
+    .storefront-brand-mark {
+        background: url('../../assets/icon.svg') center / contain no-repeat;
+    }
+
+    .storefront-nav-link {
+        @apply inline-flex min-h-11 items-center rounded-sm whitespace-nowrap hover:text-brand-800;
+    }
+
+    .storefront-nav-link[aria-current='page'] {
+        @apply font-semibold text-brand-800;
+    }
+
+    .storefront-mobile-nav {
+        @apply fixed inset-x-0 bottom-0 z-30 flex justify-around border-t border-slate-200 bg-white;
+        min-height: calc(var(--storefront-mobile-nav-height) + env(safe-area-inset-bottom, 0px));
+        padding: 0 0 env(safe-area-inset-bottom, 0px);
+    }
+
+    .storefront-mobile-nav a {
+        @apply flex min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 text-xs font-medium text-slate-600;
+    }
+
+    .storefront-mobile-nav a[aria-current='page'] {
+        @apply font-semibold text-brand-800;
+    }
+
+    .storefront-mobile-nav a:focus-visible {
+        outline-offset: -4px;
+    }
+
+    .storefront-quote-dialog {
+        @apply fixed inset-0 m-auto overflow-hidden rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl;
+        width: min(52rem, calc(100% - 2rem));
+        max-width: none;
+        max-height: min(90dvh, 56rem);
+    }
+
+    .storefront-quote-dialog-shell {
+        display: flex;
+        flex-direction: column;
+        max-height: inherit;
+    }
+
+    .storefront-quote-dialog-content {
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    .storefront-quote-grid {
+        @apply grid divide-y divide-slate-200 sm:grid-cols-[minmax(0,16rem)_minmax(0,1fr)] sm:divide-x sm:divide-y-0;
+    }
+
+    .storefront-field-label {
+        @apply grid min-w-0 gap-1.5 text-sm font-medium text-slate-800;
+    }
+
+    .storefront-input {
+        @apply min-h-11 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-base font-normal text-slate-950 placeholder:text-slate-500 sm:text-sm;
+    }
+
+    .storefront-choice {
+        @apply relative block cursor-pointer rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 transition-colors has-checked:border-brand-600 has-checked:bg-brand-50 has-checked:ring-1 has-checked:ring-brand-600 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-700 hover:border-slate-400 motion-reduce:transition-none;
+    }
+
+    .storefront-quote-actions {
+        @apply sticky bottom-0 z-10 -mx-5 bg-white px-5 pt-3.5 sm:-mx-7 sm:px-7 sm:pb-5;
+        padding-bottom: max(0.875rem, env(safe-area-inset-bottom, 0px));
+        box-shadow: 0 -10px 20px -18px rgb(15 23 42 / 45%);
+    }
+
+    /* Text written by admins in content pages: headings, lists, links and tables with comfortable spacing. */
+    .storefront-prose {
+        @apply text-base leading-7 text-slate-700;
+    }
+
+    .storefront-prose > * + * {
+        margin-top: 1em;
+    }
+
+    .storefront-prose .lead {
+        @apply text-lg leading-8 text-slate-800;
+    }
+
+    .storefront-prose h2 {
+        @apply mt-9 text-xl font-bold tracking-tight text-slate-950;
+    }
+
+    .storefront-prose h3 {
+        @apply mt-7 text-lg font-semibold text-slate-950;
+    }
+
+    .storefront-prose :is(h2, h3) + * {
+        margin-top: 0.6em;
+    }
+
+    .storefront-prose :is(ul, ol) {
+        @apply grid gap-2 pl-6;
+    }
+
+    .storefront-prose ul {
+        @apply list-disc;
+    }
+
+    .storefront-prose ol {
+        @apply list-decimal;
+    }
+
+    .storefront-prose li::marker {
+        @apply text-slate-400;
+    }
+
+    .storefront-prose a {
+        @apply font-medium text-brand-700 underline underline-offset-2 hover:text-brand-800;
+    }
+
+    .storefront-prose strong {
+        @apply font-semibold text-slate-900;
+    }
+
+    .storefront-prose blockquote {
+        @apply border-l-4 border-slate-200 pl-4 text-slate-600 italic;
+    }
+
+    .storefront-prose table {
+        @apply block w-full overflow-x-auto text-sm;
+    }
+
+    .storefront-prose :is(th, td) {
+        @apply border border-slate-200 px-3 py-2 text-left align-top;
+    }
+
+    .storefront-prose th {
+        @apply bg-slate-50 font-semibold text-slate-900;
+    }
+
+    .storefront-prose hr {
+        @apply my-8 border-slate-200;
+    }
+
+    .storefront-mega-menu > summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .storefront-mega-menu[open] .storefront-mega-menu-chevron {
+        rotate: 180deg;
+    }
+
+    .storefront-mega-menu-panel {
+        @apply absolute inset-x-0 top-full border-y border-slate-200 bg-white shadow-lg;
+    }
+
+    .storefront-suggestions {
+        @apply absolute inset-x-0 top-full z-40 mt-1.5 max-h-[min(70dvh,32rem)] overflow-y-auto overscroll-contain rounded-xl border border-slate-200 bg-white py-1.5 shadow-xl;
+    }
+
+    .storefront-suggestions [role='group'] + [role='group'] {
+        @apply mt-1 border-t border-slate-100 pt-1;
+    }
+
+    .storefront-suggestion-heading {
+        @apply px-4 pt-2 pb-1 text-xs font-semibold text-slate-500;
+    }
+
+    .storefront-suggestions [role='option'] {
+        @apply flex min-h-11 cursor-pointer items-center gap-3 px-4 py-1.5 text-sm text-slate-800;
+    }
+
+    .storefront-suggestions [role='option'][aria-selected='true'] {
+        @apply bg-slate-100 text-slate-950;
+    }
+
+    .storefront-toasts {
+        @apply pointer-events-none fixed inset-x-0 z-50 flex flex-col items-center gap-2 px-4;
+        bottom: calc(var(--storefront-mobile-nav-height) + env(safe-area-inset-bottom, 0px) + 0.75rem);
+    }
+
+    .storefront-toast {
+        @apply pointer-events-auto flex max-w-sm items-center gap-2.5 rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-lg;
+    }
+
+    .storefront-file-input {
+        @apply min-w-0 text-sm font-normal text-slate-700 file:me-2 file:min-h-10 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:text-sm file:font-medium file:text-slate-800 hover:file:bg-slate-200;
+    }
+}
+
+@media (width < 40rem) {
+    .storefront-mobile-layout {
+        padding-bottom: calc(var(--storefront-mobile-nav-height) + env(safe-area-inset-bottom, 0px));
+    }
+
+    .storefront-product-layout {
+        padding-bottom: calc(var(--storefront-mobile-nav-height) + 64px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .storefront-quote-dialog {
+        inset: 0;
+        margin: 0;
+        width: 100%;
+        height: 100dvh;
+        max-height: none;
+        border: 0;
+        border-radius: 0;
+    }
+
+    .storefront-quote-dialog-shell {
+        height: 100%;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .storefront-quote-dialog-content {
+        flex: 1;
+    }
+
+    .storefront-product-layout .storefront-toasts {
+        bottom: calc(var(--storefront-mobile-nav-height) + 64px + env(safe-area-inset-bottom, 0px) + 0.75rem);
+    }
+}
+
+@media (width >= 40rem) {
+    .storefront-toasts {
+        bottom: 1.5rem;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .storefront-quote-dialog[open] {
+        animation: storefront-dialog-enter 160ms ease-out;
+    }
+
+    @keyframes storefront-dialog-enter {
+        from {
+            opacity: 0;
+            translate: 0 5px;
+        }
+    }
+
+    .storefront-toast {
+        animation: storefront-dialog-enter 160ms ease-out;
+    }
+
+    .storefront-mega-menu[open] .storefront-mega-menu-panel {
+        animation: storefront-dialog-enter 120ms ease-out;
     }
 }
