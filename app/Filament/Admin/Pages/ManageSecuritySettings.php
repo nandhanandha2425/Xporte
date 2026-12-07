@@ -28,6 +28,8 @@ class ManageSecuritySettings extends MarketplaceSettingsPage
             Section::make('Quotation submissions')->columns(2)->schema([
                 TextInput::make('quote_ip_limit_per_hour')->label('Per IP address per hour')->integer()->minValue(1)->maxValue(100)->required(),
                 TextInput::make('quote_email_limit_per_hour')->label('Per email address per hour')->integer()->minValue(1)->maxValue(100)->required(),
+                TextInput::make('quote_phone_limit_per_hour')->label('Per phone number per hour')->integer()->minValue(1)->maxValue(100)->required(),
+                TextInput::make('quote_product_limit_per_hour')->label('Per buyer and product per hour')->integer()->minValue(1)->maxValue(100)->required(),
             ]),
         ]);
     }

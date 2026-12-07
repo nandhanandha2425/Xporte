@@ -34,4 +34,10 @@ return [
 
     'youtube_key' => env('YOUTUBE_API_KEY'),
 
+    'turnstile' => [
+        'site_key' => env('TURNSTILE_SITE_KEY'),
+        'secret' => env('TURNSTILE_SECRET_KEY'),
+        'hostname' => env('TURNSTILE_HOSTNAME'),
+    ],
+
 ];

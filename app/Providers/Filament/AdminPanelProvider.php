@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Filament\Admin\Pages\Dashboard;
 use App\Filament\Shared\Pages\ResetPassword;
+use App\Http\Controllers\Storefront\OfferController;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetDatabaseContext;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
@@ -21,6 +22,7 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 /**
@@ -44,6 +46,12 @@ class AdminPanelProvider extends PanelProvider
                 isRequired: true,
             )
             ->persistentMiddleware([EnsureMultiFactorAuthenticationIsEnabled::class])
+            ->authenticatedRoutes(function (): void {
+                Route::middleware([EnsureMultiFactorAuthenticationIsEnabled::class, 'private:no-referrer'])->group(function (): void {
+                    Route::get('/offers/{number}/preview', [OfferController::class, 'preview'])->name('offers.preview');
+                    Route::get('/offers/{number}/pdf', [OfferController::class, 'download'])->name('offers.pdf');
+                });
+            })
             ->strictAuthorization()
             ->colors([
                 'primary' => Color::Red,

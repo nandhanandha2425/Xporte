@@ -20,6 +20,10 @@ class SecuritySettings extends Settings
 
     public int $quote_email_limit_per_hour;
 
+    public int $quote_phone_limit_per_hour;
+
+    public int $quote_product_limit_per_hour;
+
     public static function group(): string
     {
         return 'security';

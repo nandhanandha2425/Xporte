@@ -23,6 +23,7 @@ use App\Models\Role;
 use App\Models\SpamBlocklistEntry;
 use App\Models\User;
 use App\Models\Vendor;
+use App\Models\VendorQuotationBrief;
 use App\Models\YoutubeVideo;
 use App\Policies;
 use Illuminate\Database\Eloquent\Model;
@@ -56,6 +57,7 @@ const POLICY_MODELS = [
     Policies\SpamBlocklistEntryPolicy::class => [SpamBlocklistEntry::class],
     Policies\UserPolicy::class => [User::class],
     Policies\VendorPolicy::class => [Vendor::class],
+    Policies\VendorQuotationBriefPolicy::class => [VendorQuotationBrief::class],
     Policies\YoutubeVideoPolicy::class => [YoutubeVideo::class],
 ];
 

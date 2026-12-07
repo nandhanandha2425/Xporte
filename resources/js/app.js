@@ -1,7 +1,6 @@
 function prepareQuoteForm(container) {
-    container.querySelectorAll('[data-quote-preview-form] button[type="submit"]').forEach((button) => {
-        button.disabled = false;
-    });
+    container.querySelectorAll('[data-quote-destination]').forEach(updateQuoteDestination);
+    container.querySelectorAll('[data-quote-turnstile]').forEach(renderQuoteChallenge);
     // Sort menus apply on change, so their submit button is only needed without JavaScript.
     container.querySelectorAll('[data-autosubmit-button]').forEach((button) => {
         button.hidden = true;
@@ -21,7 +20,10 @@ async function openQuote(trigger, dialog) {
     content.replaceChildren(loading);
     dialog.showModal();
     title.focus();
-    dialog.addEventListener('close', () => trigger.focus(), {once: true});
+    dialog.addEventListener('close', () => {
+        removeQuoteChallenge(content);
+        trigger.focus();
+    }, {once: true});
 
     try {
         const response = await fetch(url, {headers: {Accept: 'text/html'}});
@@ -69,16 +71,6 @@ document.addEventListener('click', (event) => {
         return;
     }
 
-    const edit = event.target.closest('[data-quote-preview-edit]');
-    if (edit) {
-        const fragment = edit.closest('[data-quote-fragment]');
-        const form = fragment.querySelector('[data-quote-preview-form]');
-        edit.closest('[data-quote-preview-result]').hidden = true;
-        form.hidden = false;
-        form.querySelector('input').focus();
-        return;
-    }
-
     const trigger = event.target.closest('a[data-quote-trigger]');
     if (!trigger || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
         return;
@@ -98,6 +90,10 @@ document.addEventListener('change', (event) => {
         return;
     }
 
+    if (field instanceof HTMLSelectElement && field.matches('[data-quote-destination]')) {
+        updateQuoteDestination(field);
+    }
+
     // Choosing another sourcing type in the quote form updates its minimum order.
     if (field instanceof HTMLInputElement && field.type === 'radio' && field.dataset.moq) {
         const fragment = field.closest('[data-quote-fragment]');
@@ -111,17 +107,148 @@ document.addEventListener('change', (event) => {
     }
 });
 
-document.addEventListener('submit', (event) => {
-    if (!event.target.matches('[data-quote-preview-form]')) {
+function updateQuoteDestination(destination) {
+    const field = destination.form.querySelector('[data-quote-country-field]');
+    const input = field.querySelector('input');
+    field.hidden = destination.value !== 'international';
+    input.disabled = field.hidden;
+    input.required = !field.hidden;
+}
+
+let quoteChallengeScript;
+
+function loadQuoteChallenge() {
+    if (window.turnstile) {
+        return Promise.resolve();
+    }
+
+    if (!quoteChallengeScript) {
+        quoteChallengeScript = new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+            script.async = true;
+            script.onload = resolve;
+            script.onerror = () => {
+                script.remove();
+                quoteChallengeScript = null;
+                reject(new Error('Verification service unavailable'));
+            };
+            document.head.append(script);
+        });
+    }
+    return quoteChallengeScript;
+}
+
+async function renderQuoteChallenge(container) {
+    if (container.dataset.loading || container.dataset.widget) {
+        return;
+    }
+    container.dataset.loading = '1';
+
+    try {
+        await loadQuoteChallenge();
+        if (container.isConnected) {
+            await new Promise((resolve) => window.turnstile.ready(resolve));
+            if (container.isConnected) {
+                container.replaceChildren();
+                container.dataset.widget = window.turnstile.render(container, {
+                    sitekey: container.dataset.sitekey,
+                    action: 'quotation',
+                    'response-field-name': 'challenge',
+                });
+            }
+        }
+    } catch {
+        container.textContent = 'Could not load verification. Try submitting again to retry.';
+    } finally {
+        delete container.dataset.loading;
+    }
+}
+
+function quoteError(form, message) {
+    const feedback = form.querySelector('[data-quote-errors]');
+    feedback.textContent = message;
+    feedback.hidden = false;
+    feedback.focus();
+}
+
+function removeQuoteChallenge(container) {
+    const challenge = container.querySelector('[data-quote-turnstile]');
+    if (challenge?.dataset.widget) {
+        window.turnstile?.remove(challenge.dataset.widget);
+        delete challenge.dataset.widget;
+    }
+}
+
+document.addEventListener('submit', async (event) => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement)) {
         return;
     }
 
+    const dialog = form.closest('#storefront-quote-dialog');
+    const isResend = form.matches('[data-quote-resend]');
+    if (!dialog || (!isResend && !form.matches('[data-quote-submit]'))) {
+        return;
+    }
     event.preventDefault();
-    const form = event.target;
-    const result = form.closest('[data-quote-fragment]').querySelector('[data-quote-preview-result]');
-    form.hidden = true;
-    result.hidden = false;
-    result.focus();
+    const button = form.querySelector('button[type="submit"]');
+    if (button.disabled) {
+        return;
+    }
+    button.disabled = true;
+
+    try {
+        const response = await fetch(form.action, {
+            method: 'POST',
+            headers: {Accept: 'application/json'},
+            body: new FormData(form),
+        });
+        const result = await response.json();
+
+        if (isResend) {
+            form.querySelector('[data-quote-resend-status]').textContent = result.message;
+            return;
+        }
+
+        if (!response.ok) {
+            quoteError(form, Object.values(result.errors ?? {}).flat().join(' ') || result.message || 'Could not submit the request.');
+            if (form.elements.code && response.status === 422) {
+                form.elements.key.value = crypto.randomUUID();
+                form.elements.code.select();
+            }
+            const challenge = form.querySelector('[data-quote-turnstile]');
+            if (challenge?.dataset.widget) {
+                window.turnstile.reset(challenge.dataset.widget);
+            } else if (challenge) {
+                renderQuoteChallenge(challenge);
+            }
+            return;
+        }
+
+        const step = await fetch(result.next, {headers: {Accept: 'text/html'}});
+        const fragment = new DOMParser().parseFromString(await step.text(), 'text/html').querySelector('[data-quote-fragment]');
+        if (!step.ok || !fragment) {
+            const fallback = new URL(result.next, location.origin);
+            fallback.searchParams.delete('dialog');
+            location.assign(fallback);
+            return;
+        }
+
+        const content = dialog.querySelector('#storefront-quote-dialog-content');
+        removeQuoteChallenge(content);
+        content.replaceChildren(fragment);
+        fragment.querySelector('[data-quote-step-heading]')?.focus();
+    } catch {
+        const feedback = form.querySelector('[data-quote-resend-status]');
+        if (feedback) {
+            feedback.textContent = 'Could not send another code. Try again.';
+        } else {
+            quoteError(form, 'Could not submit the request. Try again.');
+        }
+    } finally {
+        button.disabled = false;
+    }
 });
 
 document.addEventListener('livewire:navigated', () => prepareQuoteForm(document));

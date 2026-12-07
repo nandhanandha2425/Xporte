@@ -1,7 +1,7 @@
-{{-- Tabs between the pages of a customer's account. My Quotations joins them in Phase 5. --}}
 @php
     $tabs = [
         ['account', 'Profile', 'heroicon-o-user-circle'],
+        ['storefront.quotations.index', 'My quotations', 'heroicon-o-document-text'],
         ['storefront.wishlist', 'Wishlist', 'heroicon-o-heart'],
     ];
 @endphp

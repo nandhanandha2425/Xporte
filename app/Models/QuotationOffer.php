@@ -6,15 +6,24 @@ use App\Enums\OfferStatus;
 use App\Enums\TaxTreatment;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
 
-/** One offer revision (R1, R2, ...) sent to the customer (docs/plan.md §7). Never changed after sending; internal cost and margin (I) are hidden. */
-class QuotationOffer extends Model
+/**
+ * One immutable commercial offer revision after sending (docs/plan.md §7).
+ *
+ * @property Carbon|null $sent_at
+ */
+class QuotationOffer extends Model implements HasMedia
 {
+    use InteractsWithMedia;
+
     /** @var list<string> */
     protected $fillable = ['quotation_id', 'customer_id', 'revision', 'number', 'place_of_supply_state_code', 'tax_treatment', 'tax_basis', 'tax_overridden', 'tax_override_reason', 'supplier_gstin', 'bill_to', 'ship_to', 'currency', 'valid_until', 'lead_time_text', 'payment_terms', 'delivery_terms', 'warranty_terms', 'packaging_terms', 'other_terms', 'customer_notes'];
 
     /** @var list<string> */
-    protected $hidden = ['total_vendor_cost', 'margin_amount', 'verification_token_hash', 'pdf_sha256', 'created_by', 'sent_by', 'tax_basis'];
+    protected $hidden = ['total_vendor_cost', 'margin_amount', 'verification_token_hash', 'pdf_sha256', 'created_by', 'sent_by', 'tax_basis', 'tax_override_reason'];
 
     /** @return array<string, string> */
     protected function casts(): array
@@ -24,6 +33,7 @@ class QuotationOffer extends Model
             'tax_treatment' => TaxTreatment::class,
             'revision' => 'integer',
             'tax_overridden' => 'boolean',
+            'prices_include_gst' => 'boolean',
             'bill_to' => 'array',
             'ship_to' => 'array',
             'subtotal' => 'decimal:2',
@@ -42,6 +52,7 @@ class QuotationOffer extends Model
             'accepted_at' => 'datetime',
             'rejected_at' => 'datetime',
             'expired_at' => 'datetime',
+            'expiry_reminded_at' => 'datetime',
             'withdrawn_at' => 'datetime',
             'superseded_at' => 'datetime',
             'lock_version' => 'integer',

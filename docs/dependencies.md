@@ -4,7 +4,7 @@ Evidence for every dependency that went through the verification gate (docs/plan
 Versions in the plan are only a starting point. Each install was checked against official sources first, and the
 results are recorded here. Re-run the automated parts with `./dev audit` (OP-02).
 
-**Last full verification:** 2026-12-04 (Phase 0).
+**Last full verification:** 2026-12-07 (Phase 5).
 
 ## The gate
 
@@ -223,9 +223,33 @@ has no published ports or external network access. [Pest package metadata](https
 [Playwright browser manifest](https://github.com/microsoft/playwright/blob/v1.65.2/packages/playwright-core/browsers.json) ·
 [Chrome for Testing availability](https://googlechromelabs.github.io/chrome-for-testing/) · [axe-core licence](https://github.com/dequelabs/axe-core/blob/v4.10.3/LICENSE)
 
+## Phase 5 quotations and PDF generation (2026-12-07)
+
+Added quotation PDF rendering and self-hosted PDF font support. Installed packages verified in the rootless PHP 8.4 container (`./dev audit`, `scripts/check-composer-licenses.php`, `scripts/check-pinning.py`):
+
+| Package | Version | Licence | Released | Notes |
+|---|---|---|---|---|
+| `barryvdh/laravel-dompdf` | 3.1.2 | MIT | 2026-02-21 | Quotation offer PDF generation wrapper |
+| `dompdf/dompdf` | 3.1.6 | LGPL-2.1 | 2026-07-20 | Approved PDF renderer exception in `scripts/check-composer-licenses.php` |
+| `dompdf/php-font-lib` | 1.0.2 | LGPL-2.1-or-later | 2026-01-20 | Dompdf font component exception in `scripts/check-composer-licenses.php` |
+| `dompdf/php-svg-lib` | 1.0.2 | LGPL-3.0-or-later | 2026-01-02 | Dompdf SVG component exception in `scripts/check-composer-licenses.php` |
+| `masterminds/html5` | 2.12.0 | MIT | 2026-10-25 | Transitive HTML5 parser for Dompdf |
+| `sabberworm/php-css-parser` | 9.5.0 | MIT | 2026-09-20 | Transitive CSS parser for Dompdf |
+
+### Noto Sans font (self-hosted PDF font, OFL-1.1)
+
+Bundled in `resources/fonts/` for offline Dompdf rendering of INR (`₹`) and Latin commercial PDFs without external network fetches.
+
+| File | Git blob hash | SHA-256 |
+|---|---|---|
+| `resources/fonts/NotoSans-Regular.ttf` (569,208 bytes) | `d55220958aa51eeeb85048d746eabe43d2cd9f14` | `b85c38ecea8a7cfb39c24e395a4007474fa5a4fc864f6ee33309eb4948d232d5` |
+| `resources/fonts/OFL-NotoSans.txt` (4,377 bytes) | `c82d72e422e2d08c5ab439b6bac7c2177ea0c565` | `0dab92d0544f7b233403f14b84a663bdbfa746982eda629e7f4f9ffe1b036feb` |
+
+- **Licence:** SIL Open Font License v1.1 (`resources/fonts/OFL-NotoSans.txt`, Copyright 2018 The Noto Project Authors, `github.com/googlei18n/noto-fonts`).
+- **Verification:** SHA-256 checksums checked by `scripts/check-pinning.py`.
+
 ## Planned for later phases (verified again when installed)
 
 | Phase | Packages |
 |---|---|
-| 5 | spatie/laravel-honeypot, if the quote form needs more than the contact form's built-in controls |
-| 5 | barryvdh/laravel-dompdf (dompdf is LGPL-2.1, as approved in the plan) |
+| — | All planned Phase 5 packages are either built in (`QuotationSpamGuard`) or installed above (`barryvdh/laravel-dompdf`). |

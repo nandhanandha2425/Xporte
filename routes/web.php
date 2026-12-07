@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Quotations\OfferDelivery;
 use App\Enums\OfferingType;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\ProductPreviewController;
@@ -8,11 +9,14 @@ use App\Http\Controllers\Storefront\BecomeSupplierController;
 use App\Http\Controllers\Storefront\CategoryIndexController;
 use App\Http\Controllers\Storefront\ContactController;
 use App\Http\Controllers\Storefront\ContentPageController;
+use App\Http\Controllers\Storefront\CustomerQuotationController;
 use App\Http\Controllers\Storefront\FaqController;
 use App\Http\Controllers\Storefront\HomeController;
+use App\Http\Controllers\Storefront\OfferController;
 use App\Http\Controllers\Storefront\ProductIndexController;
 use App\Http\Controllers\Storefront\ProductShowController;
 use App\Http\Controllers\Storefront\QuoteController;
+use App\Http\Controllers\Storefront\QuoteSubmissionController;
 use App\Http\Controllers\Storefront\RobotsController;
 use App\Http\Controllers\Storefront\SitemapController;
 use App\Http\Controllers\Storefront\SupplierShowController;
@@ -41,7 +45,24 @@ Route::get('/suppliers/{slug}', SupplierShowController::class)->name('storefront
 Route::get('/{offering}', ProductIndexController::class)
     ->whereIn('offering', OfferingType::slugs())
     ->name('storefront.offerings.show');
-Route::get('/request-quote', QuoteController::class)->name('storefront.quote');
+Route::middleware('private:no-referrer')->group(function (): void {
+    Route::get('/request-quote', QuoteController::class)->name('storefront.quote');
+    Route::post('/request-quote', [QuoteSubmissionController::class, 'store'])->name('storefront.quote.store');
+    Route::get('/request-quote/verify', [QuoteSubmissionController::class, 'verification'])->name('storefront.quote.verify');
+    Route::post('/request-quote/verify', [QuoteSubmissionController::class, 'verify'])->middleware('throttle:40,1')->name('storefront.quote.verify.submit');
+    Route::post('/request-quote/resend', [QuoteSubmissionController::class, 'resend'])->middleware('throttle:12,1')->name('storefront.quote.resend');
+    Route::get('/request-quote/received', [QuoteSubmissionController::class, 'received'])->name('storefront.quote.received');
+});
+require __DIR__.'/quotation-tracking.php';
+require __DIR__.'/customer-quotation-messages.php';
+
+Route::get('/q/verify/{token}', [OfferController::class, 'verify'])
+    ->where('token', OfferDelivery::VERIFICATION_PATTERN)
+    ->middleware(['private:no-referrer', 'throttle:30,1'])->name('storefront.quotations.verify');
+Route::middleware(['auth', 'customer:verified', 'private:no-referrer'])->group(function (): void {
+    Route::get('/q/{number}/pdf', [OfferController::class, 'download'])->name('quotation-offers.pdf');
+});
+
 Route::get('/become-a-supplier', BecomeSupplierController::class)->name('storefront.become-supplier');
 
 // Content pages. About, terms and privacy have fixed addresses; other published pages live under /pages.
@@ -70,6 +91,10 @@ Route::middleware(['auth', 'customer', 'private'])->group(function () {
 });
 Route::middleware(['auth', 'customer:verified', 'private'])->group(function () {
     Route::livewire('/account', Profile::class)->name('account');
+    Route::get('/account/quotations', [CustomerQuotationController::class, 'index'])->name('storefront.quotations.index');
+    Route::get('/account/quotations/{code}', [CustomerQuotationController::class, 'show'])->name('storefront.quotations.show');
+    Route::post('/account/quotations/{code}/offers/{number}/decision', [OfferController::class, 'decide'])
+        ->middleware('throttle:30,1')->name('storefront.quotations.decide');
     Route::get('/wishlist', [WishlistController::class, 'index'])->name('storefront.wishlist');
     Route::post('/wishlist/{slug}', [WishlistController::class, 'toggle'])->middleware('throttle:60,1')->name('storefront.wishlist.toggle');
 });

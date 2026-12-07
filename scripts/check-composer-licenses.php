@@ -11,7 +11,11 @@ declare(strict_types=1);
 $allowed = ['MIT', 'BSD-2-Clause', 'BSD-3-Clause', 'Apache-2.0', 'ISC', '0BSD'];
 
 /** @var array<string, string> $exceptions package => reason (mirrored in docs/dependencies.md) */
-$exceptions = [];
+$exceptions = [
+    'dompdf/dompdf' => 'Approved quotation PDF renderer (LGPL-2.1).',
+    'dompdf/php-font-lib' => 'Required Dompdf font component (LGPL-2.1-or-later).',
+    'dompdf/php-svg-lib' => 'Required Dompdf SVG component (LGPL-3.0-or-later).',
+];
 
 $installedFile = __DIR__.'/../vendor/composer/installed.json';
 if (! is_file($installedFile)) {

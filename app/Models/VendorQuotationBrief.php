@@ -5,10 +5,16 @@ namespace App\Models;
 use App\Enums\VendorRequestStatus;
 use App\Models\Concerns\ReadOnlyModel;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
  * All a vendor can read about a quotation (docs/plan.md §4): the vendor_quotation_briefs view, built from
  * vendor-safe snapshot columns only. Row-level security applies through the view (security_invoker).
+ *
+ * @property-read int $id
+ * @property-read int $vendor_id
+ * @property-read VendorRequestStatus $status
+ * @property-read Carbon $respond_by
  */
 class VendorQuotationBrief extends Model
 {

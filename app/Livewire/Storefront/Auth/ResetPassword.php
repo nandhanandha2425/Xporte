@@ -2,11 +2,13 @@
 
 namespace App\Livewire\Storefront\Auth;
 
+use App\Domain\Quotations\GuestTracking;
 use App\Models\User;
 use App\Support\Database\DatabaseContext;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -39,7 +41,7 @@ class ResetPassword extends Component
         $this->email = (string) request()->query('email', '');
     }
 
-    public function resetPassword(DatabaseContext $context): void
+    public function resetPassword(DatabaseContext $context, GuestTracking $tracking): void
     {
         $this->validate([
             'email' => ['required', 'string', 'email', 'max:255'],
@@ -63,16 +65,23 @@ class ResetPassword extends Component
                     'password_confirmation' => $this->password_confirmation,
                     'token' => $this->token,
                 ],
-                function (User $user, #[SensitiveParameter] string $password): void {
+                function (User $user, #[SensitiveParameter] string $password) use ($tracking): void {
                     if (! $user->isCustomer() || ! $user->isActive()) {
                         throw new AuthorizationException;
                     }
 
-                    $user->forceFill([
-                        'password' => $password,
-                        'is_guest' => false,
-                        'remember_token' => Str::random(60),
-                    ])->save();
+                    DB::transaction(function () use ($user, $password, $tracking): void {
+                        $wasGuest = $user->is_guest;
+                        $user->forceFill([
+                            'password' => $password,
+                            'is_guest' => false,
+                            'remember_token' => Str::random(60),
+                        ])->save();
+
+                        if ($wasGuest) {
+                            $tracking->revokeForCustomer($user, 'password_set');
+                        }
+                    });
 
                     event(new PasswordReset($user));
                 },

@@ -15,6 +15,8 @@ final class RouteAccessMatrix
 {
     private const array CUSTOMERS = ['customer', 'customer_unverified', 'customer_guest', 'customer_suspended'];
 
+    private const array BUYERS = ['guest', 'customer', 'customer_unverified', 'customer_guest'];
+
     /** Vendors that may sign in to the supplier panel: every status except suspended (AC-05). */
     private const array PANEL_VENDORS = ['vendor_draft', 'vendor_pending', 'vendor_approved', 'vendor_rejected'];
 
@@ -45,6 +47,36 @@ final class RouteAccessMatrix
             'storefront.offerings.show' => self::everyone('200'),
             'storefront.suppliers.show' => self::everyone('404'),
             'storefront.quote' => self::everyone('200'),
+            'storefront.quote.store' => self::outcomes('403', ['302 /' => self::BUYERS]),
+            'storefront.quote.verify' => self::outcomes('403', ['404' => self::BUYERS]),
+            'storefront.quote.verify.submit' => self::outcomes('403', ['404' => self::BUYERS]),
+            'storefront.quote.resend' => self::outcomes('403', ['404' => self::BUYERS]),
+            'storefront.quote.received' => self::everyone('404'),
+            'storefront.quote.track' => self::everyone('200'),
+            'storefront.quote.track.exchange' => self::everyone('302 /track'),
+            'storefront.quote.track.revoke' => self::everyone('302 /track'),
+            'storefront.quote.track.renew' => self::everyone('302 /track'),
+            'storefront.quote.track.renew.verify' => self::everyone('302 /track'),
+            'storefront.quote.track.messages.store' => self::everyone('404'),
+            'storefront.quote.track.offers.pdf' => self::everyone('404'),
+            'storefront.quote.track.offers.decision.send' => self::everyone('404'),
+            'storefront.quote.track.offers.decision.verify' => self::everyone('404'),
+            'storefront.quotations.index' => self::outcomes('403', [
+                '302 /login' => ['guest'], '200' => ['customer', 'customer_guest'], '302 /verify-email' => ['customer_unverified'],
+            ]),
+            'storefront.quotations.show' => self::outcomes('403', [
+                '302 /login' => ['guest'], '404' => ['customer', 'customer_guest'], '302 /verify-email' => ['customer_unverified'],
+            ]),
+            'storefront.quotations.decide' => self::outcomes('403', [
+                '302 /login' => ['guest'], '404' => ['customer', 'customer_guest'], '302 /verify-email' => ['customer_unverified'],
+            ]),
+            'storefront.quotations.messages.store' => self::outcomes('403', [
+                '302 /login' => ['guest'], '404' => ['customer', 'customer_guest'], '302 /verify-email' => ['customer_unverified'],
+            ]),
+            'storefront.quotations.verify' => self::everyone('404'),
+            'quotation-offers.pdf' => self::outcomes('403', [
+                '302 /login' => ['guest'], '404' => ['customer', 'customer_guest'], '302 /verify-email' => ['customer_unverified'],
+            ]),
             'storefront.become-supplier' => self::everyone('200'),
             // About, terms and privacy answer before an admin publishes them; other content pages exist only once published.
             'storefront.about' => self::everyone('200'),
@@ -119,6 +151,26 @@ final class RouteAccessMatrix
                 '200' => ['staff_super_admin', 'staff_admin', 'staff_sales', 'staff_support'],
                 '302 /admin/multi-factor-authentication/set-up' => ['staff_no_mfa'],
             ]),
+            'filament.admin.resources.quotations.index' => self::outcomes('403', [
+                '302 /admin/login' => ['guest'],
+                '200' => ['staff_super_admin', 'staff_admin', 'staff_sales', 'staff_support'],
+                '302 /admin/multi-factor-authentication/set-up' => ['staff_no_mfa'],
+            ]),
+            'filament.admin.resources.quotations.view' => self::outcomes('403', [
+                '302 /admin/login' => ['guest'],
+                '404' => ['staff_super_admin', 'staff_admin', 'staff_sales', 'staff_support'],
+                '302 /admin/multi-factor-authentication/set-up' => ['staff_no_mfa'],
+            ]),
+            'filament.admin.offers.preview' => self::outcomes('403', [
+                '302 /admin/login' => ['guest'],
+                '404' => ['staff_super_admin', 'staff_admin', 'staff_sales'],
+                '302 /admin/multi-factor-authentication/set-up' => ['staff_no_mfa'],
+            ]),
+            'filament.admin.offers.pdf' => self::outcomes('403', [
+                '302 /admin/login' => ['guest'],
+                '404' => ['staff_super_admin', 'staff_admin', 'staff_sales'],
+                '302 /admin/multi-factor-authentication/set-up' => ['staff_no_mfa'],
+            ]),
             'filament.admin.resources.categories.index' => self::outcomes('403', [
                 '302 /admin/login' => ['guest'],
                 '200' => ['staff_super_admin', 'staff_admin', 'staff_catalog'],
@@ -183,6 +235,16 @@ final class RouteAccessMatrix
                 '404' => ['vendor_approved'],
                 '302 /vendor' => ['vendor_draft', 'vendor_pending', 'vendor_rejected'],
             ]),
+            'filament.vendor.resources.quotation-briefs.index' => self::outcomes('403', [
+                '302 /vendor/login' => ['guest'],
+                '200' => ['vendor_approved'],
+                '302 /vendor' => ['vendor_draft', 'vendor_pending', 'vendor_rejected'],
+            ]),
+            'filament.vendor.resources.quotation-briefs.view' => self::outcomes('403', [
+                '302 /vendor/login' => ['guest'],
+                '404' => ['vendor_approved'],
+                '302 /vendor' => ['vendor_draft', 'vendor_pending', 'vendor_rejected'],
+            ]),
             'filament.vendor.auth.profile' => self::outcomes('403', [
                 '302 /vendor/login' => ['guest'],
                 '200' => ['vendor_approved'],
@@ -227,6 +289,7 @@ final class RouteAccessMatrix
             'resources.pages.index' => $content,
             'resources.roles.index' => ['staff_super_admin'],
             'resources.staff.index' => ['staff_super_admin', 'staff_admin'],
+            'pages.reports' => ['staff_super_admin', 'staff_admin', 'staff_sales'],
             'pages.settings.brand' => ['staff_super_admin'],
             'pages.settings.quotations' => ['staff_super_admin'],
             'pages.settings.security' => ['staff_super_admin'],

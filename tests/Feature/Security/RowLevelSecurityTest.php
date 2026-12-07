@@ -159,7 +159,8 @@ it('lets staff and the system read every row', function () {
 
     databaseAs(DbActor::Staff, $fixture->staff->id);
     foreach ($counts as $relation => $count) {
-        expect(rowCount($relation))->toBe($count, "staff reading {$relation}");
+        $expected = $relation === 'quotations' ? $count - count($fixture->pendingQuotations) : $count;
+        expect(rowCount($relation))->toBe($expected, "staff reading {$relation}");
     }
 });
 

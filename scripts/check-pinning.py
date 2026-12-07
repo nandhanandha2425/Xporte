@@ -70,7 +70,12 @@ def main() -> int:
         check(f"{script} matches the checksum recorded in docs/dependencies.md", digest in doc, digest[:16])
 
     # Third-party files committed to the repository instead of installed by a package manager.
-    for vendored in ("resources/fonts/InterVariable.woff2", "resources/fonts/OFL-Inter.txt"):
+    for vendored in (
+        "resources/fonts/InterVariable.woff2",
+        "resources/fonts/OFL-Inter.txt",
+        "resources/fonts/NotoSans-Regular.ttf",
+        "resources/fonts/OFL-NotoSans.txt",
+    ):
         path = ROOT / vendored
         digest = hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else ""
         check(f"{vendored} matches the checksum recorded in docs/dependencies.md", bool(digest) and digest in doc,
