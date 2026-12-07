@@ -7,6 +7,7 @@ use App\Domain\Accounts\SavedProducts;
 use App\Domain\Catalog\ProductSearch;
 use App\Enums\DbActor;
 use App\Http\Middleware\EnsureCustomer;
+use App\Http\Middleware\SecurityHeaders;
 use App\Models;
 use App\Models\User;
 use App\Policies\ContentPolicy;
@@ -25,14 +26,17 @@ use Illuminate\Queue\Events\JobExceptionOccurred;
 use Illuminate\Queue\Events\JobFailed;
 use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Number;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Livewire\Livewire;
+use Livewire\Mechanisms\HandleRequests\EndpointResolver;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -64,6 +68,11 @@ class AppServiceProvider extends ServiceProvider
 
         $this->bootDatabaseContext();
 
+        // Serve both Livewire bundles from the same versioned asset endpoint.
+        Livewire::setScriptRoute(fn (array $handle): RoutingRoute => Route::get(
+            EndpointResolver::scriptPath(minified: ! config('app.debug')),
+            $handle,
+        )->middleware(SecurityHeaders::class.':livewire-script'));
         Livewire::addPersistentMiddleware([EnsureCustomer::class, RedirectIfAuthenticated::class]);
 
         Auth::provider('eloquent-context', fn (Application $app, array $config) => new ContextAwareUserProvider(

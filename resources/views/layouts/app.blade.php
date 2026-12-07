@@ -62,7 +62,11 @@
     @isset($meta)
         {{ $meta }}
     @endisset
+    @if (app()->environment('local') && Vite::isRunningHot())
+        <meta property="csp-nonce" nonce="{{ Vite::cspNonce() }}">
+    @endif
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @livewireStyles
 </head>
 <body @class(['flex min-h-full flex-col font-sans text-slate-900 antialiased', 'storefront-mobile-layout' => ! $isPreview, 'storefront-product-layout' => $isProduct])>
     <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:shadow">Skip to content</a>
@@ -257,5 +261,27 @@
         </dialog>
         <div id="storefront-toasts" role="status" aria-live="polite" class="storefront-toasts"></div>
     @endunless
+    <script nonce="{{ Vite::cspNonce() }}" data-navigate-once>
+        document.addEventListener('alpine:init', () => {
+            Alpine.data('verificationCountdown', (seconds) => {
+                let timer;
+
+                return {
+                    seconds,
+                    init() {
+                        if (this.seconds > 0) {
+                            timer = setInterval(() => {
+                                if (--this.seconds === 0) clearInterval(timer);
+                            }, 1000);
+                        }
+                    },
+                    destroy() {
+                        clearInterval(timer);
+                    },
+                };
+            });
+        }, { once: true });
+    </script>
+    @livewireScripts
 </body>
 </html>

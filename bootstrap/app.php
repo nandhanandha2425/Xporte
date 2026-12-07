@@ -6,6 +6,7 @@ use App\Http\Middleware\PrivatePage;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetDatabaseContext;
 use App\Models\User;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -25,6 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [SetDatabaseContext::class, SecurityHeaders::class]);
         // The public API has no session, so it always runs as the public actor.
         $middleware->api(append: [SetDatabaseContext::class, SecurityHeaders::class]);
+        $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: SecurityHeaders::class);
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: SetDatabaseContext::class);
 
         $middleware->alias([
