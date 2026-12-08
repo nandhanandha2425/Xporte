@@ -1,0 +1,50 @@
+THIRD-PARTY SOFTWARE NOTICES AND INFORMATION
+
+This application includes or bundles third-party software components governed
+by open-source licences. The application source code itself is proprietary; all
+third-party rights remain with their respective copyright holders.
+
+1. Components under the GNU Lesser General Public License (LGPL)
+----------------------------------------------------------------
+
+The following PHP libraries installed via Composer (vendor/) are used in
+unmodified form for offline quotation PDF generation:
+
+- dompdf/dompdf (v3.1.6) — GNU Lesser General Public License v2.1 (LGPL-2.1)
+  Copyright (c) Dompdf authors and contributors
+  Upstream source: https://github.com/dompdf/dompdf
+
+- dompdf/php-font-lib (v1.0.2) — GNU Lesser General Public License v2.1 or later
+  Upstream source: https://github.com/dompdf/php-font-lib
+
+- dompdf/php-svg-lib (v1.0.2) — GNU Lesser General Public License v3.0 or later
+  Upstream source: https://github.com/dompdf/php-svg-lib
+
+If a copy of this application or container image is distributed to third
+parties under terms that trigger LGPL-2.1 / LGPL-3.0 corresponding-source or
+re-linking obligations, see docs/lgpl-source-offer.md for how the exact
+corresponding source packages and Composer lock metadata are provided.
+
+2. Bundled Fonts (SIL Open Font License 1.1)
+--------------------------------------------
+
+- Inter Variable (`resources/fonts/InterVariable.woff2`) — OFL-1.1
+  Full licence text: resources/fonts/OFL-Inter.txt
+
+- Noto Sans (`resources/fonts/NotoSans-Regular.ttf`) — OFL-1.1
+  Full licence text: resources/fonts/OFL-NotoSans.txt
+
+3. Separate System & Sidecar Tools
+----------------------------------
+
+Production containers also invoke isolated open-source system binaries as
+separate OS processes (no static or PHP dynamic linking):
+
+- LibreOffice headless (`office-renderer` container, MPL-2.0)
+- ClamAV (`clamav` container, GPL-2.0)
+- Debian runtime utilities in `runtime-base`: Tesseract OCR (Apache-2.0),
+  Poppler utilities (GPL-2.0+), ZBar (LGPL-2.1+), ExifTool (Artistic/GPL),
+  QPDF (Apache-2.0).
+
+Complete package versions, upstream URLs, and SHA-256 digests are recorded in
+docs/dependencies.md.

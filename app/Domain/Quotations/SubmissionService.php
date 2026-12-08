@@ -18,6 +18,7 @@ use App\Jobs\SendQuotationReceipt;
 use App\Models\Quotation;
 use App\Models\User;
 use App\Settings\QuotationSettings;
+use App\Support\Auth\AuthRequirements;
 use App\Support\Database\DatabaseContext;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -84,7 +85,27 @@ final class SubmissionService
             } else {
                 $item = ['product_name' => $productName, 'quantity' => $quantity, 'unit' => 'piece', 'offering_type' => $type?->value, 'warning' => null];
             }
-            $pending = $actor === null || $account->email_verified_at === null;
+            if (! AuthRequirements::requireEmailVerification()) {
+                if ($account === null) {
+                    User::query()->insertOrIgnore([
+                        'name' => trim((string) $input['name']),
+                        'email' => $email,
+                        'phone' => $phone,
+                        'account_type' => AccountType::Customer->value,
+                        'status' => UserStatus::Active->value,
+                        'is_guest' => true,
+                        'email_verified_at' => now(),
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+                    $account = User::query()->where('email', $email)->lockForUpdate()->sole();
+                    $this->checkCustomer($account);
+                } elseif ($account->email_verified_at === null) {
+                    $account->forceFill(['email_verified_at' => now()])->save();
+                }
+            }
+
+            $pending = AuthRequirements::requireEmailVerification() && ($actor === null || $account->email_verified_at === null);
 
             // A guest's unverified submission cannot modify an existing verified quotation.
             $duplicate = ! $pending ? $this->recentRequest($email, $item) : null;
@@ -129,7 +150,7 @@ final class SubmissionService
                 DB::afterCommit(fn () => $this->sendCode($quotation, $ip));
             } elseif ($account !== null) {
                 $quotation = $this->workflow->activate($quotation, $account);
-                SendQuotationReceipt::dispatch($quotation->id, false)->afterCommit();
+                SendQuotationReceipt::dispatch($quotation->id, $actor === null)->afterCommit();
             }
 
             return $this->result($quotation, $item['warning']);
@@ -153,10 +174,10 @@ final class SubmissionService
     }
 
     /** @return array{code: ?string, result: string} */
-    public function verify(?User $actor, string $scope, int $id, string $key, #[SensitiveParameter] string $code): array
+    public function verify(?User $actor, string $scope, int $id, string $key, #[SensitiveParameter] string $code, #[SensitiveParameter] ?string $ip = null): array
     {
         /** @var array{code: ?string, result: string} $result */
-        $result = $this->idempotency->run($scope, 'verify', $key, $this->digest([$id, $code]), function () use ($actor, $id, $code): array {
+        $result = $this->idempotency->run($scope, 'verify', $key, $this->digest([$id, $code]), function () use ($actor, $id, $code, $ip): array {
             $quotation = $this->getPending($id, $actor);
             abort_unless($quotation instanceof Quotation, 404);
             $this->lockEmail($quotation->contact_email);
@@ -165,7 +186,7 @@ final class SubmissionService
             $customer = User::query()->where('email', $locked->contact_email)->lockForUpdate()->first();
             $this->checkCustomer($customer);
             abort_if($actor !== null && $actor->id !== $customer?->id, 403);
-            $check = $this->otp->verify($locked->contact_email, OtpPurpose::QuotationVerification, $code, $locked);
+            $check = $this->otp->verify($locked->contact_email, OtpPurpose::QuotationVerification, $code, $locked, $ip);
             if ($check !== OtpResult::Verified) {
                 // Commit the attempt count along with its replay result.
                 return ['code' => null, 'result' => $check->value];

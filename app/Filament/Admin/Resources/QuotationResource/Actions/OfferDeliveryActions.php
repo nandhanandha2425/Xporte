@@ -29,6 +29,7 @@ final class OfferDeliveryActions
 
         if ($offer?->status === OfferStatus::Draft) {
             $actions[] = Action::make('previewOffer')->label('Preview draft PDF')
+                ->authorize(fn (): bool => Gate::allows('buildOffer', $quotation))
                 ->visible(fn (): bool => Gate::allows('buildOffer', $quotation))
                 ->url(route('filament.admin.offers.preview', ['number' => $offer->number]), shouldOpenInNewTab: true);
             $actions[] = Action::make('sendOffer')->label('Send offer')

@@ -84,7 +84,7 @@ final class QuoteSubmissionController
         $id = $request->session()->get('quotation.pending');
         abort_unless(is_int($id), 404);
         $request->validate(['key' => ['required', 'uuid'], 'code' => ['required', 'digits:6']]);
-        $result = $submissions->verify($buyer, self::scope($request, $spam), $id, (string) $request->input('key'), (string) $request->input('code'));
+        $result = $submissions->verify($buyer, self::scope($request, $spam), $id, (string) $request->input('key'), (string) $request->input('code'), $request->ip());
         $outcome = OtpResult::from($result['result']);
         if ($outcome !== OtpResult::Verified) {
             $errors = ['code' => [$outcome->message()]];

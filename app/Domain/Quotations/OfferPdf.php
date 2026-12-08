@@ -37,6 +37,7 @@ final class OfferPdf
                 'lines' => $offer->lines()->orderBy('sort_order')->get(),
                 'charges' => $offer->charges()->orderBy('sort_order')->get(),
                 'brand' => $this->brand,
+                'logoDataUri' => $this->logoDataUri(),
                 'font' => resource_path('fonts/NotoSans-Regular.ttf'),
                 'verificationUrl' => $verificationUrl,
             ])->render(), 'UTF-8');
@@ -47,5 +48,17 @@ final class OfferPdf
         } finally {
             File::deleteDirectory($directory);
         }
+    }
+
+    private function logoDataUri(): ?string
+    {
+        $path = public_path('images/brand/xporte-logo.png');
+        if (! is_file($path)) {
+            return null;
+        }
+
+        $contents = file_get_contents($path);
+
+        return is_string($contents) ? 'data:image/png;base64,'.base64_encode($contents) : null;
     }
 }

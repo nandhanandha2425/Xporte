@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\ProductOffering;
 use App\Models\Vendor;
 use App\Support\Database\DatabaseContext;
+use Symfony\Component\Process\Process;
 use Tests\Concerns\RefreshDatabaseWithCatalog;
 
 uses(RefreshDatabaseWithCatalog::class)->group('browser');
@@ -97,4 +98,68 @@ it('keeps mobile filter keyboard focus in the sheet and restores it on escape (U
         ->keys('#mobile-filter-category', 'Escape')
         ->assertMissing(BROWSER_FILTER_DIALOG)
         ->assertScript('document.activeElement.matches('.json_encode($trigger, JSON_THROW_ON_ERROR).')');
+});
+
+it('keeps each main storefront page within 100 KB of Brotli-compressed JavaScript (UX-05)', function (): void {
+    config(['app.debug' => false]);
+
+    foreach (['/', '/products', BROWSER_PRODUCT_PATH] as $path) {
+        $page = visit($path)->assertVisible('#main h1');
+        $scripts = $page->script(<<<'JS'
+            async () => {
+                const scripts = Array.from(document.scripts).filter(script =>
+                    ['', 'module', 'text/javascript', 'application/javascript'].includes(script.type));
+                const urls = new Set(scripts.filter(script => script.src).map(script => script.src));
+                const inline = scripts.filter(script => !script.src).map(script => script.textContent).join('\n');
+                const external = await Promise.all([...urls].map(async url => {
+                    const response = await fetch(url);
+                    if (!response.ok) throw new Error(`Unable to read script ${url}`);
+                    return await response.text();
+                }));
+                return [inline, ...external];
+            }
+            JS);
+        expect($scripts)->toBeArray()->not->toBeEmpty();
+        $compression = new Process(['node', '-e', <<<'JS'
+            const fs = require('node:fs');
+            const { brotliCompressSync, constants } = require('node:zlib');
+            const scripts = JSON.parse(fs.readFileSync(0, 'utf-8'));
+            const options = { params: { [constants.BROTLI_PARAM_QUALITY]: 7 } };
+            process.stdout.write(String(scripts.reduce((size, script) => size + brotliCompressSync(script, options).length, 0)));
+            JS], input: json_encode($scripts, JSON_THROW_ON_ERROR));
+        $bytes = (int) $compression->mustRun()->getOutput();
+
+        expect($bytes)->toBeGreaterThan(0)->toBeLessThanOrEqual(100_000, "{$path} needs {$bytes} compressed JavaScript bytes.");
+    }
+});
+
+it('renders key routes without layout shifts, broken fonts, or CSP violations (UX-05)', function (): void {
+    foreach (['/', '/products', BROWSER_PRODUCT_PATH, '/request-quote', '/track', '/login', '/vendor/login', '/admin/login'] as $path) {
+        $page = visit($path)->resize(1440, 900)
+            ->assertNoJavaScriptErrors();
+
+        $metrics = $page->script(<<<'JS'
+            async () => {
+                const entries = performance.getEntriesByType('layout-shift')
+                    .filter(entry => !entry.hadRecentInput)
+                    .reduce((sum, entry) => sum + entry.value, 0);
+                const nav = performance.getEntriesByType('navigation')[0];
+                const hasFontPreload = Boolean(document.querySelector('link[rel="preload"][as="font"]'));
+                return {
+                    cls: entries,
+                    dclMs: nav ? nav.domContentLoadedEventEnd : 0,
+                    hasFontPreload,
+                    cspNoncePresent: document.querySelectorAll('script[nonce]').length > 0,
+                };
+            }
+            JS);
+
+        expect($metrics['cls'])->toBeLessThanOrEqual(0.1, "{$path} CLS was {$metrics['cls']}")
+            ->and($metrics['dclMs'])->toBeLessThanOrEqual(5000);
+
+        if (! str_starts_with($path, '/vendor') && ! str_starts_with($path, '/admin') && $path !== '/track') {
+            expect($metrics['hasFontPreload'])->toBeTrue()
+                ->and($metrics['cspNoncePresent'])->toBeTrue();
+        }
+    }
 });

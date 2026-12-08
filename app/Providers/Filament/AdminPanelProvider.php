@@ -3,11 +3,13 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Admin\Pages\Dashboard;
+use App\Filament\Shared\Auth\AccountAppAuthentication;
+use App\Filament\Shared\Auth\InitialsAvatarProvider;
 use App\Filament\Shared\Pages\ResetPassword;
+use App\Filament\Shared\PanelBranding;
 use App\Http\Controllers\Storefront\OfferController;
-use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetDatabaseContext;
-use Filament\Auth\MultiFactor\App\AppAuthentication;
+use App\Support\Auth\AuthRequirements;
 use Filament\Auth\MultiFactor\Http\Middleware\EnsureMultiFactorAuthenticationIsEnabled;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -33,28 +35,37 @@ class AdminPanelProvider extends PanelProvider
 {
     public function panel(Panel $panel): Panel
     {
-        return $panel
+        $requireMfa = AuthRequirements::requireAdminMfa();
+
+        $panel = $panel
             ->default()
             ->id('admin')
             ->path('admin')
-            ->brandName(config('app.name').' Admin')
+            ->brandName(config('app.name').' Admin');
+
+        return PanelBranding::configure($panel)
             ->login()
             ->passwordReset(resetAction: ResetPassword::class)
+            ->defaultAvatarProvider(InitialsAvatarProvider::class)
             ->profile(isSimple: false)
             ->multiFactorAuthentication(
-                [AppAuthentication::make()->recoverable()->brandName((string) config('app.name'))],
-                isRequired: true,
+                [AccountAppAuthentication::make()->recoverable()->brandName((string) config('app.name'))],
+                isRequired: $requireMfa,
             )
-            ->persistentMiddleware([EnsureMultiFactorAuthenticationIsEnabled::class])
-            ->authenticatedRoutes(function (): void {
-                Route::middleware([EnsureMultiFactorAuthenticationIsEnabled::class, 'private:no-referrer'])->group(function (): void {
+            ->persistentMiddleware($requireMfa ? [EnsureMultiFactorAuthenticationIsEnabled::class] : [])
+            ->authenticatedRoutes(function () use ($requireMfa): void {
+                $middleware = $requireMfa
+                    ? [EnsureMultiFactorAuthenticationIsEnabled::class, 'private:no-referrer']
+                    : ['private:no-referrer'];
+
+                Route::middleware($middleware)->group(function (): void {
                     Route::get('/offers/{number}/preview', [OfferController::class, 'preview'])->name('offers.preview');
                     Route::get('/offers/{number}/pdf', [OfferController::class, 'download'])->name('offers.pdf');
                 });
             })
             ->strictAuthorization()
             ->colors([
-                'primary' => Color::Red,
+                'primary' => PanelBranding::primaryColor(),
                 'gray' => Color::Slate,
             ])
             ->discoverResources(in: app_path('Filament/Admin/Resources'), for: 'App\Filament\Admin\Resources')
@@ -77,7 +88,6 @@ class AdminPanelProvider extends PanelProvider
                 SubstituteBindings::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
-                SecurityHeaders::class,
             ])
             ->authMiddleware([
                 Authenticate::class,

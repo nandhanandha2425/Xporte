@@ -1,5 +1,28 @@
-# Build context allowlist: only the files the images actually copy. Keeps .env, vendor/, node_modules/,
-# storage/ and git history out of every build.
+# Build context allowlist: keep .env*, secrets, vendor/, node_modules/, storage/, tests/, and git history out.
 *
+!assets/
+!app/
+!bootstrap/
+!config/
+!database/
+!public/
+!resources/
+!routes/
 !docker/php/conf.d/
+!docker/php/install-runtime.sh
+!docker/php/marketplace.apache.conf
 !docker/office/render.sh
+!artisan
+!NOTICE
+!docs/lgpl-source-offer.md
+!composer.json
+!composer.lock
+!package.json
+!package-lock.json
+!vite.config.js
+bootstrap/cache/*.php
+public/build/
+public/css/
+public/fonts/
+public/js/filament/
+public/storage

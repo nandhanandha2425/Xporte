@@ -253,3 +253,11 @@ Bundled in `resources/fonts/` for offline Dompdf rendering of INR (`₹`) and La
 | Phase | Packages |
 |---|---|
 | — | All planned Phase 5 packages are either built in (`QuotationSpamGuard`) or installed above (`barryvdh/laravel-dompdf`). |
+
+### Phase 6 production PHP image
+
+The production web container uses Docker's official `php:8.4.28-apache-trixie` image, pinned to
+`sha256:95c1a1dfaaffef4bcfee563838c50620457a3c00196c4bf5ddb66934d707fea2`.
+The manifest digest was verified against Docker Hub with `docker buildx imagetools inspect`.
+It runs Apache on port 8080 as UID/GID 33 and uses the same PHP extensions and Debian moderation tooling as development. Apache's bundled Brotli module compresses CSS and JavaScript responses for supporting clients.
+See the [official PHP image documentation](https://hub.docker.com/_/php), [Apache Brotli module documentation](https://httpd.apache.org/docs/2.4/mod/mod_brotli.html), [NOTICE](../NOTICE), and [docs/lgpl-source-offer.md](lgpl-source-offer.md).

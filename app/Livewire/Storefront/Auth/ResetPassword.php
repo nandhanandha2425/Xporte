@@ -43,10 +43,15 @@ class ResetPassword extends Component
 
     public function resetPassword(DatabaseContext $context, GuestTracking $tracking): void
     {
-        $this->validate([
-            'email' => ['required', 'string', 'email', 'max:255'],
-            'password' => ['required', 'string', 'confirmed', PasswordRule::defaults()],
-        ]);
+        try {
+            $data = $this->validate([
+                'email' => ['required', 'string', 'email', 'max:255'],
+                'password' => ['required', 'string', 'confirmed', PasswordRule::defaults()],
+                'password_confirmation' => ['required', 'string'],
+            ]);
+        } finally {
+            $this->reset('password', 'password_confirmation');
+        }
 
         $key = 'storefront-password-reset:'.request()->ip();
         if (RateLimiter::tooManyAttempts($key, 10)) {
@@ -60,9 +65,9 @@ class ResetPassword extends Component
         try {
             $status = $context->asSystem(fn () => Password::broker()->reset(
                 [
-                    'email' => Str::lower(trim($this->email)),
-                    'password' => $this->password,
-                    'password_confirmation' => $this->password_confirmation,
+                    'email' => Str::lower(trim($data['email'])),
+                    'password' => $data['password'],
+                    'password_confirmation' => $data['password_confirmation'],
                     'token' => $this->token,
                 ],
                 function (User $user, #[SensitiveParameter] string $password) use ($tracking): void {

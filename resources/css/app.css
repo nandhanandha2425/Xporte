@@ -13,13 +13,13 @@
 
 @theme {
     --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
-    --color-brand-50: #fef2f2;
-    --color-brand-100: #fee2e2;
-    --color-brand-200: #fecaca;
-    --color-brand-500: #ef4444;
-    --color-brand-600: #dc2626;
-    --color-brand-700: #b91c1c;
-    --color-brand-800: #991b1b;
+    --color-brand-50: #fff7ed;
+    --color-brand-100: #ffedd5;
+    --color-brand-200: #fed7aa;
+    --color-brand-500: #fe5802;
+    --color-brand-600: #cf4300;
+    --color-brand-700: #b53a00;
+    --color-brand-800: #9a3412;
 }
 
 @layer base {
@@ -42,10 +42,6 @@
 }
 
 @layer components {
-    .storefront-brand-mark {
-        background: url('../../assets/icon.svg') center / contain no-repeat;
-    }
-
     .storefront-nav-link {
         @apply inline-flex min-h-11 items-center rounded-sm whitespace-nowrap hover:text-brand-800;
     }

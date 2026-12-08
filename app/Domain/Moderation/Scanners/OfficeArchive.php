@@ -90,6 +90,11 @@ final class OfficeArchive
                 || preg_match('~(?:^/|\\\\|:|(?:^|/)\.\.(?:/|$)|[\x00-\x1f])~', $name) === 1) {
                 throw new RejectedUpload('Encrypted or invalid entries are not accepted in Office documents.');
             }
+            if ($archive->getExternalAttributesIndex($index, $opsys, $attr)
+                && $opsys === ZipArchive::OPSYS_UNIX
+                && ((($attr >> 16) & 0170000) === 0120000)) {
+                throw new RejectedUpload('Symbolic links are not accepted in Office documents.');
+            }
             if (str_ends_with($name, '/')) {
                 continue;
             }

@@ -5,6 +5,7 @@ namespace App\Livewire\Storefront\Auth;
 use App\Domain\Accounts\CustomerAccounts;
 use App\Domain\Security\EmailOtp;
 use App\Enums\OtpPurpose;
+use App\Support\Auth\AuthRequirements;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Auth;
@@ -34,14 +35,18 @@ class Register extends Component
 
     public function register(CustomerAccounts $accounts, EmailOtp $otp): void
     {
-        $data = $this->validate([
-            'name' => ['required', 'string', 'max:120'],
-            'email' => ['required', 'string', 'email:rfc,strict', 'max:255'],
-            'phone' => ['nullable', 'string', 'regex:/^\+?[0-9][0-9 ]{8,16}$/'],
-            'company_name' => ['nullable', 'string', 'max:160'],
-            'password' => ['required', 'string', 'confirmed', Password::defaults()],
-            'terms' => ['accepted'],
-        ], ['phone.regex' => 'Enter a phone number with 10 to 15 digits.']);
+        try {
+            $data = $this->validate([
+                'name' => ['required', 'string', 'max:120'],
+                'email' => ['required', 'string', 'email:rfc,strict', 'max:255'],
+                'phone' => ['nullable', 'string', 'regex:/^\+?[0-9][0-9 ]{8,16}$/'],
+                'company_name' => ['nullable', 'string', 'max:160'],
+                'password' => ['required', 'string', 'confirmed', Password::defaults()],
+                'terms' => ['accepted'],
+            ], ['phone.regex' => 'Enter a phone number with 10 to 15 digits.']);
+        } finally {
+            $this->reset('password', 'password_confirmation');
+        }
 
         $key = 'storefront-register:'.request()->ip();
         if (RateLimiter::tooManyAttempts($key, 5)) {
@@ -67,6 +72,13 @@ class Register extends Component
         RateLimiter::hit($key, 3600);
         Auth::login($user);
         session()->regenerate();
+
+        if (! AuthRequirements::requireEmailVerification()) {
+            $accounts->markEmailVerified($user);
+            $this->redirectRoute('account');
+
+            return;
+        }
 
         $otp->send($user->email, OtpPurpose::EmailVerification, $user, request()->ip());
 

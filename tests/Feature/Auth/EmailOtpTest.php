@@ -110,3 +110,23 @@ it('counts a malformed code as a failed attempt', function () {
     expect($this->otp->verify($this->email, OtpPurpose::EmailVerification, '12345'))->toBe(OtpResult::Invalid)
         ->and(DB::table('email_otps')->value('attempts'))->toBe(1);
 });
+
+it('throttles otp sends and failed verification attempts per IP address', function () {
+    foreach (range(1, 15) as $index) {
+        expect($this->otp->send("buyer{$index}@example.test", OtpPurpose::EmailVerification, ip: '203.0.113.42'))
+            ->toBe(OtpResult::Sent);
+    }
+
+    expect($this->otp->send('buyer16@example.test', OtpPurpose::EmailVerification, ip: '203.0.113.42'))
+        ->toBe(OtpResult::TooManySends);
+
+    $this->otp->send($this->email, OtpPurpose::EmailVerification);
+
+    foreach (range(1, 30) as $index) {
+        $result = $this->otp->verify("other{$index}@example.test", OtpPurpose::EmailVerification, '000000', ip: '198.51.100.9');
+        expect($result)->toBe(OtpResult::Expired);
+    }
+
+    expect($this->otp->verify($this->email, OtpPurpose::EmailVerification, '000000', ip: '198.51.100.9'))
+        ->toBe(OtpResult::Locked);
+});

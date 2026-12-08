@@ -27,9 +27,12 @@ final class PriceCalculator
 
         $multiplier = BigDecimal::of($percent)->dividedByExact(100)->plus(1);
         $increment = BigDecimal::of($this->settings->price_rounding_increment);
+        if ($increment->isLessThanOrEqualTo(0)) {
+            throw new LogicException('Price rounding increment must be positive.');
+        }
         $unrounded = BigDecimal::of($vendorPrice)->multipliedBy($multiplier)->plus($fixed);
 
-        return (string) $unrounded->dividedBy($increment, 0, RoundingMode::HalfUp)->multipliedBy($increment)->toScale(2);
+        return (string) $unrounded->dividedBy($increment, 0, RoundingMode::HalfUp)->multipliedBy($increment)->toScale(2, RoundingMode::HalfUp);
     }
 
     /**

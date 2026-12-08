@@ -82,9 +82,9 @@ cmd_vite() {
 cmd_test() {
     require_env
     require_vendor
-    local php_opts=() browser_path=(tests/Browser) parallel=0 processes=0 browser=0 previous=""
+    local php_opts=() browser_path=(tests/Browser) coverage=0 parallel=0 processes=0 browser=0 previous=""
     for arg in "$@"; do
-        if [[ "$arg" == --coverage* ]]; then php_opts=(-d pcov.enabled=1); fi
+        if [[ "$arg" == --coverage* ]]; then coverage=1; php_opts=(-d pcov.enabled=1); fi
         if [[ "$arg" == --parallel || "$arg" == -p ]]; then parallel=1; fi
         if [[ "$arg" == --processes* ]]; then processes=1; fi
         if [[ "$arg" == --group=browser || ( "$previous" == --group && "$arg" == browser ) ]]; then
@@ -96,6 +96,7 @@ cmd_test() {
     # Parallel workers each need their own database. Only marketplace_test_test_1..8 exist, because mp_app
     # deliberately cannot create databases (docker/postgres/initdb), so at most 8 workers run.
     if [[ "$parallel" -eq 1 && "$processes" -eq 0 ]]; then set -- "$@" --processes=8; fi
+    if [[ "$parallel" -eq 1 && "$coverage" -eq 1 ]]; then set -- "$@" --passthru-php='-d pcov.enabled=1'; fi
     if [[ "$browser" -eq 1 ]]; then
         [[ -x node_modules/.bin/playwright ]] || die "Playwright is missing. Run ./dev npm ci first."
         [[ -f public/build/manifest.json ]] || die "The browser suite needs built assets. Run ./dev npm run build first."
@@ -112,6 +113,23 @@ cmd_test_office() {
     else
         compose run --rm "${TTY[@]}" queue php vendor/bin/pest tests/Integration/OfficeRendererTest.php "$@"
     fi
+}
+
+cmd_coverage() (
+    # Store the report on the shared project mount so both test and checker containers can read it.
+    local report status=0
+    report="$(mktemp storage/logs/domain-coverage.XXXXXX)"
+    trap 'rm -f "$report"' EXIT
+    cmd_test --coverage --parallel --processes=5 --coverage-clover="/app/$report" || status=1
+    php_cmd php scripts/check-domain-coverage.php "$report" || status=1
+    return "$status"
+)
+
+cmd_test_mutations() {
+    require_vendor
+    # This pre-created database is separate from the regular suite and the five coverage workers.
+    php_cmd env DB_DATABASE=marketplace_test_test_8 DB_CATALOG_DATABASE=marketplace_test_test_8 \
+        php scripts/check-mutations.php
 }
 
 cmd_psql() {
@@ -178,6 +196,8 @@ Usage: ./dev <command> [args]
   npm | npx …      Run npm or npx in the Node container
   vite [stop]      Start (or stop) the Vite dev server on 127.0.0.1:5174
   test [args]      Pest tests (--group=browser runs in the isolated Chromium container)
+  coverage        Phase 6 line coverage by domain (at least 90% in each required area)
+  test-mutations  Targeted Phase 6 pricing and quotation mutation tests
   test-office      Office rendering integration tests from the queue container
   pint [args]      Code style (Laravel Pint); ./dev pint --test only reports
   phpstan [args]   Static analysis (Larastan)
@@ -209,6 +229,8 @@ case "$command" in
     npx) node_cmd npx "$@" ;;
     vite) cmd_vite "$@" ;;
     test) cmd_test "$@" ;;
+    coverage) cmd_coverage ;;
+    test-mutations) cmd_test_mutations ;;
     test-office) cmd_test_office "$@" ;;
     pint) php_nodeps vendor/bin/pint "$@" ;;
     phpstan) php_nodeps vendor/bin/phpstan analyse --memory-limit=1G "$@" ;;

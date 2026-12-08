@@ -15,6 +15,12 @@ final class RefreshYoutubeVideo implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
 
+    public int $tries = 3;
+
+    public int $backoff = 60;
+
+    public int $timeout = 60;
+
     public function __construct(public readonly string $videoId) {}
 
     public function uniqueId(): string

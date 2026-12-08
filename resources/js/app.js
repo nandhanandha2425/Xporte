@@ -125,6 +125,7 @@ function loadQuoteChallenge() {
     if (!quoteChallengeScript) {
         quoteChallengeScript = new Promise((resolve, reject) => {
             const script = document.createElement('script');
+            script.nonce = document.querySelector('script[nonce]')?.nonce ?? '';
             script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
             script.async = true;
             script.onload = resolve;

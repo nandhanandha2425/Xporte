@@ -77,7 +77,10 @@ class BannerResource extends Resource
                     });
                 }),
             Action::make('deactivate')->authorize('update')->visible(fn (Banner $record): bool => $record->is_active)
-                ->action(fn (Banner $record) => $record->update(['is_active' => false])),
+                ->action(function (Banner $record): void {
+                    Gate::authorize('update', $record);
+                    $record->update(['is_active' => false]);
+                }),
         ]);
     }
 

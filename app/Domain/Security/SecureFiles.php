@@ -45,7 +45,9 @@ final class SecureFiles
 
         $disk = Storage::disk($media->disk);
         $path = $media->getPathRelativeToRoot();
-        abort_unless($disk->fileExists($path), 404);
+        $root = realpath($disk->path(''));
+        $resolved = realpath($disk->path($path));
+        abort_unless($disk->fileExists($path) && $root !== false && $resolved !== false && str_starts_with($resolved, $root.DIRECTORY_SEPARATOR), 404);
 
         $mime = (string) $media->mime_type;
         $inline = in_array($mime, self::INLINE_TYPES, true);

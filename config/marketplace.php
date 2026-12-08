@@ -40,4 +40,9 @@ return [
         'hostname' => env('TURNSTILE_HOSTNAME'),
     ],
 
+    'auth' => [
+        'require_admin_mfa' => (bool) env('APP_REQUIRE_ADMIN_MFA', true),
+        'require_email_verification' => (bool) env('APP_REQUIRE_EMAIL_VERIFICATION', true),
+    ],
+
 ];

@@ -12,23 +12,23 @@
         h2 { font-size: 11pt; }
         table { width: 100%; border-collapse: collapse; table-layout: fixed; }
         th, td { text-align: left; vertical-align: top; overflow-wrap: break-word; }
-        .header { border-bottom: 2pt solid #165e53; margin-bottom: 14pt; }
+        .header { border-bottom: 2pt solid #fe5802; margin-bottom: 14pt; }
         .header td { padding-bottom: 10pt; }
-        .brand { color: #165e53; font-size: 16pt; }
-        .tag { color: #165e53; font-size: 9pt; }
+        .brand { color: #041a39; font-size: 16pt; }
+        .tag { color: #c2410c; font-size: 9pt; }
         .muted { color: #526173; }
         .right { text-align: right; }
         .addresses { margin-bottom: 14pt; }
-        .addresses td { background: #f1f6f5; padding: 10pt; }
+        .addresses td { background: #fff7ed; padding: 10pt; }
         .items { margin-bottom: 14pt; }
-        .items th { background: #18594f; color: #fff; }
-        .items th, .items td { padding: 5pt; border-bottom: 1pt solid #e1e9e9; }
+        .items th { background: #041a39; color: #fff; }
+        .items th, .items td { padding: 5pt; border-bottom: 1pt solid #fed7aa; }
         .summary { margin-bottom: 14pt; page-break-inside: avoid; }
         .summary td { padding: 3pt 0; }
-        .grand td { border-top: 1pt solid #18594f; padding: 6pt 0; font-size: 12pt; color: #165e53; }
+        .grand td { border-top: 1pt solid #fe5802; padding: 6pt 0; font-size: 12pt; color: #041a39; }
         .terms { white-space: pre-line; overflow-wrap: break-word; }
         footer { position: fixed; bottom: -26pt; left: 0; right: 0; color: #526173; font-size: 8pt; }
-        footer a { color: #165e53; }
+        footer a { color: #c2410c; }
     </style>
 </head>
 <body>
@@ -38,6 +38,9 @@
 <table class="header">
     <tr>
         <td>
+            @if (! empty($logoDataUri))
+                <p style="margin-bottom: 4pt;"><img src="{{ $logoDataUri }}" alt="{{ $brand->site_name }}" style="height: 28pt; width: auto;"></p>
+            @endif
             <p class="brand">{{ $brand->site_name }}</p>
             @if ($brand->legal_name && $brand->legal_name !== $brand->site_name)
                 <p>{{ $brand->legal_name }}</p>

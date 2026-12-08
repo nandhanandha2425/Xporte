@@ -3,6 +3,7 @@
 namespace App\Logging;
 
 use App\Domain\Quotations\GuestTracking;
+use App\Domain\Quotations\OfferDelivery;
 use Illuminate\Log\Logger;
 use Monolog\Logger as MonologLogger;
 use Monolog\LogRecord;
@@ -29,7 +30,11 @@ final class RedactQuotationTrackingTokens
 
     private static function removeToken(string $value): string
     {
-        return preg_replace('/'.GuestTracking::TOKEN_PATTERN.'/', '[redacted quotation tracking token]', $value) ?? $value;
+        return preg_replace(
+            ['/'.GuestTracking::TOKEN_PATTERN.'/', '/'.OfferDelivery::VERIFICATION_PATTERN.'/'],
+            ['[redacted quotation tracking token]', '[redacted quotation verification token]'],
+            $value,
+        ) ?? $value;
     }
 
     /**

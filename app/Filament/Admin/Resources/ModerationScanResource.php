@@ -78,6 +78,7 @@ class ModerationScanResource extends Resource
                     ->action(function (ModerationScan $record, array $data, ReviewProductText $review): void {
                         $reviewer = auth()->user();
                         abort_unless($reviewer instanceof User, 403);
+                        Gate::authorize('review', $record);
                         $review->clear($reviewer, $record, $data['reason']);
                         Notification::make()->success()->title('Text clearance recorded')->send();
                     }),
@@ -93,6 +94,7 @@ class ModerationScanResource extends Resource
                     ->action(function (ModerationScan $record, array $data, ReviewVideo $review): void {
                         $reviewer = auth()->user();
                         abort_unless($reviewer instanceof User, 403);
+                        Gate::authorize('review', $record);
                         $review->decide($reviewer, $record, ReviewDecision::from($data['decision']), (bool) $data['confirmed'], $data['reason']);
                         Notification::make()->success()->title('Video decision saved')->send();
                     }),

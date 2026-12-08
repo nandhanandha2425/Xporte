@@ -1,4 +1,4 @@
-@props(['product', 'offering' => null, 'showPrices' => true])
+@props(['product', 'offering' => null, 'showPrices' => true, 'prioritizeImage' => false])
 @php
     // With an offering, the card shows that offering's terms. Without one, it summarises the product: every offering
     // type (in the same order as the navigation), the full price range and the lowest minimum order.
@@ -24,7 +24,7 @@
             @if ($image['placeholder'])
                 <img src="{{ $image['placeholder'] }}" alt="" aria-hidden="true" class="absolute inset-0 h-full w-full object-cover blur-lg">
             @endif
-            <img src="{{ $image['url'] }}" alt="" loading="lazy" decoding="async" width="{{ $image['width'] ?? 640 }}" height="{{ $image['height'] ?? 480 }}" class="relative h-full w-full object-cover">
+            <img src="{{ $image['url'] }}" alt="" loading="{{ $prioritizeImage ? 'eager' : 'lazy' }}" @if ($prioritizeImage) fetchpriority="high" @endif decoding="async" width="{{ $image['width'] ?? 640 }}" height="{{ $image['height'] ?? 480 }}" class="relative h-full w-full object-cover">
         @else
             <div class="grid h-full place-items-center text-slate-400">
                 @svg('heroicon-o-photo', 'size-9', ['aria-hidden' => 'true'])

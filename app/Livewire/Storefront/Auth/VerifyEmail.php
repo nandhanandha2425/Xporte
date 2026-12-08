@@ -8,6 +8,7 @@ use App\Domain\Security\OtpResult;
 use App\Enums\OtpPurpose;
 use App\Models\User;
 use App\Settings\SecuritySettings;
+use App\Support\Auth\AuthRequirements;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Title;
@@ -23,8 +24,15 @@ class VerifyEmail extends Component
 
     public ?string $notice = null;
 
-    public function mount(EmailOtp $otp): void
+    public function mount(EmailOtp $otp, CustomerAccounts $accounts): void
     {
+        if (! AuthRequirements::requireEmailVerification()) {
+            $accounts->markEmailVerified($this->user());
+            $this->redirectRoute('account');
+
+            return;
+        }
+
         if ($this->user()->email_verified_at !== null) {
             $this->redirectRoute('account');
 
@@ -36,15 +44,18 @@ class VerifyEmail extends Component
 
     public function verify(EmailOtp $otp, CustomerAccounts $accounts): void
     {
-        $this->validate(['code' => ['required', 'string', 'regex:/^\s*\d{3}\s?\d{3}\s*$/']], [
-            'code.regex' => 'Enter the 6-digit code from the email.',
-        ]);
+        try {
+            $data = $this->validate(['code' => ['required', 'string', 'regex:/^\s*\d{3}\s?\d{3}\s*$/']], [
+                'code.regex' => 'Enter the 6-digit code from the email.',
+            ]);
+        } finally {
+            $this->reset('code');
+        }
 
         $user = $this->user();
-        $result = $otp->verify($user->email, OtpPurpose::EmailVerification, $this->code, $user);
+        $result = $otp->verify($user->email, OtpPurpose::EmailVerification, $data['code'], $user, request()->ip());
 
         if ($result !== OtpResult::Verified) {
-            $this->reset('code');
             $this->addError('code', $result->message());
 
             return;

@@ -2,7 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Domain\Accounts\CustomerAccounts;
 use App\Models\User;
+use App\Support\Auth\AuthRequirements;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -20,6 +22,12 @@ class EnsureCustomer
         abort_unless($user instanceof User && $user->isCustomer() && $user->isActive(), 403, 'This area is for buyer accounts.');
 
         if ($requirement === 'verified' && $user->email_verified_at === null) {
+            if (! AuthRequirements::requireEmailVerification()) {
+                app(CustomerAccounts::class)->markEmailVerified($user);
+
+                return $next($request);
+            }
+
             return redirect()->route('verification.notice');
         }
 

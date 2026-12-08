@@ -6,15 +6,29 @@ use App\Domain\Quotations\GuestTracking;
 use App\Models\Quotation;
 use App\Models\User;
 use App\Notifications\QuotationReceived;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Password;
 
-final class SendQuotationReceipt implements ShouldQueue
+final class SendQuotationReceipt implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
 
+    public int $tries = 5;
+
+    public int $backoff = 30;
+
+    public int $timeout = 60;
+
+    public int $uniqueFor = 300;
+
     public function __construct(public readonly int $quotationId, public readonly bool $guestSubmission) {}
+
+    public function uniqueId(): string
+    {
+        return $this->quotationId.':'.($this->guestSubmission ? '1' : '0');
+    }
 
     public function handle(GuestTracking $tracking): void
     {

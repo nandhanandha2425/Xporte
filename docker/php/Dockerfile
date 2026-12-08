@@ -1,9 +1,13 @@
 # Marketplace PHP runtime. Base images are pinned by digest; evidence lives in docs/dependencies.md.
 # Targets:
-#   base – PHP 8.4 + extensions + document/image moderation tool chain (shared by every PHP service)
-#   dev  – base + sockets for the test toolchain, pcov (opt-in code coverage), and development php.ini
-#   browser-test – dev + Node and the pinned Playwright Chromium headless shell
+#   office-renderer – isolated LibreOffice conversion daemon (network_mode: none)
+#   runtime-base    – PHP 8.4 + extensions + moderation tool chain (no git/composer)
+#   base            – runtime-base + git + composer (dev & dependency builds)
+#   dev             – base + sockets, pcov, and development php.ini
+#   browser-test    – dev + Node and the pinned Playwright Chromium headless shell
+#   prod            – Apache + compiled Vite assets, no-dev vendor, production php.ini, non-root user
 ARG PHP_IMAGE=php:8.4.28-cli-trixie@sha256:150f2510d8d74a01a9dffa2fcaf1ec59050b9b8d6cf5c29ffa32b668f4fa0f01
+ARG PHP_APACHE_IMAGE=php:8.4.28-apache-trixie@sha256:95c1a1dfaaffef4bcfee563838c50620457a3c00196c4bf5ddb66934d707fea2
 ARG COMPOSER_IMAGE=composer:2.11.3@sha256:5b2137f112f939a92788ceb5e55f54859d9dbf467a44037cf7760bdda949f365
 ARG NODE_IMAGE=node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389
 
@@ -24,27 +28,26 @@ COPY --chmod=755 docker/office/render.sh /usr/local/bin/marketplace-office-rende
 USER 10001:10001
 ENTRYPOINT ["/usr/local/bin/marketplace-office-render"]
 
-FROM ${PHP_IMAGE} AS base
+FROM ${PHP_IMAGE} AS runtime-base
 
 # PHP extensions are compiled from PHP's own source tree (docker-php-ext-install). The moderation tools come from
 # Debian trixie's signed repositories: OCR (tesseract), QR/barcodes (zbarimg), PDF text and rendering (poppler),
 # metadata stripping (exiftool, qpdf). OPcache is already part of the base image.
-RUN set -eux; \
-    apt-get update; \
-    apt-get install -y --no-install-recommends \
-        libfreetype-dev libicu-dev libjpeg62-turbo-dev libpng-dev libpq-dev libwebp-dev libzip-dev \
-        git unzip \
-        tesseract-ocr tesseract-ocr-eng zbar-tools poppler-utils libimage-exiftool-perl qpdf; \
-    docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp; \
-    docker-php-ext-install -j"$(nproc)" bcmath exif gd intl pcntl pdo_pgsql zip; \
-    install -d -m 2770 -o 0 -g 10001 /spool; \
-    php -r 'exit(extension_loaded("Zend OPcache") ? 0 : 1);'; \
-    rm -rf /var/lib/apt/lists/* /tmp/*
+COPY docker/php/install-runtime.sh /tmp/marketplace-install-runtime.sh
+RUN sh /tmp/marketplace-install-runtime.sh
 
-COPY --from=composer-bin /usr/bin/composer /usr/local/bin/composer
 COPY docker/php/conf.d/app.ini /usr/local/etc/php/conf.d/zz-app.ini
 
 WORKDIR /app
+
+FROM runtime-base AS base
+
+RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends git unzip; \
+    rm -rf /var/lib/apt/lists/* /tmp/*
+
+COPY --from=composer-bin /usr/bin/composer /usr/local/bin/composer
 
 FROM base AS dev
 
@@ -94,3 +97,62 @@ RUN set -eux; \
     touch "$chrome_dir/INSTALLATION_COMPLETE"; \
     node --version; \
     rm /tmp/chromium.zip
+
+FROM base AS prod-vendor
+
+WORKDIR /app
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --no-interaction --prefer-dist --no-scripts --no-autoloader
+COPY app ./app
+COPY bootstrap ./bootstrap
+COPY config ./config
+COPY database ./database
+COPY public ./public
+COPY resources ./resources
+COPY routes ./routes
+COPY artisan ./
+RUN set -eux; \
+    composer dump-autoload --no-dev --optimize --classmap-authoritative --no-scripts; \
+    mkdir -p storage/app/private storage/app/public storage/framework/cache/data \
+        storage/framework/sessions storage/framework/testing storage/framework/views storage/logs bootstrap/cache; \
+    php artisan package:discover --ansi; \
+    php artisan filament:assets; \
+    rm -rf /root/.composer /tmp/*
+
+FROM ${NODE_IMAGE} AS prod-assets
+
+WORKDIR /app
+COPY package.json package-lock.json vite.config.js ./
+RUN npm ci --ignore-scripts --no-audit --no-fund
+COPY assets ./assets
+COPY resources ./resources
+COPY public ./public
+COPY --from=prod-vendor /app/vendor/laravel/framework/src/Illuminate/Pagination/resources/views ./vendor/laravel/framework/src/Illuminate/Pagination/resources/views
+RUN npm run build
+
+FROM ${PHP_APACHE_IMAGE} AS prod
+
+COPY docker/php/install-runtime.sh /tmp/marketplace-install-runtime.sh
+RUN set -eux; \
+    sh /tmp/marketplace-install-runtime.sh; \
+    cp /usr/local/etc/php/php.ini-production /usr/local/etc/php/php.ini; \
+    a2dissite 000-default; \
+    a2disconf other-vhosts-access-log; \
+    a2enmod rewrite; \
+    sed -i 's/^Listen 80$/Listen 8080/' /etc/apache2/ports.conf
+RUN a2dismod -f deflate && a2enmod brotli filter
+COPY docker/php/marketplace.apache.conf /etc/apache2/sites-enabled/marketplace.conf
+COPY docker/php/conf.d/app.ini /usr/local/etc/php/conf.d/zz-app.ini
+COPY docker/php/conf.d/prod.ini /usr/local/etc/php/conf.d/zz-prod.ini
+COPY --from=prod-vendor --chown=root:root /app /app
+COPY --from=prod-assets --chown=root:root /app/public/build /app/public/build
+COPY NOTICE /app/NOTICE
+COPY docs/lgpl-source-offer.md /app/docs/lgpl-source-offer.md
+RUN set -eux; \
+    ln -snf ../storage/app/public /app/public/storage; \
+    chown -R 33:33 /app/storage /app/bootstrap/cache; \
+    chmod -R 0750 /app/storage /app/bootstrap/cache
+
+USER 33:33
+EXPOSE 8080
+CMD ["apache2-foreground"]

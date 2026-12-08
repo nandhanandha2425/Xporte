@@ -161,7 +161,7 @@
             @else
                 <div class="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-4 xl:grid-cols-3">
                     @foreach ($products as $product)
-                        <x-storefront.product-card :product="$product" :offering="$product->offerings[0] ?? null" :show-prices="$showPrices" />
+                        <x-storefront.product-card :product="$product" :offering="$product->offerings[0] ?? null" :show-prices="$showPrices" :prioritize-image="$loop->first" />
                     @endforeach
                 </div>
                 @if ($products->hasPages())

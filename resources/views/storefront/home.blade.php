@@ -109,6 +109,7 @@
                     width="1200"
                     height="800"
                     fetchpriority="high"
+                    decoding="async"
                     class="aspect-[16/10] w-full object-cover sm:aspect-[16/9] lg:aspect-[3/2]"
                 >
             </picture>

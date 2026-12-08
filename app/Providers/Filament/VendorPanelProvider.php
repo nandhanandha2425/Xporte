@@ -2,13 +2,14 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Shared\Auth\AccountAppAuthentication;
+use App\Filament\Shared\Auth\InitialsAvatarProvider;
 use App\Filament\Shared\Pages\ResetPassword;
+use App\Filament\Shared\PanelBranding;
 use App\Filament\Vendor\Pages\Auth\Register;
 use App\Filament\Vendor\Pages\Dashboard;
 use App\Http\Middleware\RequireApprovedVendor;
-use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetDatabaseContext;
-use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -32,18 +33,21 @@ class VendorPanelProvider extends PanelProvider
 {
     public function panel(Panel $panel): Panel
     {
-        return $panel
+        $panel = $panel
             ->id('vendor')
             ->path('vendor')
-            ->brandName(config('app.name').' Supplier Centre')
+            ->brandName(config('app.name').' Supplier Centre');
+
+        return PanelBranding::configure($panel)
             ->login()
             ->registration(Register::class)
             ->passwordReset(resetAction: ResetPassword::class)
+            ->defaultAvatarProvider(InitialsAvatarProvider::class)
             ->profile(isSimple: false)
-            ->multiFactorAuthentication([AppAuthentication::make()->recoverable()->brandName((string) config('app.name'))])
+            ->multiFactorAuthentication([AccountAppAuthentication::make()->recoverable()->brandName((string) config('app.name'))])
             ->strictAuthorization()
             ->colors([
-                'primary' => Color::Red,
+                'primary' => PanelBranding::primaryColor(),
                 'gray' => Color::Zinc,
             ])
             ->discoverResources(in: app_path('Filament/Vendor/Resources'), for: 'App\Filament\Vendor\Resources')
@@ -66,7 +70,6 @@ class VendorPanelProvider extends PanelProvider
                 SubstituteBindings::class,
                 DisableBladeIconComponents::class,
                 DispatchServingFilamentEvent::class,
-                SecurityHeaders::class,
             ])
             ->authMiddleware([
                 Authenticate::class,

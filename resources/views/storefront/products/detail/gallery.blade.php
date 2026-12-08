@@ -24,7 +24,15 @@
                             'border-slate-200 hover:border-slate-400' => $index !== $imageIndex,
                         ])
                     >
-                        <img src="{{ $image['url'] }}" alt="" loading="lazy" decoding="async" class="size-full object-cover">
+                        <img
+                            src="{{ $image['url'] }}"
+                            alt=""
+                            @if ($image['width']) width="{{ $image['width'] }}" @endif
+                            @if ($image['height']) height="{{ $image['height'] }}" @endif
+                            loading="lazy"
+                            decoding="async"
+                            class="size-full object-cover"
+                        >
                     </a>
                 @endforeach
             </nav>

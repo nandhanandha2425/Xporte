@@ -5,6 +5,7 @@ namespace App\Domain\Catalog;
 use App\Enums\OfferingType;
 use App\Models\Catalog\CatalogProduct;
 use App\Models\Catalog\CatalogProductOffering;
+use Illuminate\Support\Str;
 
 /**
  * A published product as customers see it (docs/plan.md §5 level 3), with customer prices only. The supplier,
@@ -92,7 +93,7 @@ final readonly class PublicProductData
             slug: $product->slug,
             name: $product->name,
             shortDescription: $product->short_description,
-            descriptionHtml: $product->description_html,
+            descriptionHtml: $product->description_html !== null ? Str::sanitizeHtml($product->description_html) : null,
             unit: $product->unit,
             countryOfOrigin: $product->country_of_origin,
             packagingDetails: $product->packaging_details,

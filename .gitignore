@@ -1,7 +1,9 @@
 *.log
+__pycache__/
 .DS_Store
 .env
 .env.backup
+.env.prod
 .env.production
 .phpactor.json
 .phpunit.result.cache

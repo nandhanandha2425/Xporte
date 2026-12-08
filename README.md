@@ -1,6 +1,6 @@
 <img src="assets/icon.svg" width="64" height="64" alt="">
 
-# Multivendor Ecommerce Website
+# XPORTE
 
 Created in [T3 Code](https://t3.codes).
 
@@ -11,6 +11,7 @@ Tailwind CSS 4 storefront, PostgreSQL 18 with row-level security.
 
 - Approved build plan (v2.1, source of truth): [docs/plan.md](docs/plan.md)
 - Verified dependencies, image digests and checksums: [docs/dependencies.md](docs/dependencies.md)
+- Production setup and operations: [Deployment](docs/deployment.md) and [Runbook](docs/runbook.md)
 
 ## Local development
 
@@ -50,7 +51,7 @@ It refuses to run in production and skips itself if the demo suppliers already e
 
 The website (http://127.0.0.1:8080) has the home page, all products, categories (`/categories`, `/categories/{slug}`),
 the sourcing-type pages (`/white-labeling`, `/pre-order`, `/ready-to-ship`), product and supplier pages
-(`/products/{slug}`, `/suppliers/{slug}`), the quote form (a preview until Phase 5), Become a supplier, About, FAQs,
+(`/products/{slug}`, `/suppliers/{slug}`), quotation requests and tracking, Become a supplier, About, FAQs,
 Contact, Terms and Privacy, sign-in and registration, the account and the wishlist. About, Terms and Privacy come from
 the admin panel's content pages; until those are published, About shows a built-in description and Terms and Privacy
 show a "being prepared" notice that search engines are told not to index.
@@ -76,6 +77,8 @@ URLs. `/robots.txt` blocks all crawling outside production.
 | `./dev composer …` / `./dev npm …` | Composer / npm inside containers |
 | `./dev test` | Pest test suite (`--coverage` turns on pcov; `--parallel` runs 8 workers, one per pre-created test database) |
 | `./dev test --group=browser` | Pest Browser and axe in the separate Chromium test container |
+| `./dev coverage` | Run PHP tests and check that Pricing, Quotations, Moderation, Products and Policies each reach 90% line coverage |
+| `./dev test-mutations` | Verify targeted mutation tests for pricing and the quotation workflow in a separate test database |
 | `./dev pint` / `./dev phpstan` | Code style (Pint) / static analysis (Larastan, level 8) |
 | `./dev psql` | psql as the application role `mp_app` |
 | `./dev logs [service]` | Follow logs |

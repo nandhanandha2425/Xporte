@@ -63,7 +63,7 @@ final class DatabaseContext
 
     public function handles(string $connectionName): bool
     {
-        return $connectionName === $this->connectionName;
+        return in_array($connectionName, [$this->connectionName, 'migrate'], true);
     }
 
     public function set(?DbActor $actor, ?int $userId = null, ?int $vendorId = null): void

@@ -6,7 +6,7 @@
         <x-form.submit action="verify" label="Confirm email" busy="Checking…" />
     </form>
 
-    <div class="mt-6 text-center text-sm" x-data="{ seconds: @js($resendIn) }" x-init="setInterval(() => { if (seconds > 0) seconds-- }, 1000)" wire:key="resend-{{ $resendIn }}">
+    <div class="mt-6 text-center text-sm" x-data="verificationCountdown({{ $resendIn }})" wire:key="resend-{{ $resendIn }}">
         @if ($notice)
             <p role="status" class="mb-2 text-slate-700">{{ $notice }}</p>
         @endif

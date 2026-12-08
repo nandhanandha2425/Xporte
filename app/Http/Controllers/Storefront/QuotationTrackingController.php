@@ -15,6 +15,7 @@ use App\Models\Quotation;
 use App\Models\QuotationOffer;
 use App\Models\User;
 use App\Notifications\QuotationTrackingRenewed;
+use App\Support\Auth\AuthRequirements;
 use App\Support\Database\DatabaseContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -109,6 +110,10 @@ final class QuotationTrackingController
 
         $details = $input->validated();
         $quotation = $tracking->renewable($details['code'], $details['email'], $this->viewer($request));
+        if (! AuthRequirements::requireEmailVerification() && $quotation !== null) {
+            return redirect()->to($tracking->issue($quotation));
+        }
+
         $request->session()->put(self::RENEWAL, ['id' => $quotation?->id, 'expires' => now()->addMinutes(15)->timestamp]);
         if ($quotation !== null) {
             $otp->send($quotation->contact_email, OtpPurpose::TrackingRenewal, $quotation, $request->ip());
@@ -128,11 +133,12 @@ final class QuotationTrackingController
         }
 
         $viewer = $this->viewer($request);
-        $verified = $context->asSystem(fn () => DB::transaction(function () use ($renewal, $viewer, $tracking, $otp, $code): bool {
+        $ip = $request->ip();
+        $verified = $context->asSystem(fn () => DB::transaction(function () use ($renewal, $viewer, $tracking, $otp, $code, $ip): bool {
             $quotation = Quotation::query()->whereKey($renewal['id'])->lockForUpdate()->first();
             if ($quotation === null
                 || $tracking->renewable((string) $quotation->code, $quotation->contact_email, $viewer) === null
-                || $otp->verify($quotation->contact_email, OtpPurpose::TrackingRenewal, $code, $quotation) !== OtpResult::Verified) {
+                || $otp->verify($quotation->contact_email, OtpPurpose::TrackingRenewal, $code, $quotation, $ip) !== OtpResult::Verified) {
                 return false;
             }
 
@@ -159,13 +165,42 @@ final class QuotationTrackingController
         return $delivery->download($current, $customer);
     }
 
-    public function sendDecisionCode(Request $request, int $offer, GuestTracking $tracking, EmailOtp $otp): RedirectResponse
-    {
+    public function sendDecisionCode(
+        Request $request,
+        int $offer,
+        GuestTracking $tracking,
+        EmailOtp $otp,
+        OfferDecisions $decisions,
+        DatabaseContext $context,
+    ): RedirectResponse {
         [$quotation, $current] = $this->trackedOffer($request, $tracking, $offer);
         $action = $request->input('decision');
         if (! $this->canDecide($quotation, $current) || ! in_array($action, [QuotationStatus::Accepted->value, QuotationStatus::Rejected->value], true)
             || ! $this->attempt($request, 'offer-decision-send', 8, 900)) {
             return $this->invalidDecision();
+        }
+
+        if (! AuthRequirements::requireEmailVerification()) {
+            try {
+                $recorded = $context->asSystem(fn () => DB::transaction(function () use ($request, $quotation, $offer, $tracking, $action, $decisions): bool {
+                    Quotation::query()->lockForUpdate()->findOrFail($quotation->id);
+                    [$currentQuote, $currentOffer] = $this->trackedOffer($request, $tracking, $offer, lock: true);
+                    $customer = $currentQuote->customer;
+                    if ($customer === null || ! $this->canDecide($currentQuote, $currentOffer)) {
+                        return false;
+                    }
+
+                    $decisions->record($customer, $currentQuote, $currentOffer, QuotationStatus::from($action), (string) Str::uuid());
+
+                    return true;
+                }));
+            } catch (ValidationException|ConflictHttpException) {
+                return $this->invalidDecision();
+            }
+
+            return $recorded
+                ? to_route('storefront.quote.track')->with('tracking_status', 'Your decision was recorded.')
+                : $this->invalidDecision();
         }
 
         if ($otp->send($quotation->contact_email, OtpPurpose::OfferDecision, $current, $request->ip()) !== OtpResult::Sent) {
@@ -204,7 +239,7 @@ final class QuotationTrackingController
                 [$currentQuote, $currentOffer] = $this->trackedOffer($request, $tracking, $offer, lock: true);
                 $customer = $currentQuote->customer;
                 if ($customer === null || ! $this->canDecide($currentQuote, $currentOffer)
-                    || $otp->verify($currentQuote->contact_email, OtpPurpose::OfferDecision, $code, $currentOffer) !== OtpResult::Verified) {
+                    || $otp->verify($currentQuote->contact_email, OtpPurpose::OfferDecision, $code, $currentOffer, $request->ip()) !== OtpResult::Verified) {
                     return false;
                 }
 

@@ -11,6 +11,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
+use Illuminate\Session\Middleware\AuthenticateSession;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -20,11 +21,14 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
+
         // Row-level security context for the signed-in user (docs/plan.md v2.1 #7). It must run after the session has
         // started and before route model binding loads any protected row.
-        $middleware->web(append: [SetDatabaseContext::class, SecurityHeaders::class]);
+        $middleware->append(SecurityHeaders::class);
+        $middleware->web(append: [SetDatabaseContext::class, AuthenticateSession::class]);
         // The public API has no session, so it always runs as the public actor.
-        $middleware->api(append: [SetDatabaseContext::class, SecurityHeaders::class]);
+        $middleware->api(append: [SetDatabaseContext::class]);
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: SetDatabaseContext::class);
 
         $middleware->alias([

@@ -23,21 +23,31 @@ class Login extends Component
 
     public function authenticate(): void
     {
-        $this->validate([
-            'email' => ['required', 'string', 'email', 'max:255'],
-            'password' => ['required', 'string', 'max:255'],
-        ]);
-
-        $key = 'storefront-login:'.hash('sha256', Str::lower($this->email).'|'.request()->ip());
-        if (RateLimiter::tooManyAttempts($key, 5)) {
-            throw ValidationException::withMessages([
-                'email' => __('auth.throttle', ['seconds' => RateLimiter::availableIn($key)]),
+        $this->email = Str::lower(trim($this->email));
+        try {
+            $credentials = $this->validate([
+                'email' => ['required', 'string', 'email', 'max:255'],
+                'password' => ['required', 'string', 'max:255'],
             ]);
+        } finally {
+            $this->reset('password');
+        }
+
+        $ip = (string) request()->ip();
+        $secret = (string) config('app.key');
+        $key = 'storefront-login:'.hash_hmac('sha256', $this->email.'|'.$ip, $secret);
+        $networkKey = 'storefront-login-ip:'.hash_hmac('sha256', $ip, $secret);
+        foreach ([$key => 5, $networkKey => 30] as $limitKey => $limit) {
+            if (RateLimiter::tooManyAttempts($limitKey, $limit)) {
+                throw ValidationException::withMessages([
+                    'email' => __('auth.throttle', ['seconds' => RateLimiter::availableIn($limitKey)]),
+                ]);
+            }
         }
 
         $refusal = null;
         $signedIn = Auth::attemptWhen(
-            ['email' => Str::lower(trim($this->email)), 'password' => $this->password],
+            $credentials,
             function (User $user) use (&$refusal): bool {
                 $refusal = match (true) {
                     $user->isVendor() => 'This is a supplier account. Please sign in at the Supplier Centre.',
@@ -53,6 +63,7 @@ class Login extends Component
 
         if (! $signedIn) {
             RateLimiter::hit($key, 60);
+            RateLimiter::hit($networkKey, 60);
             throw ValidationException::withMessages(['email' => $refusal ?? __('auth.failed')]);
         }
 

@@ -1,6 +1,7 @@
 @props(['title' => null])
 @php
     $user = auth()->user();
+    $usesLivewire = request()->routeIs('login', 'register', 'password.*', 'verification.notice', 'account');
     $siteName = app(\App\Settings\GeneralSettings::class)->site_name ?: config('app.name');
     $pageTitle = filled($title) ? $title.' · '.$siteName : $siteName.' · B2B sourcing made simple';
     $isProduct = request()->routeIs('storefront.products.show');
@@ -59,19 +60,36 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $pageTitle }}</title>
+    @if (Vite::isRunningHot() || is_file(public_path('build/manifest.json')))
+        @php($faviconUrl = rescue(fn () => Vite::asset('resources/images/xporte-icon.png'), null, report: false))
+        @if ($faviconUrl)
+            <link rel="icon" type="image/png" href="{{ $faviconUrl }}" sizes="128x128">
+        @endif
+    @endif
     @isset($meta)
         {{ $meta }}
     @endisset
+    @if (app()->environment('local') && Vite::isRunningHot())
+        <meta property="csp-nonce" nonce="{{ Vite::cspNonce() }}">
+    @endif
+    @if (! Vite::isRunningHot() && is_file(public_path('build/manifest.json')))
+        @php($interFontUrl = rescue(fn () => Vite::asset('resources/fonts/InterVariable.woff2'), null, report: false))
+        @if ($interFontUrl)
+            <link rel="preload" href="{{ $interFontUrl }}" as="font" type="font/woff2" crossorigin>
+        @endif
+    @endif
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @if ($usesLivewire)
+        @livewireStyles
+    @endif
 </head>
 <body @class(['flex min-h-full flex-col font-sans text-slate-900 antialiased', 'storefront-mobile-layout' => ! $isPreview, 'storefront-product-layout' => $isProduct])>
     <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:shadow">Skip to content</a>
 
     <header class="relative z-20 border-b border-slate-200 bg-white">
         <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2.5 px-4 py-2.5 sm:px-6 lg:flex-nowrap lg:gap-8 lg:px-8 lg:py-3">
-            <a href="{{ route('home') }}" class="flex min-h-11 min-w-0 shrink-0 items-center gap-2.5 font-semibold tracking-tight text-slate-950 sm:gap-3" wire:navigate>
-                <span aria-hidden="true" class="storefront-brand-mark size-8 shrink-0 sm:size-9"></span>
-                <span class="max-w-[11rem] truncate text-lg sm:max-w-none sm:text-xl">{{ $siteName }}</span>
+            <a href="{{ route('home') }}" class="flex min-h-11 min-w-0 shrink-0 items-center" wire:navigate>
+                <img src="{{ asset('images/brand/xporte-logo.png') }}" alt="{{ $siteName }}" width="660" height="174" class="h-9 w-auto shrink-0 object-contain sm:h-11">
             </a>
 
             @unless ($isPreview)
@@ -181,9 +199,8 @@
         @unless ($isPreview)
             <div class="mx-auto grid max-w-7xl gap-8 px-4 pt-10 pb-6 sm:px-6 lg:grid-cols-[1.2fr_repeat(4,minmax(0,1fr))] lg:px-8">
                 <div class="max-w-xs">
-                    <a href="{{ route('home') }}" class="inline-flex min-h-11 items-center gap-2.5 font-semibold tracking-tight text-slate-950" wire:navigate>
-                        <span aria-hidden="true" class="storefront-brand-mark size-8 shrink-0"></span>
-                        {{ $siteName }}
+                    <a href="{{ route('home') }}" class="inline-flex min-h-11 items-center" wire:navigate>
+                        <img src="{{ asset('images/brand/xporte-logo.png') }}" alt="{{ $siteName }}" width="660" height="174" class="h-10 w-auto shrink-0 object-contain">
                     </a>
                     <p class="mt-2 text-sm leading-relaxed text-slate-600">B2B sourcing made simple. One marketplace team manages every quotation, from request to offer.</p>
                 </div>
@@ -257,5 +274,29 @@
         </dialog>
         <div id="storefront-toasts" role="status" aria-live="polite" class="storefront-toasts"></div>
     @endunless
+    @if ($usesLivewire)
+    <script nonce="{{ Vite::cspNonce() }}" data-navigate-once>
+        document.addEventListener('alpine:init', () => {
+            Alpine.data('verificationCountdown', (seconds) => {
+                let timer;
+
+                return {
+                    seconds,
+                    init() {
+                        if (this.seconds > 0) {
+                            timer = setInterval(() => {
+                                if (--this.seconds === 0) clearInterval(timer);
+                            }, 1000);
+                        }
+                    },
+                    destroy() {
+                        clearInterval(timer);
+                    },
+                };
+            });
+        }, { once: true });
+    </script>
+    @livewireScripts
+    @endif
 </body>
 </html>

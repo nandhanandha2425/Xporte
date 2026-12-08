@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use SensitiveParameter;
 
@@ -29,6 +30,11 @@ final class EmailOtp
     public function send(string $email, OtpPurpose $purpose, ?Model $subject = null, ?string $ip = null): OtpResult
     {
         $email = Str::lower(trim($email));
+        $ipLimitKey = $ip === null ? null : 'email-otp-send-ip:'.hash_hmac('sha256', $ip, $this->key('ip'));
+
+        if ($ipLimitKey !== null && RateLimiter::increment($ipLimitKey, $this->settings->otp_send_window_seconds) > max(15, $this->settings->otp_sends * 5)) {
+            return OtpResult::TooManySends;
+        }
 
         return $this->context->asSystem(function () use ($email, $purpose, $subject, $ip) {
             $result = DB::transaction(function () use ($email, $purpose, $subject, $ip) {
@@ -77,10 +83,15 @@ final class EmailOtp
         });
     }
 
-    public function verify(string $email, OtpPurpose $purpose, #[SensitiveParameter] string $code, ?Model $subject = null): OtpResult
+    public function verify(string $email, OtpPurpose $purpose, #[SensitiveParameter] string $code, ?Model $subject = null, ?string $ip = null): OtpResult
     {
         $email = Str::lower(trim($email));
         $code = preg_replace('/\D/', '', $code) ?? '';
+        $ipLimitKey = $ip === null ? null : 'email-otp-verify-ip:'.hash_hmac('sha256', $ip, $this->key('ip'));
+
+        if ($ipLimitKey !== null && RateLimiter::increment($ipLimitKey, $this->settings->otp_send_window_seconds) > max(30, $this->settings->otp_attempts * 6)) {
+            return OtpResult::Locked;
+        }
 
         return $this->context->asSystem(fn () => DB::transaction(function () use ($email, $purpose, $code, $subject) {
             $record = $this->scope($email, $purpose, $subject)
@@ -109,6 +120,7 @@ final class EmailOtp
 
             return OtpResult::Verified;
         }));
+
     }
 
     /** Seconds until another code may be requested, for the resend countdown. */
