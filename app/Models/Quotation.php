@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\Priority;
 use App\Enums\QuotationSource;
 use App\Enums\QuotationStatus;
+use App\Models\Concerns\BelongsToCustomer;
 use Database\Factories\QuotationFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,7 +17,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
 class Quotation extends Model implements HasMedia
 {
     /** @use HasFactory<QuotationFactory> */
-    use HasFactory, InteractsWithMedia;
+    use BelongsToCustomer, HasFactory, InteractsWithMedia;
 
     /** Customer identity fields that must never reach a vendor (PV-05). */
     public const array CONTACT_FIELDS = ['contact_name', 'contact_company', 'contact_email', 'contact_phone', 'contact_gstin'];

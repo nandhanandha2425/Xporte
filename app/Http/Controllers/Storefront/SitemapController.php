@@ -52,7 +52,8 @@ final class SitemapController
         $search->categories()->each(fn (CatalogCategory $category) => $add(route('storefront.categories.show', ['slug' => $category->slug])));
 
         // Terms and privacy are listed once published; until then their placeholder is kept out of search results.
-        $pages = CatalogPage::query()->where('slug', '!=', 'about')->orderBy('slug')->get(['slug', 'updated_at']);
+        // Published only. PostgreSQL hid drafts through row-level security; on MySQL the scope does it.
+        $pages = CatalogPage::query()->forPublicPages()->where('slug', '!=', 'about')->orderBy('slug')->get(['slug', 'updated_at']);
         foreach ($pages as $page) {
             $route = ContentPageController::FIXED[$page->slug] ?? null;
             $add($route !== null ? route($route) : route('storefront.pages.show', ['slug' => $page->slug]), $page->updated_at);

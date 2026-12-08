@@ -3,13 +3,17 @@
 namespace App\Models;
 
 use App\Enums\VendorRequestStatus;
+use App\Models\Concerns\BelongsToVendor;
 use App\Models\Concerns\ReadOnlyModel;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
  * All a vendor can read about a quotation (docs/plan.md §4): the vendor_quotation_briefs view, built from
- * vendor-safe snapshot columns only. Row-level security applies through the view (security_invoker).
+ * vendor-safe snapshot columns only.
+ *
+ * On PostgreSQL the row-level security of `quotation_vendor_requests` applies through the view
+ * (security_invoker). On MySQL the view has no such option, so BelongsToVendor restricts the rows instead.
  *
  * @property-read int $id
  * @property-read int $vendor_id
@@ -18,7 +22,7 @@ use Illuminate\Support\Carbon;
  */
 class VendorQuotationBrief extends Model
 {
-    use ReadOnlyModel;
+    use BelongsToVendor, ReadOnlyModel;
 
     protected $table = 'vendor_quotation_briefs';
 

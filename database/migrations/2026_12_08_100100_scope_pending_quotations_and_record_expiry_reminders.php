@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Database\Dialect;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -12,6 +13,10 @@ return new class extends Migration
         Schema::table('quotation_offers', function (Blueprint $table): void {
             $table->timestamp('expiry_reminded_at')->nullable();
         });
+
+        if (! Dialect::isPgsql()) {
+            return;
+        }
 
         DB::unprepared(<<<'SQL'
             ALTER POLICY quotations_privileged ON quotations
@@ -40,7 +45,8 @@ return new class extends Migration
 
     public function down(): void
     {
-        DB::unprepared(<<<'SQL'
+        if (Dialect::isPgsql()) {
+            DB::unprepared(<<<'SQL'
             ALTER POLICY quotations_privileged ON quotations
                 USING (public.app_is_privileged()) WITH CHECK (public.app_is_privileged());
             ALTER POLICY quotation_items_privileged ON quotation_items
@@ -52,6 +58,7 @@ return new class extends Migration
             ALTER POLICY media_customer_select ON media
                 USING (public.app_actor() = 'customer' AND customer_id = public.app_user_id());
             SQL);
+        }
 
         Schema::table('quotation_offers', function (Blueprint $table): void {
             $table->dropColumn('expiry_reminded_at');

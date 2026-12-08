@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Models\Vendor;
 use App\Models\YoutubeVideo;
 use App\Support\Database\DatabaseContext;
+use App\Support\Database\SearchDialect;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -67,7 +68,7 @@ final class VendorLifecycle
         DB::transaction(function () use ($staff, $vendor, $verified): void {
             $vendor = $this->lock($vendor, [VendorStatus::Pending]);
             $this->checkPublicText($vendor->company_name, $vendor->description);
-            if ($vendor->media()->whereRaw("(custom_properties->>'retired') IS DISTINCT FROM 'true'")
+            if ($vendor->media()->whereRaw(SearchDialect::jsonNotEquals('custom_properties', 'retired', 'true'))
                 ->whereNotIn('moderation_status', [ModerationStatus::Clean, ModerationStatus::Cleared])->exists()) {
                 throw ValidationException::withMessages(['vendor' => 'Resolve all supplier file findings before approval.']);
             }

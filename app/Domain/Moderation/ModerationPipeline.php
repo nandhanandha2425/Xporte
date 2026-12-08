@@ -7,9 +7,13 @@ use App\Domain\Moderation\Scanners\ImageScanner;
 use App\Domain\Moderation\Scanners\OfficeArchive;
 use App\Domain\Moderation\Scanners\OfficeRenderer;
 use App\Domain\Moderation\Scanners\PdfScanner;
+use App\Support\Database\Dialect;
 
 final class ModerationPipeline
 {
+    /** Formats the pipeline can sanitise with GD alone, without any external binary. */
+    private const array IMAGE_TYPES = [UploadType::Jpeg, UploadType::Png, UploadType::Webp];
+
     public function __construct(
         private readonly ClamAv $malware,
         private readonly ImageScanner $images,
@@ -27,9 +31,16 @@ final class ModerationPipeline
     {
         $deadline = hrtime(true) / 1e9 + 260;
         $type = UploadType::verify($source, $originalName);
+
+        // Shared hosting has no ClamAV, no OCR and no LibreOffice, so a PDF, DOCX or XLSX cannot be inspected at
+        // all. Refuse it instead of storing something we could not check (docs/hostinger-deployment.md).
+        if (Dialect::hasModerationTooling() === false && ! in_array($type, self::IMAGE_TYPES, true)) {
+            throw new RejectedUpload('Only JPEG, PNG and WebP images can be uploaded on this server. Convert the document to an image or contact us for another way to send it.');
+        }
+
         $this->malware->requireClean($source);
 
-        if (in_array($type, [UploadType::Jpeg, UploadType::Png, UploadType::Webp], true)) {
+        if (in_array($type, self::IMAGE_TYPES, true)) {
             $path = $directory.'/checked.'.$type->value;
             $this->images->sanitise($source, $path, $type);
 

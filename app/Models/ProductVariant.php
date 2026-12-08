@@ -2,11 +2,21 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToVendor;
+use App\Models\Concerns\HasJsonDefaults;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** A variant attribute (for example Colour) and its values, per revision. */
+/** A variant attribute (for example Colour) and its values, per revision.
+ *
+ * @property array<int|string, mixed> $values
+ */
 class ProductVariant extends Model
 {
+    /** @var array<string, mixed> JSON columns MySQL cannot default in the schema. */
+    protected array $jsonDefaults = ['values' => []];
+
+    use BelongsToVendor, HasJsonDefaults;
+
     public $timestamps = false;
 
     /** @var list<string> */

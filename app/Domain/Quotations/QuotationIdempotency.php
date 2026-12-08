@@ -4,6 +4,7 @@ namespace App\Domain\Quotations;
 
 use App\Models\IdempotencyKey;
 use App\Support\Database\DatabaseContext;
+use App\Support\Database\LockManager;
 use Closure;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
@@ -11,7 +12,10 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 /** Serializes retries and stores the result in the same transaction as the operation. */
 final class QuotationIdempotency
 {
-    public function __construct(private readonly DatabaseContext $context) {}
+    public function __construct(
+        private readonly DatabaseContext $context,
+        private readonly LockManager $locks,
+    ) {}
 
     /**
      * @param  Closure(): array<string, int|string|bool|null>  $operation
@@ -46,6 +50,6 @@ final class QuotationIdempotency
     /** The caller must already hold a database transaction. */
     public function lock(string $resource): void
     {
-        DB::selectOne('select pg_advisory_xact_lock(hashtextextended(?, 0))', [$resource]);
+        $this->locks->acquire($resource);
     }
 }

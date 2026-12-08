@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Database\Dialect;
 use App\Support\Database\RowLevelSecurity as Rls;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
@@ -14,13 +15,19 @@ return new class extends Migration
             $table->date('low_notice_on')->nullable();
         });
 
+        if (! Dialect::isPgsql()) {
+            return;
+        }
+
         Rls::guardColumns('product_inventory', ['low_notice_on'], ['low_notice_on']);
     }
 
     public function down(): void
     {
-        DB::statement('DROP TRIGGER product_inventory_guard_insert ON product_inventory');
-        DB::statement('DROP TRIGGER product_inventory_guard_update ON product_inventory');
+        if (Dialect::isPgsql()) {
+            DB::statement('DROP TRIGGER product_inventory_guard_insert ON product_inventory');
+            DB::statement('DROP TRIGGER product_inventory_guard_update ON product_inventory');
+        }
 
         Schema::table('product_inventory', function (Blueprint $table): void {
             $table->dropColumn('low_notice_on');

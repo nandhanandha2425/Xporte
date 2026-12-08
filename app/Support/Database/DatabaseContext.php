@@ -148,8 +148,20 @@ final class DatabaseContext
         }
     }
 
+    /**
+     * Push the current actor onto the database session so the row-level security policies can read it.
+     *
+     * Only PostgreSQL does this, through three session-scoped GUC settings. On MySQL there is no equivalent (user
+     * variables are not visible to views or enforced by the engine), so the actor stays PHP-side state and the model
+     * scopes in App\Models\Concerns\BelongsToVendor / BelongsToCustomer read it directly. Staying a no-op there keeps
+     * every existing caller working on both drivers.
+     */
     public function applyTo(Connection $connection): void
     {
+        if (! Dialect::isPgsql($connection)) {
+            return;
+        }
+
         $connection->select(
             'select set_config(?, ?, false), set_config(?, ?, false), set_config(?, ?, false)',
             [

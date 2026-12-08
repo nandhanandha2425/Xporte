@@ -24,7 +24,7 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        DB::statement("ALTER TABLE customer_profiles ADD CONSTRAINT customer_profiles_gstin_check CHECK (gstin IS NULL OR gstin ~ '^[0-9]{2}[A-Z0-9]{13}$')");
+        DB::statement("ALTER TABLE customer_profiles ADD CONSTRAINT customer_profiles_gstin_check CHECK (gstin IS NULL OR REGEXP_LIKE(gstin, '^[0-9]{2}[A-Z0-9]{13}$'))");
 
         // Codes are stored only as a keyed hash. Limits (10 minutes, 5 attempts, resend after 60 seconds, 3 sends per
         // 15 minutes) are enforced by App\Domain\Security\EmailOtp.

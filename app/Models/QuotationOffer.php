@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\OfferStatus;
 use App\Enums\TaxTreatment;
+use App\Models\Concerns\BelongsToCustomer;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
@@ -17,7 +18,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
  */
 class QuotationOffer extends Model implements HasMedia
 {
-    use InteractsWithMedia;
+    use BelongsToCustomer, InteractsWithMedia;
 
     /** @var list<string> */
     protected $fillable = ['quotation_id', 'customer_id', 'revision', 'number', 'place_of_supply_state_code', 'tax_treatment', 'tax_basis', 'tax_overridden', 'tax_override_reason', 'supplier_gstin', 'bill_to', 'ship_to', 'currency', 'valid_until', 'lead_time_text', 'payment_terms', 'delivery_terms', 'warranty_terms', 'packaging_terms', 'other_terms', 'customer_notes'];

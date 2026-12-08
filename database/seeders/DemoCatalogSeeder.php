@@ -24,6 +24,7 @@ use App\Models\Product;
 use App\Models\User;
 use App\Models\Vendor;
 use App\Support\Database\DatabaseContext;
+use App\Support\Database\Dialect;
 use Illuminate\Database\Seeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
@@ -277,6 +278,18 @@ class DemoCatalogSeeder extends Seeder
     private function assertScannedClean(DatabaseContext $context, Media $photo, string $file): void
     {
         $status = $context->asSystem(fn () => Media::query()->whereKey($photo->id)->value('moderation_status'));
+
+        // On the shared-hosting profile there is no ClamAV and no OCR, so an image is deliberately held for review
+        // rather than auto-approved. That is the correct outcome there, and it is what staff see in the queue.
+        if (! Dialect::hasModerationTooling()) {
+            if ($status !== ModerationStatus::Flagged && $status !== ModerationStatus::Flagged->value) {
+                $label = $status instanceof ModerationStatus ? $status->value : (string) $status;
+                throw new RuntimeException("The demo photo {$file} should be awaiting review on the shared profile, but is {$label}.");
+            }
+
+            return;
+        }
+
         if ($status !== ModerationStatus::Clean && $status !== ModerationStatus::Clean->value) {
             $label = $status instanceof ModerationStatus ? $status->value : (string) $status;
             throw new RuntimeException("The demo photo {$file} did not pass the upload scan (status: {$label}). Is the clamav service running?");

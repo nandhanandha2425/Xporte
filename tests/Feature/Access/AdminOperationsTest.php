@@ -28,6 +28,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Models\Vendor;
 use App\Support\Database\DatabaseContext;
+use App\Support\Database\Dialect;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
 use Filament\Notifications\Notification;
@@ -39,6 +40,15 @@ use Livewire\Livewire;
 use Tests\Support\Personas;
 
 uses(RefreshDatabase::class);
+
+// These flows upload files and publish them, which requires the ClamAV/OCR pipeline in the container image.
+// Shared hosting has no such pipeline: images are held for staff review instead (UPLOAD_MODERATION_PROFILE=shared),
+// so the auto-clean path asserted here cannot occur there. Skipped rather than weakened.
+beforeEach(function (): void {
+    if (! Dialect::hasModerationTooling()) {
+        $this->markTestSkipped('Requires the container moderation pipeline (ClamAV, Tesseract, zbar).');
+    }
+});
 
 function actAsPanelStaff(string $persona): User
 {

@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToCustomer;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** A product a customer saved. */
 class Wishlist extends Model
 {
+    use BelongsToCustomer;
+
     public const ?string UPDATED_AT = null;
 
     /** @var list<string> */

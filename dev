@@ -106,6 +106,17 @@ cmd_test() {
     fi
 }
 
+# MySQL run of the suite, matching the Hostinger shared-hosting profile (phpunit.mysql.xml). Starts the `mysql`
+# compose profile if it is not already up, then creates the test database the first time.
+cmd_test_mysql() {
+    require_env
+    require_vendor
+    compose --profile mysql up -d --wait mysql
+    compose exec "${TTY[@]}" mysql mysql -uroot -p"${MYSQL_SUPERUSER_PASSWORD:-local-mysql-superuser}" \
+        -e 'CREATE DATABASE IF NOT EXISTS marketplace_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; GRANT ALL ON marketplace_test.* TO "mp_app"@"%";' >/dev/null 2>&1 || true
+    compose run --rm "${TTY[@]}" app php vendor/bin/pest --configuration=phpunit.mysql.xml "$@"
+}
+
 cmd_test_office() {
     require_vendor
     if running queue; then
@@ -198,6 +209,7 @@ Usage: ./dev <command> [args]
   test [args]      Pest tests (--group=browser runs in the isolated Chromium container)
   coverage        Phase 6 line coverage by domain (at least 90% in each required area)
   test-mutations  Targeted Phase 6 pricing and quotation mutation tests
+  test-mysql      The suite against MySQL (Hostinger shared-hosting profile)
   test-office      Office rendering integration tests from the queue container
   pint [args]      Code style (Laravel Pint); ./dev pint --test only reports
   phpstan [args]   Static analysis (Larastan)
@@ -229,6 +241,7 @@ case "$command" in
     npx) node_cmd npx "$@" ;;
     vite) cmd_vite "$@" ;;
     test) cmd_test "$@" ;;
+    test-mysql) cmd_test_mysql "$@" ;;
     coverage) cmd_coverage ;;
     test-mutations) cmd_test_mutations ;;
     test-office) cmd_test_office "$@" ;;

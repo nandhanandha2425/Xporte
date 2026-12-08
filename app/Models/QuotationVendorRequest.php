@@ -3,12 +3,15 @@
 namespace App\Models;
 
 use App\Enums\VendorRequestStatus;
+use App\Models\Concerns\BelongsToVendor;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /** A request sent to one vendor (docs/plan.md §8.4, v2.1 #6). Holds a vendor-safe snapshot only; vendors read it through vendor_quotation_briefs. */
 class QuotationVendorRequest extends Model
 {
+    use BelongsToVendor;
+
     /** @var list<string> */
     protected $fillable = ['quotation_id', 'vendor_id', 'quotation_code', 'delivery_city', 'delivery_state_code', 'delivery_country_code', 'expected_by', 'share_budget', 'shared_budget', 'currency', 'brief', 'respond_by', 'assigned_by', 'assigned_at'];
 

@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Models\Vendor;
 use App\Models\YoutubeVideo;
 use App\Support\Database\DatabaseContext;
+use App\Support\Database\Dialect;
 use Filament\Actions\Testing\TestAction;
 use Filament\Auth\Notifications\ResetPassword;
 use Filament\Facades\Filament;
@@ -29,6 +30,15 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
+
+// These flows upload files and publish them, which requires the ClamAV/OCR pipeline in the container image.
+// Shared hosting has no such pipeline: images are held for staff review instead (UPLOAD_MODERATION_PROFILE=shared),
+// so the auto-clean path asserted here cannot occur there. Skipped rather than weakened.
+beforeEach(function (): void {
+    if (! Dialect::hasModerationTooling()) {
+        $this->markTestSkipped('Requires the container moderation pipeline (ClamAV, Tesseract, zbar).');
+    }
+});
 
 it('moves an applicant through submission, rejection, resubmission and approval', function () {
     $vendor = Vendor::factory()->status(VendorStatus::Draft)->create()->fresh();

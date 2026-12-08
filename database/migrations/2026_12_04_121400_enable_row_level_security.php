@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Database\Dialect;
 use App\Support\Database\RowLevelSecurity as Rls;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +17,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (! Dialect::isPgsql()) {
+            return;
+        }
+
         // Reference data: the application may always read it; only staff or the system may write. The catalog role
         // reads the public rows only.
         foreach (['settings', 'permissions', 'roles', 'model_has_permissions', 'model_has_roles', 'role_has_permissions'] as $table) {
@@ -116,6 +121,8 @@ return new class extends Migration
             'email_otps', 'markup_rules', 'quotation_follow_ups', 'quotation_tracking_tokens', 'moderation_scans',
             'moderation_reviews', 'youtube_videos', 'spam_blocklist', 'internal_notes', 'contact_enquiries',
             'idempotency_keys', 'imports', 'exports', 'failed_import_rows',
+            // Identifier counters (App\Support\Database\SequenceGenerator). Only the system allocates numbers.
+            'sequences',
         ] as $table) {
             Rls::staffOnly($table);
         }
@@ -153,6 +160,10 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (! Dialect::isPgsql()) {
+            return;
+        }
+
         DB::statement('DROP VIEW IF EXISTS vendor_quotation_briefs');
         foreach (DB::select("SELECT tablename, policyname FROM pg_policies WHERE schemaname = 'public'") as $policy) {
             DB::statement(sprintf('DROP POLICY "%s" ON "%s"', $policy->policyname, $policy->tablename));

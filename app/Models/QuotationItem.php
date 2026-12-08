@@ -3,11 +3,14 @@
 namespace App\Models;
 
 use App\Enums\OfferingType;
+use App\Models\Concerns\BelongsToCustomer;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** A product line the customer asked about. */
 class QuotationItem extends Model
 {
+    use BelongsToCustomer;
+
     /** @var list<string> */
     protected $fillable = ['quotation_id', 'customer_id', 'product_id', 'product_revision_id', 'category_id', 'product_name', 'offering_type', 'variant_notes', 'quantity', 'unit', 'notes', 'sort_order'];
 

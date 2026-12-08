@@ -15,12 +15,22 @@ use App\Models\User;
 use App\Models\Vendor;
 use App\Notifications\QuotationReminder;
 use App\Support\Database\DatabaseContext;
+use App\Support\Database\Dialect;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
 
 uses(RefreshDatabase::class);
+
+// These flows upload files and publish them, which requires the ClamAV/OCR pipeline in the container image.
+// Shared hosting has no such pipeline: images are held for staff review instead (UPLOAD_MODERATION_PROFILE=shared),
+// so the auto-clean path asserted here cannot occur there. Skipped rather than weakened.
+beforeEach(function (): void {
+    if (! Dialect::hasModerationTooling()) {
+        $this->markTestSkipped('Requires the container moderation pipeline (ClamAV, Tesseract, zbar).');
+    }
+});
 
 it('keeps separate conversations and relays a redacted staff copy of a reviewed message', function () {
     Notification::fake();

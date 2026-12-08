@@ -6,8 +6,8 @@ use App\Enums\QuotationSource;
 use App\Enums\QuotationStatus;
 use App\Models\Quotation;
 use App\Models\User;
+use App\Support\Database\SequenceGenerator;
 use Illuminate\Database\Eloquent\Factories\Factory;
-use Illuminate\Support\Facades\DB;
 
 /**
  * @extends Factory<Quotation>
@@ -19,7 +19,7 @@ class QuotationFactory extends Factory
     {
         return [
             'customer_id' => User::factory(),
-            'code' => fn () => 'QT-'.DB::scalar("select nextval('quotation_code_seq')"),
+            'code' => fn () => 'QT-'.app(SequenceGenerator::class)->next('quotation_code_seq'),
             'status' => QuotationStatus::New,
             'source' => QuotationSource::Customer,
             'contact_name' => fake()->name(),

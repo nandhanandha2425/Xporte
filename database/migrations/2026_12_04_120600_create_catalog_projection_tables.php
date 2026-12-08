@@ -1,5 +1,7 @@
 <?php
 
+use App\Support\Database\Dialect;
+use App\Support\Database\SchemaJson;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -25,7 +27,7 @@ return new class extends Migration
             $table->boolean('is_verified')->default(false);
             $table->string('business_type', 32)->nullable();
             $table->smallInteger('year_established')->nullable();
-            $table->jsonb('category_ids')->default('[]');
+            SchemaJson::column($table, 'category_ids', '[]');
             $table->unsignedInteger('product_count')->default(0);
             $table->timestamp('published_at')->nullable();
             $table->timestamp('updated_at')->nullable();
@@ -43,13 +45,13 @@ return new class extends Migration
             $table->string('unit', 32);
             $table->char('country_of_origin', 2);
             $table->text('packaging_details')->nullable();
-            $table->jsonb('certifications')->default('[]');
-            $table->jsonb('tags')->default('[]');
-            $table->jsonb('specifications')->default('[]');
-            $table->jsonb('variants')->default('[]');
-            $table->jsonb('images')->default('[]');
+            SchemaJson::column($table, 'certifications', '[]');
+            SchemaJson::column($table, 'tags', '[]');
+            SchemaJson::column($table, 'specifications', '[]');
+            SchemaJson::column($table, 'variants', '[]');
+            SchemaJson::column($table, 'images', '[]');
             $table->string('youtube_video_id', 11)->nullable();
-            $table->jsonb('offering_types')->default('[]');
+            SchemaJson::column($table, 'offering_types', '[]');
             $table->decimal('price_min', 14, 2)->nullable();
             $table->decimal('price_max', 14, 2)->nullable();
             $table->unsignedInteger('min_moq')->nullable();
@@ -67,16 +69,23 @@ return new class extends Migration
             $table->index('vendor_id');
         });
 
-        DB::statement(<<<'SQL'
-            ALTER TABLE catalog_products ADD COLUMN search_vector tsvector GENERATED ALWAYS AS (
-                setweight(to_tsvector('simple', coalesce(name, '')), 'A')
-                || setweight(jsonb_to_tsvector('simple', tags, '["string"]'), 'B')
-                || setweight(to_tsvector('simple', coalesce(short_description, '')), 'C')
-            ) STORED
-            SQL);
-        DB::statement('CREATE INDEX catalog_products_search_idx ON catalog_products USING gin (search_vector)');
-        DB::statement('CREATE INDEX catalog_products_name_trgm_idx ON catalog_products USING gin (name gin_trgm_ops)');
-        DB::statement('CREATE INDEX catalog_products_offering_types_idx ON catalog_products USING gin (offering_types)');
+        // Search: a weighted tsvector with a GIN index on PostgreSQL; a FULLTEXT index on MySQL, where the query
+        // side in App\Domain\Catalog\ProductSearch uses MATCH … AGAINST instead of @@ websearch_to_tsquery.
+        if (Dialect::isPgsql()) {
+            DB::statement(<<<'SQL'
+                ALTER TABLE catalog_products ADD COLUMN search_vector tsvector GENERATED ALWAYS AS (
+                    setweight(to_tsvector('simple', coalesce(name, '')), 'A')
+                    || setweight(jsonb_to_tsvector('simple', tags, '["string"]'), 'B')
+                    || setweight(to_tsvector('simple', coalesce(short_description, '')), 'C')
+                ) STORED
+                SQL);
+            DB::statement('CREATE INDEX catalog_products_search_idx ON catalog_products USING gin (search_vector)');
+            DB::statement('CREATE INDEX catalog_products_name_trgm_idx ON catalog_products USING gin (name gin_trgm_ops)');
+            DB::statement('CREATE INDEX catalog_products_offering_types_idx ON catalog_products USING gin (offering_types)');
+        } else {
+            DB::statement('ALTER TABLE catalog_products ADD FULLTEXT catalog_products_search_idx (name, short_description)');
+            DB::statement('CREATE INDEX catalog_products_name_idx ON catalog_products (name)');
+        }
 
         Schema::create('catalog_product_offerings', function (Blueprint $table) {
             $table->id();
@@ -84,14 +93,14 @@ return new class extends Migration
             $table->string('offering_type', 20);
             $table->decimal('price_min', 14, 2)->nullable();
             $table->decimal('price_max', 14, 2)->nullable();
-            $table->jsonb('price_tiers')->default('[]');
+            SchemaJson::column($table, 'price_tiers', '[]');
             $table->unsignedInteger('moq');
             $table->unsignedSmallInteger('lead_time_min_days')->nullable();
             $table->unsignedSmallInteger('lead_time_max_days')->nullable();
             $table->boolean('sample_available')->default(false);
             $table->decimal('sample_price', 14, 2)->nullable();
             $table->unsignedInteger('customization_moq')->nullable();
-            $table->jsonb('customizations')->default('[]');
+            SchemaJson::column($table, 'customizations', '[]');
             $table->date('available_from')->nullable();
             $table->date('estimated_delivery_date')->nullable();
             $table->text('production_specs')->nullable();
@@ -104,6 +113,17 @@ return new class extends Migration
             $table->unique(['product_id', 'offering_type']);
         });
         DB::statement("ALTER TABLE catalog_product_offerings ADD CONSTRAINT catalog_product_offerings_type_check CHECK (offering_type IN ('white_labeling', 'pre_order', 'ready_to_ship'))");
+        // MySQL needs the JSON default as an expression, applied after the table exists.
+        SchemaJson::applyMysqlDefaults('catalog_vendors', 'category_ids', '[]');
+        SchemaJson::applyMysqlDefaults('catalog_products', 'certifications', '[]');
+        SchemaJson::applyMysqlDefaults('catalog_products', 'tags', '[]');
+        SchemaJson::applyMysqlDefaults('catalog_products', 'specifications', '[]');
+        SchemaJson::applyMysqlDefaults('catalog_products', 'variants', '[]');
+        SchemaJson::applyMysqlDefaults('catalog_products', 'images', '[]');
+        SchemaJson::applyMysqlDefaults('catalog_products', 'offering_types', '[]');
+        SchemaJson::applyMysqlDefaults('catalog_product_offerings', 'price_tiers', '[]');
+        SchemaJson::applyMysqlDefaults('catalog_product_offerings', 'customizations', '[]');
+
     }
 
     public function down(): void

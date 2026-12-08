@@ -6,6 +6,8 @@ use App\Models\Catalog\CatalogCategory;
 use App\Models\Catalog\CatalogProduct;
 use App\Models\Catalog\CatalogProductOffering;
 use App\Models\Catalog\CatalogVendor;
+use App\Support\Database\Dialect;
+use App\Support\Database\SearchDialect;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -55,13 +57,15 @@ final class ProductSearch
     public function query(ProductFilters $filters): Builder
     {
         $products = CatalogProduct::query()->forPublicPages();
+        $term = '';
 
         if ($filters->search !== '') {
             $pattern = self::likePattern($filters->search);
-            $products->where(function (Builder $matches) use ($filters, $pattern): void {
-                $matches->whereRaw("search_vector @@ websearch_to_tsquery('simple', ?)", [$filters->search])
-                    ->orWhereRaw("name ilike ? escape '!'", [$pattern])
-                    ->orWhereIn('vendor_id', CatalogVendor::query()->select('vendor_id')->whereRaw("display_name ilike ? escape '!'", [$pattern]));
+            $term = Dialect::isPgsql() ? $filters->search : SearchDialect::booleanTerms($filters->search);
+            $products->where(function (Builder $matches) use ($pattern, $term): void {
+                $matches->whereRaw(SearchDialect::fullText(), [$term])
+                    ->orWhereRaw(SearchDialect::contains('name'), [$pattern])
+                    ->orWhereIn('vendor_id', CatalogVendor::query()->select('vendor_id')->whereRaw(SearchDialect::contains('display_name'), [$pattern]));
             });
         }
 
@@ -117,20 +121,20 @@ final class ProductSearch
         }
 
         if ($filters->sort === 'recommended' && $filters->search !== '') {
-            $products->orderByRaw("ts_rank_cd(search_vector, websearch_to_tsquery('simple', ?)) desc", [$filters->search]);
+            $products->orderByRaw(SearchDialect::relevance(), [$term]);
         }
         match ($filters->sort) {
             'price_asc' => $products->withMin(['offerings as matched_price' => $matchOffering], 'price_min')
-                ->orderByRaw('matched_price asc nulls last'),
+                ->orderByRaw(SearchDialect::orderNullsLast('matched_price')),
             'price_desc' => $products->withMin(['offerings as matched_price' => $matchOffering], 'price_min')
-                ->orderByRaw('matched_price desc nulls last'),
+                ->orderByRaw(SearchDialect::orderNullsLast('matched_price', 'desc')),
             'moq' => $products->withMin(['offerings as matched_moq' => $matchOffering], 'moq')
-                ->orderByRaw('matched_moq asc nulls last'),
+                ->orderByRaw(SearchDialect::orderNullsLast('matched_moq')),
             'newest' => $products,
             default => $products->orderByDesc('is_featured'),
         };
 
-        return $products->orderByRaw('published_at desc nulls last')->orderBy('product_id');
+        return $products->orderByRaw(SearchDialect::orderNullsLast('published_at', 'desc'))->orderBy('product_id');
     }
 
     /**
@@ -153,11 +157,14 @@ final class ProductSearch
         $products = CatalogProduct::query()
             ->select(['product_id', 'slug', 'name', 'images', 'category_id', 'is_featured'])
             ->where(fn (Builder $matches) => $matches
-                ->whereRaw("name ilike ? escape '!'", [$pattern])
-                ->orWhereRaw("search_vector @@ websearch_to_tsquery('simple', ?)", [$term]))
+                ->whereRaw(SearchDialect::contains('name'), [$pattern])
+                ->orWhereRaw(SearchDialect::fullText(), [Dialect::isPgsql() ? $term : SearchDialect::booleanTerms($term)]))
             ->when($ids !== null, fn (Builder $query) => $query
                 ->where(fn (Builder $matches) => $matches->whereIn('category_id', $ids)->orWhereIn('subcategory_id', $ids)))
-            ->orderByRaw("name ilike ? escape '!' desc", [$prefix])
+            // A name starting with the typed text sorts first.
+            ->orderByRaw(Dialect::isPgsql()
+                ? "name ilike ? escape '!' desc"
+                : 'name LIKE ? desc', [$prefix])
             ->orderByDesc('is_featured')
             ->orderBy('name')
             ->limit(6)
@@ -172,13 +179,15 @@ final class ProductSearch
 
         $suppliers = CatalogVendor::query()
             ->select(['vendor_id', 'slug', 'display_name', 'is_verified'])
-            ->whereRaw("display_name ilike ? escape '!'", [$pattern])
+            ->whereRaw(SearchDialect::contains('display_name'), [$pattern])
             ->when($ids !== null, fn (Builder $query) => $query->where(function (Builder $matches) use ($ids): void {
                 foreach ($ids ?? [] as $id) {
                     $matches->orWhereJsonContains('category_ids', $id);
                 }
             }))
-            ->orderByRaw("display_name ilike ? escape '!' desc", [$prefix])
+            ->orderByRaw(Dialect::isPgsql()
+                ? "display_name ilike ? escape '!' desc"
+                : 'display_name LIKE ? desc', [$prefix])
             ->orderBy('display_name')
             ->limit(4)
             ->get();

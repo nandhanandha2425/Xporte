@@ -3,6 +3,7 @@
 use App\Enums\DbActor;
 use App\Models\User;
 use App\Support\Database\DatabaseContext;
+use App\Support\Database\Dialect;
 use App\Support\Database\RowLevelSecurity;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -92,4 +93,12 @@ it('defines separated mp_migrate and runtime mp_app roles in production infrastr
     expect($prodIni)->toBeString()
         ->toContain('opcache.validate_timestamps = 0')
         ->toContain('display_errors = Off');
+});
+
+// mp_migrate / mp_app / mp_catalog roles and their grants are PostgreSQL objects. MySQL on shared hosting has
+// a single user, so this suite is skipped there; TenantIsolationTest covers the app-layer equivalent.
+beforeEach(function (): void {
+    if (! Dialect::isPgsql()) {
+        $this->markTestSkipped('PostgreSQL-only: database role separation does not exist on MySQL.');
+    }
 });

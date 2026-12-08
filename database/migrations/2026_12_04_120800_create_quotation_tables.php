@@ -1,5 +1,8 @@
 <?php
 
+use App\Support\Database\Dialect;
+use App\Support\Database\SchemaJson;
+use App\Support\Database\SchemaSql;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -57,12 +60,18 @@ return new class extends Migration
             $table->index('next_follow_up_at');
             $table->index('customer_id');
         });
-        DB::statement('CREATE INDEX quotations_contact_email_idx ON quotations (lower(contact_email))');
+        SchemaSql::lowerIndex('quotations', 'quotations_contact_email_idx', 'contact_email');
         DB::statement("ALTER TABLE quotations ADD CONSTRAINT quotations_status_check CHECK (status IN ('pending_verification', 'new', 'under_review', 'assigned_to_vendor', 'vendor_responded', 'quote_sent', 'negotiation', 'accepted', 'rejected', 'completed', 'cancelled', 'expired'))");
         DB::statement("ALTER TABLE quotations ADD CONSTRAINT quotations_source_check CHECK (source IN ('guest', 'customer', 'admin') AND priority IN ('low', 'normal', 'high', 'urgent'))");
         DB::statement("ALTER TABLE quotations ADD CONSTRAINT quotations_verified_check CHECK (status = 'pending_verification' OR (code IS NOT NULL AND customer_id IS NOT NULL))");
         // Codes QT-1001, QT-1002, ... are taken only once the email is verified (§4).
-        DB::statement('CREATE SEQUENCE quotation_code_seq START WITH 1001 OWNED BY quotations.code');
+        // Human-readable quotation numbers. PostgreSQL owns a real sequence; MySQL has none, so the counter row in
+        // `sequences` is seeded here and App\Support\Database\SequenceGenerator increments it under a row lock.
+        if (Dialect::isPgsql()) {
+            DB::statement('CREATE SEQUENCE quotation_code_seq START WITH 1001 OWNED BY quotations.code');
+        } else {
+            DB::table('sequences')->insertOrIgnore(['name' => 'quotation_code_seq', 'value' => 1000, 'created_at' => now(), 'updated_at' => now()]);
+        }
 
         Schema::create('quotation_items', function (Blueprint $table) {
             $table->id();
@@ -137,7 +146,9 @@ return new class extends Migration
             $table->foreign(['request_id', 'vendor_id'])->references(['id', 'vendor_id'])->on('quotation_vendor_requests')->cascadeOnDelete();
             // A request item may only name a product of the vendor it was sent to.
             $table->foreign(['product_id', 'vendor_id'])->references(['id', 'vendor_id'])->on('products')->restrictOnDelete();
-            $table->unique(['request_id', 'quotation_item_id']);
+            // Named explicitly: MySQL rejects identifiers longer than 64 characters, and the generated name for
+            // these two columns is 66.
+            $table->unique(['request_id', 'quotation_item_id'], 'quotation_request_item_unique');
             $table->unique(['id', 'vendor_id']);
             $table->index('vendor_id');
         });
@@ -179,7 +190,7 @@ return new class extends Migration
             $table->unique(['id', 'vendor_id']);
             $table->index('vendor_id');
         });
-        DB::statement('CREATE UNIQUE INDEX quotation_responses_one_current ON quotation_responses (request_id) WHERE is_current');
+        SchemaSql::partialUniqueIndex('quotation_responses', 'quotation_responses_one_current', 'request_id', 'is_current', 'is_current');
 
         Schema::create('quotation_response_lines', function (Blueprint $table) {
             $table->id();
@@ -187,7 +198,7 @@ return new class extends Migration
             $table->unsignedBigInteger('vendor_id');
             $table->unsignedBigInteger('request_item_id');
             $table->decimal('unit_price', 14, 2);                            // (I)
-            $table->jsonb('price_tiers')->default('[]');                     // (I)
+            SchemaJson::column($table, 'price_tiers', '[]');                     // (I)
             $table->unsignedInteger('moq')->nullable();
             $table->unsignedSmallInteger('lead_time_days')->nullable();
             $table->text('notes')->nullable();
@@ -212,8 +223,8 @@ return new class extends Migration
             $table->boolean('tax_overridden')->default(false);
             $table->text('tax_override_reason')->nullable();
             $table->string('supplier_gstin', 15)->nullable();
-            $table->jsonb('bill_to')->nullable();
-            $table->jsonb('ship_to')->nullable();
+            SchemaJson::column($table, 'bill_to', null);
+            SchemaJson::column($table, 'ship_to', null);
             // Totals
             foreach (['subtotal', 'taxable_value', 'cgst_amount', 'sgst_amount', 'utgst_amount', 'igst_amount', 'round_off', 'grand_total'] as $amount) {
                 $table->decimal($amount, 14, 2)->default(0);
@@ -250,7 +261,7 @@ return new class extends Migration
         DB::statement("ALTER TABLE quotation_offers ADD CONSTRAINT quotation_offers_tax_check CHECK (tax_treatment IS NULL OR tax_treatment IN ('intra_state', 'intra_state_ut', 'inter_state', 'export_with_igst', 'export_lut', 'sez_with_igst', 'sez_lut', 'exempt'))");
         DB::statement('ALTER TABLE quotation_offers ADD CONSTRAINT quotation_offers_override_reason_check CHECK (NOT tax_overridden OR tax_override_reason IS NOT NULL)');
         // v2.1 #8: only one sent offer per quotation at a time.
-        DB::statement("CREATE UNIQUE INDEX quotation_offers_one_sent ON quotation_offers (quotation_id) WHERE status = 'sent'");
+        SchemaSql::partialUniqueIndex('quotation_offers', 'quotation_offers_one_sent', 'quotation_id', "status = 'sent'", "status = 'sent'");
 
         Schema::table('quotations', function (Blueprint $table) {
             $table->foreign('accepted_offer_id')->references('id')->on('quotation_offers')->nullOnDelete();
@@ -330,7 +341,13 @@ return new class extends Migration
             $table->timestamp('read_at')->nullable();
             $table->timestamps();
             $table->foreign(['vendor_request_id', 'vendor_id'])->references(['id', 'vendor_id'])->on('quotation_vendor_requests')->cascadeOnDelete();
-            $table->foreign(['quotation_id', 'customer_id'])->references(['id', 'customer_id'])->on('quotations')->cascadeOnUpdate()->cascadeOnDelete();
+            // ON UPDATE CASCADE keeps customer_id in step with the quotation on PostgreSQL. MySQL refuses to have
+            // that referential action on a column that a CHECK constraint reads (error 3823), and the channel CHECK
+            // below reads customer_id, so MySQL keeps the delete cascade only. A verified quotation's customer_id
+            // is never reassigned in this application, so nothing depends on the update cascade there.
+            Dialect::isPgsql()
+                ? $table->foreign(['quotation_id', 'customer_id'])->references(['id', 'customer_id'])->on('quotations')->cascadeOnUpdate()->cascadeOnDelete()
+                : $table->foreign(['quotation_id', 'customer_id'])->references(['id', 'customer_id'])->on('quotations')->cascadeOnDelete();
             $table->index(['quotation_id', 'channel', 'created_at']);
             $table->index('vendor_id');
             $table->index('customer_id');
@@ -352,7 +369,7 @@ return new class extends Migration
             $table->foreignId('actor_id')->nullable()->constrained('users')->nullOnDelete();
             $table->text('reason')->nullable();
             $table->boolean('customer_visible')->default(true);
-            $table->jsonb('metadata')->nullable();
+            SchemaJson::column($table, 'metadata', null);
             $table->timestamp('created_at')->useCurrent();
             $table->foreign(['quotation_id', 'customer_id'])->references(['id', 'customer_id'])->on('quotations')->cascadeOnUpdate()->cascadeOnDelete();
             $table->index(['quotation_id', 'created_at']);
@@ -371,6 +388,9 @@ return new class extends Migration
             $table->timestamp('created_at')->useCurrent();
             $table->index(['quotation_id', 'revoked_at']);
         });
+        // MySQL needs the JSON default as an expression, applied after the table exists.
+        SchemaJson::applyMysqlDefaults('quotation_response_lines', 'price_tiers', '[]');
+
     }
 
     public function down(): void

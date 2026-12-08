@@ -156,6 +156,34 @@ services:
     mem_limit: 1g
     pids_limit: 200
 
+  # MySQL for the shared-hosting test suite (`./dev test-mysql` / phpunit.mysql.xml). Opt in with the `mysql`
+  # profile so the default Postgres stack is untouched. Same engine family as the Hostinger plan.
+  mysql:
+    <<: *hardened
+    profiles: ["mysql"]
+    image: mysql:8.4.13.1@sha256:32e5836cf9530d670b55a27114f647c7d6bca27efacb87b47f83b41e7362c378
+    user: "999:999"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_SUPERUSER_PASSWORD:-local-mysql-superuser}
+      MYSQL_DATABASE: marketplace
+      MYSQL_USER: mp_app
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-local-mysql-app}
+    volumes:
+      - mysqldata:/var/lib/mysql
+    tmpfs:
+      - /tmp
+      - /var/run/mysqld
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "--host=127.0.0.1", "--user=mp_app", "--password=${MYSQL_PASSWORD:-local-mysql-app}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    mem_limit: 1g
+    pids_limit: 200
+
   clamav:
     <<: *hardened
     image: clamav/clamav:1.5.5@sha256:cc5dfc094ba3afcec914ce00a860e9263d24ac6625131fc69c943cdd2bae5f56
@@ -245,6 +273,7 @@ networks:
 
 volumes:
   pgdata:
+  mysqldata:
   clamav-db:
   composer:
   npm-cache:

@@ -2,11 +2,20 @@
 
 namespace App\Models\Catalog;
 
+use App\Models\Concerns\HasJsonDefaults;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** A supplier as customers see it: name, logo, description, video, badge, business type, categories. */
+/** A supplier as customers see it: name, logo, description, video, badge, business type, categories.
+ *
+ * @property array<int|string, mixed> $category_ids
+ */
 class CatalogVendor extends CatalogModel
 {
+    use HasJsonDefaults;
+
+    /** @var array<string, mixed> JSON columns MySQL cannot default in the schema. */
+    protected array $jsonDefaults = ['category_ids' => []];
+
     protected $table = 'catalog_vendors';
 
     protected $primaryKey = 'vendor_id';

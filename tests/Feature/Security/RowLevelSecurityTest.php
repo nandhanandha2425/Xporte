@@ -4,6 +4,7 @@ use App\Enums\DbActor;
 use App\Exceptions\RowNotWritable;
 use App\Models\Product;
 use App\Support\Database\DatabaseContext;
+use App\Support\Database\Dialect;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +18,15 @@ use Tests\Support\MarketplaceFixture;
  */
 
 uses(RefreshDatabase::class);
+
+// These assertions describe PostgreSQL-specific infrastructure: row-level security policies, the mp_catalog
+// role, pg_catalog introspection and the server's own settings. MySQL has none of them, so this suite is
+// skipped there; tests/Feature/Security/TenantIsolationTest.php covers the same boundaries on MySQL.
+beforeEach(function (): void {
+    if (! Dialect::isPgsql()) {
+        $this->markTestSkipped('PostgreSQL-only: row-level security and the catalog role do not exist on MySQL.');
+    }
+});
 
 /** Laravel's own tables, which hold no marketplace data. */
 const INFRASTRUCTURE_TABLES = ['cache', 'cache_locks', 'failed_jobs', 'job_batches', 'jobs', 'migrations', 'password_reset_tokens', 'sessions'];

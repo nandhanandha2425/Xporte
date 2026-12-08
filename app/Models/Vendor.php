@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Enums\BusinessType;
 use App\Enums\VendorSource;
 use App\Enums\VendorStatus;
+use App\Models\Concerns\BelongsToVendor;
+use App\Models\Concerns\GuardsPrivilegedColumns;
 use Database\Factories\VendorFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,14 +15,23 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 
-/** A supplier company (docs/plan.md §4, §8.1). Contact fields (P) are hidden and never shown to customers (v2.1 #9); public profile changes wait in pending_changes for review. */
+/** A supplier company (docs/plan.md §4, §8.1). Contact fields (P) are hidden and never shown to customers (v2.1 #9); public profile changes wait in pending_changes for review.
+ *
+ * @property array<int|string, mixed> $pending_changes
+ */
 class Vendor extends Model implements HasMedia
 {
     /** @use HasFactory<VendorFactory> */
-    use HasFactory, InteractsWithMedia;
+    use BelongsToVendor, GuardsPrivilegedColumns, HasFactory, InteractsWithMedia;
 
     /** Private contact fields, shown only through the logged "Reveal contact" action (AC-07). */
     public const array CONTACT_FIELDS = ['owner_name', 'business_email', 'mobile', 'whatsapp', 'address_line1', 'address_line2', 'city', 'state_code', 'pincode', 'gstin'];
+
+    /** Vendor rows are their own tenant: the owner column is the primary key. */
+    protected function vendorScopeColumn(): string
+    {
+        return 'id';
+    }
 
     /** @var list<string> */
     protected $fillable = ['company_name', 'business_type', 'description', 'year_established', 'youtube_video_id', 'owner_name', 'business_email', 'mobile', 'whatsapp', 'address_line1', 'address_line2', 'city', 'state_code', 'pincode', 'gstin', 'country_code', 'pending_changes'];

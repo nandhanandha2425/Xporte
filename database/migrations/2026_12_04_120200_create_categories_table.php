@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Database\Dialect;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -29,9 +30,17 @@ return new class extends Migration
             $table->index(['parent_id', 'is_active', 'sort_order']);
         });
 
-        DB::statement("ALTER TABLE categories ADD CONSTRAINT categories_hsn_check CHECK (default_hsn_code IS NULL OR default_hsn_code ~ '^[0-9]{4,8}$')");
+        DB::statement("ALTER TABLE categories ADD CONSTRAINT categories_hsn_check CHECK (default_hsn_code IS NULL OR REGEXP_LIKE(default_hsn_code, '^[0-9]{4,8}$'))");
         DB::statement('ALTER TABLE categories ADD CONSTRAINT categories_gst_rate_check CHECK (default_gst_rate IS NULL OR default_gst_rate BETWEEN 0 AND 100)');
-        DB::statement('ALTER TABLE categories ADD CONSTRAINT categories_not_own_parent CHECK (parent_id IS DISTINCT FROM id)');
+        // A category cannot be its own parent.
+        //
+        // PostgreSQL expresses this as a CHECK with `IS DISTINCT FROM`. MySQL refuses both alternatives available
+        // to us: a CHECK may not name an auto-increment column (error 3818), and CREATE TRIGGER needs the SUPER
+        // privilege, which shared hosting does not grant (error 1419). The rule therefore lives in the Category
+        // model (App\Models\Category::booted) on MySQL, and stays a database constraint on PostgreSQL.
+        if (Dialect::isPgsql()) {
+            DB::statement('ALTER TABLE categories ADD CONSTRAINT categories_not_own_parent CHECK (parent_id IS DISTINCT FROM id)');
+        }
     }
 
     public function down(): void

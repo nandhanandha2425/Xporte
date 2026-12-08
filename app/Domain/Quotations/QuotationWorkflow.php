@@ -11,6 +11,7 @@ use App\Models\Quotation;
 use App\Models\QuotationOffer;
 use App\Models\User;
 use App\Support\Database\DatabaseContext;
+use App\Support\Database\SequenceGenerator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -22,6 +23,7 @@ final class QuotationWorkflow
     public function __construct(
         private readonly DatabaseContext $context,
         private readonly OfferingEligibility $eligibility,
+        private readonly SequenceGenerator $sequences,
     ) {}
 
     /** Activate a pending submission after the caller verifies email ownership. */
@@ -38,7 +40,7 @@ final class QuotationWorkflow
             }
 
             $locked->forceFill([
-                'code' => 'QT-'.DB::scalar("select nextval('quotation_code_seq')"),
+                'code' => 'QT-'.$this->sequences->next('quotation_code_seq'),
                 'customer_id' => $owner->id,
                 'verified_at' => now(),
             ]);

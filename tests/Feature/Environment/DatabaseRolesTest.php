@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Database\Dialect;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -57,4 +58,13 @@ it('denies the catalog role every write, even when it asks for a read-write tran
 it('refuses writes from the catalog role by default', function () {
     expect(fn () => DB::connection('catalog')->statement('create table public.phase0_probe (id int)'))
         ->toThrow(QueryException::class, 'read-only transaction');
+});
+
+// These assertions describe PostgreSQL-specific infrastructure: row-level security policies, the mp_catalog
+// role, pg_catalog introspection and the server's own settings. MySQL has none of them, so this suite is
+// skipped there; tests/Feature/Security/TenantIsolationTest.php covers the same boundaries on MySQL.
+beforeEach(function (): void {
+    if (! Dialect::isPgsql()) {
+        $this->markTestSkipped('PostgreSQL-only: row-level security and the catalog role do not exist on MySQL.');
+    }
 });

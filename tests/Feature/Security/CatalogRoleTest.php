@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Database\Dialect;
 use App\Support\Database\RowLevelSecurity;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\QueryException;
@@ -12,6 +13,15 @@ use Illuminate\Support\Facades\DB;
  */
 
 uses(RefreshDatabase::class);
+
+// These assertions describe PostgreSQL-specific infrastructure: row-level security policies, the mp_catalog
+// role, pg_catalog introspection and the server's own settings. MySQL has none of them, so this suite is
+// skipped there; tests/Feature/Security/TenantIsolationTest.php covers the same boundaries on MySQL.
+beforeEach(function (): void {
+    if (! Dialect::isPgsql()) {
+        $this->markTestSkipped('PostgreSQL-only: row-level security and the catalog role do not exist on MySQL.');
+    }
+});
 
 const CATALOG_READABLE = ['announcements', 'banners', 'catalog_product_offerings', 'catalog_products', 'catalog_vendors', 'categories', 'cms_pages', 'faqs'];
 

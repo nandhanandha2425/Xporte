@@ -3,11 +3,14 @@
 namespace App\Models;
 
 use App\Enums\OfferingType;
+use App\Models\Concerns\BelongsToCustomer;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** A priced line of an offer. Vendor cost, markup and supplier (I) are hidden. */
 class QuotationOfferLine extends Model
 {
+    use BelongsToCustomer;
+
     public $timestamps = false;
 
     /** @var list<string> */

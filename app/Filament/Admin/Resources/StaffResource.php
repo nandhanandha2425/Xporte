@@ -8,6 +8,7 @@ use App\Enums\UserStatus;
 use App\Filament\Admin\Resources\StaffResource\Pages\ListStaff;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\Database\LockManager;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Resources\Resource;
@@ -61,7 +62,7 @@ class StaffResource extends Resource
                     abort_unless($staff instanceof User && $record->isNot($staff), 403);
 
                     DB::transaction(function () use ($staff, $record, $data): void {
-                        DB::selectOne("select pg_advisory_xact_lock(hashtextextended('staff-role-changes', 0))");
+                        app(LockManager::class)->acquire('staff-role-changes');
                         $staff = $staff->fresh();
                         abort_unless($staff instanceof User && $staff->isActive() && $staff->can('manageStaff', $record), 403);
                         $record = User::query()->whereKey($record->id)->lockForUpdate()->firstOrFail();

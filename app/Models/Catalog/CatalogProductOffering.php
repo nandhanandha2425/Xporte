@@ -4,11 +4,21 @@ namespace App\Models\Catalog;
 
 use App\Enums\OfferingType;
 use App\Enums\StockStatus;
+use App\Models\Concerns\HasJsonDefaults;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** One offering of a published product, with customer prices and public stock status. */
+/** One offering of a published product, with customer prices and public stock status.
+ *
+ * @property array<int|string, mixed> $price_tiers
+ * @property array<int|string, mixed> $customizations
+ */
 class CatalogProductOffering extends CatalogModel
 {
+    use HasJsonDefaults;
+
+    /** @var array<string, mixed> JSON columns MySQL cannot default in the schema. */
+    protected array $jsonDefaults = ['price_tiers' => [], 'customizations' => []];
+
     protected $table = 'catalog_product_offerings';
 
     public $incrementing = true;

@@ -3,6 +3,7 @@
 use App\Models\Catalog\CatalogProduct;
 use App\Models\Catalog\CatalogVendor;
 use App\Models\User;
+use App\Support\Database\Dialect;
 use Database\Seeders\DemoCatalogSeeder;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\ExpectationFailedException;
@@ -15,6 +16,15 @@ use Tests\Concerns\RefreshDatabaseWithCatalog;
  */
 
 uses(RefreshDatabaseWithCatalog::class);
+
+// The public catalog here is built from uploaded images that must pass the container moderation pipeline before
+// they can be published. Shared hosting holds every image for staff review instead, so the auto-approved fixtures
+// this suite relies on cannot exist there.
+beforeEach(function (): void {
+    if (! Dialect::hasModerationTooling()) {
+        $this->markTestSkipped('Requires the container moderation pipeline (ClamAV, Tesseract, zbar).');
+    }
+});
 
 const PAYLOAD_LINK = ['slug' => null, 'name' => null, 'url' => null];
 

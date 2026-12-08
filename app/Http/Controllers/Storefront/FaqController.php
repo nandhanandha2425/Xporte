@@ -38,6 +38,7 @@ final class FaqController
     public static function query(?string $topic = null): Builder
     {
         return CatalogFaq::query()
+            ->forPublicPages()
             ->select(['id', 'question', 'answer', 'topic', 'sort_order'])
             ->when($topic !== null, fn (Builder $query) => $query->whereRaw('lower(topic) = ?', [Str::lower((string) $topic)]))
             ->orderBy('sort_order')

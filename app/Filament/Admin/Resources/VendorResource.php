@@ -14,6 +14,7 @@ use App\Models\Category;
 use App\Models\User;
 use App\Models\Vendor;
 use App\Rules\NoContactInfo;
+use App\Support\Database\SearchDialect;
 use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
@@ -97,7 +98,7 @@ class VendorResource extends Resource
                 ->schema([
                     Select::make('document')->options(fn (Vendor $record) => $record->media()
                         ->where('collection_name', 'documents')->where('moderation_status', '!=', 'pending')
-                        ->whereRaw("(custom_properties->>'retired') IS DISTINCT FROM 'true'")
+                        ->whereRaw(SearchDialect::jsonNotEquals('custom_properties', 'retired', 'true'))
                         ->orderByDesc('id')->get()->mapWithKeys(fn ($media): array => [
                             $media->id => 'Document #'.$media->id.' · '.$media->created_at?->format('j M Y'),
                         ]))->required(),

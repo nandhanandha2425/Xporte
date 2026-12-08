@@ -25,7 +25,9 @@ final class ContentPageController
             return redirect()->route(self::FIXED[$slug], status: 301);
         }
 
+        // Published only: on PostgreSQL the catalog role cannot see drafts; this keeps the same behaviour on MySQL.
         $page = CatalogPage::query()
+            ->forPublicPages()
             ->where('slug', $slug)
             ->first(['slug', 'title', 'body', 'seo_title', 'seo_description', 'published_at', 'updated_at']);
 

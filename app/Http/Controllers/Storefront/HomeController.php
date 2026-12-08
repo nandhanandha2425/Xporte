@@ -44,6 +44,7 @@ final class HomeController
     private function homeBanner(): ?array
     {
         $banner = CatalogBanner::query()
+            ->forPublicPages()
             ->where('placement', 'home_hero')
             ->where('image_path', 'like', 'banners/%.webp')
             ->orderBy('sort_order')

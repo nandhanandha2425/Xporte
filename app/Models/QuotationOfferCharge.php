@@ -3,11 +3,14 @@
 namespace App\Models;
 
 use App\Enums\ChargeKind;
+use App\Models\Concerns\BelongsToCustomer;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** An extra charge on an offer (shipping, packaging, ...). The vendor cost (I) is hidden. */
 class QuotationOfferCharge extends Model
 {
+    use BelongsToCustomer;
+
     public $timestamps = false;
 
     /** @var list<string> */

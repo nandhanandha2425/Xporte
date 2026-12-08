@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Database\SchemaJson;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -19,7 +20,7 @@ return new class extends Migration
             $table->string('key', 100);
             $table->char('request_hash', 64);
             $table->string('status', 16)->default('processing');
-            $table->jsonb('result')->nullable();
+            SchemaJson::column($table, 'result', null);
             $table->timestamp('expires_at');
             $table->timestamps();
             $table->unique(['scope', 'action', 'key']);

@@ -61,6 +61,10 @@ return [
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+                // Report matched rows rather than changed rows, so a no-op UPDATE returns 1 like PostgreSQL.
+                // App\Models\Builders\GuardedBuilder treats "0 rows" as a write that row-level security hid, and
+                // without this a vendor saving a record without altering a column would look like a refusal.
+                Mysql::ATTR_FOUND_ROWS => true,
             ]) : [],
         ],
 
@@ -81,6 +85,10 @@ return [
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+                // Report matched rows rather than changed rows, so a no-op UPDATE returns 1 like PostgreSQL.
+                // App\Models\Builders\GuardedBuilder treats "0 rows" as a write that row-level security hid, and
+                // without this a vendor saving a record without altering a column would look like a refusal.
+                Mysql::ATTR_FOUND_ROWS => true,
             ]) : [],
         ],
 
@@ -101,37 +109,46 @@ return [
 
         // Schema-migration connection used during production rollouts (`php artisan migrate --database=migrate --force`).
         // Owns tables, views, sequences, and RLS policies; runtime requests use `pgsql` (no DDL) or `catalog` (SELECT only).
+        // The driver follows DB_CONNECTION so a MySQL deployment (Hostinger shared hosting) uses the same connection
+        // graph; on MySQL the separate migration role is not available and DB_MIGRATE_* fall back to the main user.
         'migrate' => [
-            'driver' => 'pgsql',
+            'driver' => env('DB_CONNECTION', 'pgsql'),
             'url' => env('DB_MIGRATE_URL'),
             'host' => env('DB_HOST', '127.0.0.1'),
             'port' => env('DB_PORT', '5432'),
             'database' => env('DB_DATABASE', 'laravel'),
             'username' => env('DB_MIGRATE_USERNAME', env('DB_USERNAME', 'root')),
             'password' => env('DB_MIGRATE_PASSWORD', env('DB_PASSWORD', '')),
-            'charset' => env('DB_CHARSET', 'utf8'),
+            'charset' => env('DB_CHARSET', env('DB_CONNECTION') === 'pgsql' ? 'utf8' : 'utf8mb4'),
+            'collation' => env('DB_COLLATION', 'utf8mb4_unicode_ci'),
             'prefix' => '',
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            'strict' => true,
+            'engine' => null,
         ],
 
         // Read-only connection for the public catalog (customer site and public API), logged in as mp_catalog.
         // That role may only SELECT from the public catalog projection; every private table is denied to it at the
-        // database level (docs/plan.md §5, test PV-01).
+        // database level (docs/plan.md §5, test PV-01). MySQL has no role equivalent: on the shared-hosting profile
+        // the isolation comes from the CatalogModel column allow-lists plus the Phase 3 tenant scopes.
         'catalog' => [
-            'driver' => 'pgsql',
+            'driver' => env('DB_CONNECTION', 'pgsql'),
             'url' => env('DB_CATALOG_URL'),
             'host' => env('DB_HOST', '127.0.0.1'),
             'port' => env('DB_PORT', '5432'),
             'database' => env('DB_CATALOG_DATABASE', env('DB_DATABASE', 'laravel')),
             'username' => env('DB_CATALOG_USERNAME', 'mp_catalog'),
             'password' => env('DB_CATALOG_PASSWORD', ''),
-            'charset' => env('DB_CHARSET', 'utf8'),
+            'charset' => env('DB_CHARSET', env('DB_CONNECTION') === 'pgsql' ? 'utf8' : 'utf8mb4'),
+            'collation' => env('DB_COLLATION', 'utf8mb4_unicode_ci'),
             'prefix' => '',
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            'strict' => true,
+            'engine' => null,
         ],
 
         'sqlsrv' => [

@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Database\SchemaSql;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -29,7 +30,7 @@ return new class extends Migration
             $table->index(['account_type', 'status']);
         });
 
-        DB::statement('CREATE UNIQUE INDEX users_email_lower_unique ON users (lower(email))');
+        SchemaSql::uniqueLowerIndex('users', 'users_email_lower_unique', 'email');
         DB::statement("ALTER TABLE users ADD CONSTRAINT users_account_type_check CHECK (account_type IN ('staff', 'vendor', 'customer'))");
         DB::statement("ALTER TABLE users ADD CONSTRAINT users_status_check CHECK (status IN ('active', 'suspended'))");
         DB::statement("ALTER TABLE users ADD CONSTRAINT users_vendor_link_check CHECK ((account_type = 'vendor') = (vendor_id IS NOT NULL))");

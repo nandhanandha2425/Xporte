@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Database\Dialect;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -66,6 +67,13 @@ return new class extends Migration
 
     private function setMessageInsertPolicies(bool $requirePendingMetadata): void
     {
+        // The composite foreign keys above port to MySQL, but ALTER POLICY does not: policies only exist on
+        // PostgreSQL. On MySQL the same rule (a vendor message must target its own request, and cannot arrive
+        // pre-sent) is enforced by App\Models\Concerns\BelongsToVendor plus GuardsPrivilegedColumns.
+        if (! Dialect::isPgsql()) {
+            return;
+        }
+
         $pending = $requirePendingMetadata ? 'AND sent_at IS NULL AND read_at IS NULL AND relayed_from_id IS NULL' : '';
 
         DB::unprepared(<<<SQL

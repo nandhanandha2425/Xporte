@@ -11,6 +11,7 @@ use App\Enums\ScanStatus;
 use App\Jobs\ScanUpload;
 use App\Models\ModerationScan;
 use App\Models\Vendor;
+use App\Support\Database\Dialect;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -23,13 +24,24 @@ use Tests\Support\DocumentFixture;
 
 uses(RefreshDatabase::class);
 
+// These flows upload files and publish them, which requires the ClamAV/OCR pipeline in the container image.
+// Shared hosting has no such pipeline: images are held for staff review instead (UPLOAD_MODERATION_PROFILE=shared),
+// so the auto-clean path asserted here cannot occur there. Skipped rather than weakened.
+beforeEach(function (): void {
+    if (! Dialect::hasModerationTooling()) {
+        $this->markTestSkipped('Requires the container moderation pipeline (ClamAV, Tesseract, zbar).');
+    }
+});
+
 beforeEach(function () {
     $this->directory = sys_get_temp_dir().'/moderation-test-'.bin2hex(random_bytes(8));
     mkdir($this->directory, 0700);
 });
 
 afterEach(function () {
-    File::deleteDirectory($this->directory);
+    if (isset($this->directory)) {
+        File::deleteDirectory($this->directory);
+    }
 });
 
 it('flags contact information from the last page and creates a separate PDF rendition', function () {

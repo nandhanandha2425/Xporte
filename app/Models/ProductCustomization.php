@@ -4,11 +4,14 @@ namespace App\Models;
 
 use App\Enums\ChargeBasis;
 use App\Enums\CustomizationKind;
+use App\Models\Concerns\BelongsToVendor;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** A customisation option of an offering, with the vendor's internal extra charge (I). */
 class ProductCustomization extends Model
 {
+    use BelongsToVendor;
+
     public $timestamps = false;
 
     /** @var list<string> */

@@ -6,6 +6,7 @@ use App\Models\CmsPage;
 use App\Models\Product;
 use App\Models\ProductRevision;
 use App\Models\User;
+use App\Support\Database\Dialect;
 use Database\Seeders\DemoCatalogSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -18,6 +19,15 @@ use Tests\Concerns\RefreshDatabaseWithCatalog;
  */
 
 uses(RefreshDatabaseWithCatalog::class);
+
+// These flows upload files and publish them, which requires the ClamAV/OCR pipeline in the container image.
+// Shared hosting has no such pipeline: images are held for staff review instead (UPLOAD_MODERATION_PROFILE=shared),
+// so the auto-clean path asserted here cannot occur there. Skipped rather than weakened.
+beforeEach(function (): void {
+    if (! Dialect::hasModerationTooling()) {
+        $this->markTestSkipped('Requires the container moderation pipeline (ClamAV, Tesseract, zbar).');
+    }
+});
 
 const HTML_CLEANING_TOTE = 'Heavy cotton canvas tote bag, 12 oz';
 

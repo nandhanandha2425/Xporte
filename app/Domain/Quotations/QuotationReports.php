@@ -11,6 +11,7 @@ use App\Enums\RevisionState;
 use App\Enums\VendorRequestStatus;
 use App\Enums\VendorStatus;
 use App\Models\User;
+use App\Support\Database\SearchDialect;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
@@ -36,9 +37,9 @@ final class QuotationReports
             ->where('quotation_offers.status', OfferStatus::Accepted)->whereNotNull('quotation_offers.sent_at');
         $acceptedCount = (clone $accepted)->count();
         $margin = $gate->allows(Permissions::PRICING_VIEW_MARGIN)
-            ? $accepted->selectRaw('coalesce(sum(subtotal), 0)::numeric(24,2) as subtotal')
-                ->selectRaw('coalesce(sum(total_vendor_cost), 0)::numeric(24,2) as cost')
-                ->selectRaw('coalesce(sum(margin_amount), 0)::numeric(24,2) as amount')->first()
+            ? $accepted->selectRaw(SearchDialect::decimal('coalesce(sum(subtotal), 0)').' as subtotal')
+                ->selectRaw(SearchDialect::decimal('coalesce(sum(total_vendor_cost), 0)').' as cost')
+                ->selectRaw(SearchDialect::decimal('coalesce(sum(margin_amount), 0)').' as amount')->first()
             : null;
 
         return [
@@ -69,8 +70,8 @@ final class QuotationReports
             ->join('vendors', 'vendors.id', '=', 'briefs.vendor_id')->where('briefs.status', '!=', VendorRequestStatus::Withdrawn)
             ->select('vendors.company_name')
             ->selectRaw('count(*) as assigned')
-            ->selectRaw('count(*) filter (where briefs.responded_at is not null) as responded')
-            ->selectRaw('count(*) filter (where briefs.responded_at is not null and not briefs.responded_late) as on_time')
+            ->selectRaw(SearchDialect::countWhere('briefs.responded_at is not null').' as responded')
+            ->selectRaw(SearchDialect::countWhere('briefs.responded_at is not null and not briefs.responded_late').' as on_time')
             ->groupBy('vendors.id', 'vendors.company_name')->orderBy('vendors.company_name')->orderBy('vendors.id')
             ->get()->map(fn (object $vendor): array => [
                 'name' => (string) $vendor->company_name,

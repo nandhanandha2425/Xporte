@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\OfferingType;
+use App\Models\Concerns\BelongsToVendor;
 use Database\Factories\ProductOfferingFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class ProductOffering extends Model
 {
     /** @use HasFactory<ProductOfferingFactory> */
-    use HasFactory;
+    use BelongsToVendor, HasFactory;
 
     /** @var list<string> */
     protected $fillable = ['revision_id', 'vendor_id', 'offering_type', 'vendor_price_min', 'vendor_price_max', 'moq', 'lead_time_min_days', 'lead_time_max_days', 'sample_available', 'sample_vendor_price', 'customization_moq', 'available_from', 'estimated_delivery_date', 'production_specs', 'package_quantity', 'notes'];

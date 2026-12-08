@@ -7,6 +7,7 @@ use App\Models\EmailOtp as EmailOtpRecord;
 use App\Notifications\EmailCode;
 use App\Settings\SecuritySettings;
 use App\Support\Database\DatabaseContext;
+use App\Support\Database\LockManager;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +26,7 @@ final class EmailOtp
     public function __construct(
         private readonly DatabaseContext $context,
         private readonly SecuritySettings $settings,
+        private readonly LockManager $locks,
     ) {}
 
     public function send(string $email, OtpPurpose $purpose, ?Model $subject = null, ?string $ip = null): OtpResult
@@ -38,9 +40,7 @@ final class EmailOtp
 
         return $this->context->asSystem(function () use ($email, $purpose, $subject, $ip) {
             $result = DB::transaction(function () use ($email, $purpose, $subject, $ip) {
-                DB::selectOne('select pg_advisory_xact_lock(hashtextextended(?, 0))', [
-                    'email-otp-send:'.$purpose->value.':'.hash('sha256', $email),
-                ]);
+                $this->locks->acquire('email-otp-send:'.$purpose->value.':'.hash('sha256', $email));
                 $now = now();
                 $recent = $this->sends($email, $purpose)
                     ->where('last_sent_at', '>', $now->copy()->subSeconds($this->settings->otp_send_window_seconds))

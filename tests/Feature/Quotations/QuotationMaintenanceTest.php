@@ -11,10 +11,20 @@ use App\Models\QuotationItem;
 use App\Models\User;
 use App\Notifications\QuotationReminder;
 use App\Support\Database\DatabaseContext;
+use App\Support\Database\Dialect;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 
 uses(RefreshDatabase::class);
+
+// These flows upload files and publish them, which requires the ClamAV/OCR pipeline in the container image.
+// Shared hosting has no such pipeline: images are held for staff review instead (UPLOAD_MODERATION_PROFILE=shared),
+// so the auto-clean path asserted here cannot occur there. Skipped rather than weakened.
+beforeEach(function (): void {
+    if (! Dialect::hasModerationTooling()) {
+        $this->markTestSkipped('Requires the container moderation pipeline (ClamAV, Tesseract, zbar).');
+    }
+});
 
 it('hides unverified quotations and their lines from staff and customers at the database layer', function () {
     $customer = User::factory()->create();

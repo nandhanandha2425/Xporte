@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToVendor;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** Links a revision to one of the product's media files, so files are not copied for every revision. */
 class ProductRevisionMedia extends Model
 {
+    use BelongsToVendor;
+
     protected $table = 'product_revision_media';
 
     public $timestamps = false;

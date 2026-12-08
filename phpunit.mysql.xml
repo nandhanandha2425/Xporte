@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The same suite as phpunit.xml, run against MySQL instead of PostgreSQL.
+
+  This is the Hostinger shared-hosting configuration: MySQL has no row-level security, no `catalog` role and no
+  pg_trgm, so the tenant boundaries are enforced by App\Models\Concerns\BelongsToVendor / BelongsToCustomer and the
+  GuardsPrivilegedColumns trait. Run it with ./dev test-mysql, which starts the `mysql` compose profile first.
+
+  Keep every other setting identical to phpunit.xml: if the two files drift, the MySQL run stops proving anything.
+-->
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true"
+>
+    <testsuites>
+        <testsuite name="Unit">
+            <directory>tests/Unit</directory>
+        </testsuite>
+        <testsuite name="Feature">
+            <directory>tests/Feature</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>app</directory>
+        </include>
+    </source>
+    <php>
+        <env name="APP_ENV" value="testing"/>
+        <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <env name="BCRYPT_ROUNDS" value="4"/>
+        <env name="BROADCAST_CONNECTION" value="null"/>
+        <env name="CACHE_STORE" value="array"/>
+        <!-- MySQL, matching the Hostinger deployment. -->
+        <env name="DB_CONNECTION" value="mysql"/>
+        <env name="DB_HOST" value="mysql"/>
+        <env name="DB_PORT" value="3306"/>
+        <env name="DB_DATABASE" value="marketplace_test"/>
+        <env name="DB_USERNAME" value="mp_app"/>
+        <env name="DB_PASSWORD" value="local-mysql-app"/>
+        <env name="DB_CATALOG_DATABASE" value="marketplace_test"/>
+        <env name="DB_CATALOG_USERNAME" value="mp_app"/>
+        <env name="DB_CATALOG_PASSWORD" value="local-mysql-app"/>
+        <env name="DB_URL" value=""/>
+        <!-- No ClamAV, Tesseract, zbar or LibreOffice on this profile. -->
+        <env name="UPLOAD_MODERATION_PROFILE" value="shared"/>
+        <env name="MAIL_MAILER" value="array"/>
+        <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="SESSION_DRIVER" value="array"/>
+        <env name="PULSE_ENABLED" value="false"/>
+        <env name="TELESCOPE_ENABLED" value="false"/>
+        <env name="NIGHTWATCH_ENABLED" value="false"/>
+    </php>
+</phpunit>

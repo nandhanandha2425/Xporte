@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\Vendor;
 use App\Models\Wishlist;
 use App\Support\Database\DatabaseContext;
+use App\Support\Database\Dialect;
 use Database\Seeders\DemoCatalogSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -17,6 +18,14 @@ use Tests\Concerns\RefreshDatabaseWithCatalog;
 /* Wishlist (docs/plan.md §9.3): customers save products from cards and product pages and find them on /wishlist. */
 
 uses(RefreshDatabaseWithCatalog::class);
+
+// Seeds the demo catalog through the upload-scan and approval workflow, which needs the container moderation
+// pipeline. Shared hosting holds every image for staff review, so the demo cannot self-publish there.
+beforeEach(function (): void {
+    if (! Dialect::hasModerationTooling()) {
+        $this->markTestSkipped('Requires the container moderation pipeline (ClamAV, Tesseract, zbar).');
+    }
+});
 
 beforeEach(function () {
     Storage::fake('local');

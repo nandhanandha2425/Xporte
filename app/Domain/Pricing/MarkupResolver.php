@@ -5,6 +5,7 @@ namespace App\Domain\Pricing;
 use App\Enums\MarkupScope;
 use App\Enums\OfferingType;
 use App\Models\MarkupRule;
+use App\Support\Database\SearchDialect;
 use Illuminate\Support\Carbon;
 
 final class MarkupResolver
@@ -36,7 +37,7 @@ final class MarkupResolver
             })
             ->orderByRaw("CASE scope WHEN 'product' THEN 0 WHEN 'vendor' THEN 1 WHEN 'category' THEN 2 ELSE 3 END")
             ->orderByRaw('offering_type IS NULL')
-            ->orderByRaw('starts_at DESC NULLS LAST')
+            ->orderByRaw(SearchDialect::orderNullsLast('starts_at', 'desc'))
             ->orderByDesc('id')
             ->first();
     }

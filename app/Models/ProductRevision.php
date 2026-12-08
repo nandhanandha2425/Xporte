@@ -4,16 +4,25 @@ namespace App\Models;
 
 use App\Enums\ModerationStatus;
 use App\Enums\RevisionState;
+use App\Models\Concerns\BelongsToVendor;
+use App\Models\Concerns\HasJsonDefaults;
 use Database\Factories\ProductRevisionFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** One version of a product's content (docs/plan.md §8.2). The live revision stays published while a working revision is edited and reviewed. */
+/** One version of a product's content (docs/plan.md §8.2). The live revision stays published while a working revision is edited and reviewed.
+ *
+ * @property array<int|string, mixed> $certifications
+ * @property array<int|string, mixed> $tags
+ */
 class ProductRevision extends Model
 {
+    /** @var array<string, mixed> JSON columns MySQL cannot default in the schema. */
+    protected array $jsonDefaults = ['certifications' => [], 'tags' => []];
+
     /** @use HasFactory<ProductRevisionFactory> */
-    use HasFactory;
+    use BelongsToVendor, HasFactory, HasJsonDefaults;
 
     /** The vendor-editable content columns, copied when a working revision is created or a product duplicated. */
     public const array CONTENT_FIELDS = ['name', 'category_id', 'subcategory_id', 'short_description', 'description', 'unit', 'country_of_origin', 'hsn_code', 'packaging_details', 'certifications', 'tags', 'youtube_video_id'];

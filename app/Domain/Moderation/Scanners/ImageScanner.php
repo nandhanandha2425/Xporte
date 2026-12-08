@@ -5,6 +5,7 @@ namespace App\Domain\Moderation\Scanners;
 use App\Domain\Moderation\ContactInfoDetector;
 use App\Domain\Moderation\RejectedUpload;
 use App\Domain\Moderation\UploadType;
+use App\Support\Database\Dialect;
 
 final class ImageScanner
 {
@@ -48,6 +49,17 @@ final class ImageScanner
     /** @return list<array{kind: string, match: string, requires_review: bool}> */
     public function scan(string $image, float $deadline): array
     {
+        // Shared hosting cannot execute tesseract or zbarimg. Reading text out of the pixels is therefore
+        // impossible there, and the only honest signal we can give staff is that the file was not text-inspected.
+        // Approval stays mandatory, so nothing reaches a buyer without a person looking at it.
+        if (! Dialect::hasModerationTooling()) {
+            return [[
+                'kind' => 'unscanned_pixels',
+                'match' => 'Image text could not be read on this server; review the image by eye.',
+                'requires_review' => true,
+            ]];
+        }
+
         $ocr = $this->process->run(['tesseract', $image, 'stdout', '-l', 'eng'], $deadline, environment: ['OMP_THREAD_LIMIT' => '1']);
         $codes = $this->process->run(['zbarimg', '--quiet', '--nodbus', '--raw', $image], $deadline);
 

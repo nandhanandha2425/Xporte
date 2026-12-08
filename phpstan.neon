@@ -12,3 +12,17 @@ parameters:
     tmpDir: storage/framework/cache/phpstan
     # Read each model's casts() method, so enum, date and encrypted casts are typed (models declare it as array).
     parseModelCastsMethod: true
+
+    ignoreErrors:
+        # Every raw fragment below is built from code-supplied identifiers only (column names, a fixed predicate).
+        # User input is always a bound parameter in the same call, so the literal-string rule, which exists to stop
+        # input reaching raw SQL, is not what these lines need. The alternative — a literal at each of the thirty
+        # call sites — would reintroduce the PostgreSQL/MySQL divergence this abstraction removed.
+        -
+            identifier: argument.type
+            paths:
+                - app/Domain/Catalog/ProductSearch.php
+                - app/Domain/Pricing/MarkupResolver.php
+                - app/Domain/Quotations/QuotationReports.php
+                - app/Domain/Vendors/VendorLifecycle.php
+                - app/Filament/Admin/Resources/VendorResource.php

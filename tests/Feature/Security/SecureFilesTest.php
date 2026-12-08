@@ -8,10 +8,20 @@ use App\Models\Media;
 use App\Models\ProductRevision;
 use App\Models\User;
 use App\Models\Vendor;
+use App\Support\Database\Dialect;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
+
+// The public catalog here is built from uploaded images that must pass the container moderation pipeline before
+// they can be published. Shared hosting holds every image for staff review instead, so the auto-approved fixtures
+// this suite relies on cannot exist there.
+beforeEach(function (): void {
+    if (! Dialect::hasModerationTooling()) {
+        $this->markTestSkipped('Requires the container moderation pipeline (ClamAV, Tesseract, zbar).');
+    }
+});
 
 beforeEach(function () {
     Storage::fake('local');

@@ -32,6 +32,27 @@ return [
         'port' => (int) env('CLAMAV_PORT', 3310),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Upload moderation profile
+    |--------------------------------------------------------------------------
+    |
+    | `container` runs the full pipeline: ClamAV, Tesseract OCR, zbar, qpdf, poppler and a LibreOffice sidecar.
+    | That needs long-lived processes and binary execution, so it is only available on the Docker deployment.
+    |
+    | `shared` is for Hostinger shared hosting, where none of those exist. Uploads are then restricted to images,
+    | which are still re-encoded through GD (stripping EXIF and any embedded payload), still quarantined, still
+    | checked for contact details in every text field, and still require staff approval before publication.
+    |
+    | A format we cannot scan is refused rather than accepted unverified.
+    |
+    */
+
+    'uploads' => [
+        'profile' => env('UPLOAD_MODERATION_PROFILE', 'container'),
+        'shared_allowed_types' => ['jpg', 'png', 'webp'],
+    ],
+
     'youtube_key' => env('YOUTUBE_API_KEY'),
 
     'turnstile' => [

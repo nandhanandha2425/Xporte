@@ -1,5 +1,8 @@
 <?php
 
+use App\Support\Database\Dialect;
+use App\Support\Database\SchemaJson;
+use App\Support\Database\SchemaSql;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -62,8 +65,8 @@ return new class extends Migration
             $table->char('country_of_origin', 2)->default('IN');
             $table->string('hsn_code', 8)->nullable();
             $table->text('packaging_details')->nullable();
-            $table->jsonb('certifications')->default('[]');
-            $table->jsonb('tags')->default('[]');
+            SchemaJson::column($table, 'certifications', '[]');
+            SchemaJson::column($table, 'tags', '[]');
             $table->string('youtube_video_id', 11)->nullable();
             // Review
             $table->char('content_hash', 64)->nullable();
@@ -87,10 +90,16 @@ return new class extends Migration
         });
         DB::statement("ALTER TABLE product_revisions ADD CONSTRAINT product_revisions_state_check CHECK (state IN ('draft', 'pending_approval', 'approved', 'rejected', 'superseded', 'withdrawn'))");
         DB::statement("ALTER TABLE product_revisions ADD CONSTRAINT product_revisions_moderation_check CHECK (moderation_status IN ('pending', 'clean', 'flagged', 'cleared', 'rejected'))");
-        DB::statement("ALTER TABLE product_revisions ADD CONSTRAINT product_revisions_hsn_check CHECK (hsn_code IS NULL OR hsn_code ~ '^[0-9]{4,8}$')");
-        DB::statement("ALTER TABLE product_revisions ADD CONSTRAINT product_revisions_youtube_check CHECK (youtube_video_id IS NULL OR youtube_video_id ~ '^[A-Za-z0-9_-]{11}$')");
+        DB::statement("ALTER TABLE product_revisions ADD CONSTRAINT product_revisions_hsn_check CHECK (hsn_code IS NULL OR REGEXP_LIKE(hsn_code, '^[0-9]{4,8}$'))");
+        DB::statement("ALTER TABLE product_revisions ADD CONSTRAINT product_revisions_youtube_check CHECK (youtube_video_id IS NULL OR REGEXP_LIKE(youtube_video_id, '^[A-Za-z0-9_-]{11}$'))");
         // v2.1 #8: only one working revision per product.
-        DB::statement("CREATE UNIQUE INDEX product_revisions_one_working ON product_revisions (product_id) WHERE state IN ('draft', 'pending_approval', 'rejected')");
+        SchemaSql::partialUniqueIndex(
+            'product_revisions',
+            'product_revisions_one_working',
+            'product_id',
+            "state IN ('draft', 'pending_approval', 'rejected')",
+            "state IN ('draft', 'pending_approval', 'rejected')",
+        );
 
         Schema::table('products', function (Blueprint $table) {
             $table->foreign(['live_revision_id', 'vendor_id'])->references(['id', 'vendor_id'])->on('product_revisions')->restrictOnDelete();
@@ -130,7 +139,7 @@ return new class extends Migration
             $table->unsignedBigInteger('revision_id');
             $table->unsignedBigInteger('vendor_id');
             $table->string('attribute', 80);
-            $table->jsonb('values')->default('[]');
+            SchemaJson::column($table, 'values', '[]');
             $table->unsignedInteger('sort_order')->default(0);
             $table->foreign(['revision_id', 'vendor_id'])->references(['id', 'vendor_id'])->on('product_revisions')->cascadeOnDelete();
             $table->index(['revision_id', 'sort_order']);
@@ -215,7 +224,14 @@ return new class extends Migration
             $table->index('vendor_id');
         });
         DB::statement("ALTER TABLE product_inventory ADD CONSTRAINT product_inventory_kind_check CHECK (offering_type IN ('white_labeling', 'pre_order', 'ready_to_ship') AND kind IN ('stock', 'preorder_capacity', 'production_capacity'))");
-        DB::statement("CREATE UNIQUE INDEX product_inventory_unique_row ON product_inventory (product_id, offering_type, kind, coalesce(variant_label, ''))");
+        // One inventory row per product/offering/kind/size. The key includes coalesce(variant_label, '') because
+        // NULLs do not collide in a unique index on either engine.
+        if (Dialect::isPgsql()) {
+            DB::statement("CREATE UNIQUE INDEX product_inventory_unique_row ON product_inventory (product_id, offering_type, kind, coalesce(variant_label, ''))");
+        } else {
+            DB::statement("ALTER TABLE product_inventory ADD COLUMN variant_label_key VARCHAR(191) GENERATED ALWAYS AS (COALESCE(variant_label, '')) STORED");
+            DB::statement('CREATE UNIQUE INDEX product_inventory_unique_row ON product_inventory (product_id, offering_type, kind, variant_label_key)');
+        }
 
         Schema::create('product_offering_controls', function (Blueprint $table) {
             $table->id();
@@ -240,6 +256,11 @@ return new class extends Migration
             $table->timestamp('created_at')->useCurrent();
             $table->unique(['customer_id', 'product_id']);
         });
+        // MySQL needs the JSON default as an expression, applied after the table exists.
+        SchemaJson::applyMysqlDefaults('product_revisions', 'certifications', '[]');
+        SchemaJson::applyMysqlDefaults('product_revisions', 'tags', '[]');
+        SchemaJson::applyMysqlDefaults('product_variants', 'values', '[]');
+
     }
 
     public function down(): void

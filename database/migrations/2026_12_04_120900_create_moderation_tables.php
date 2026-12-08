@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Database\SchemaJson;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -17,8 +18,8 @@ return new class extends Migration
             $table->string('scanner', 32);
             $table->string('status', 16)->default('queued');
             $table->string('outcome', 16)->nullable();
-            $table->jsonb('findings')->default('[]');
-            $table->jsonb('tool_versions')->nullable();
+            SchemaJson::column($table, 'findings', '[]');
+            SchemaJson::column($table, 'tool_versions', null);
             $table->text('error')->nullable();
             $table->timestamp('started_at')->nullable();
             $table->timestamp('finished_at')->nullable();
@@ -54,7 +55,7 @@ return new class extends Migration
             $table->timestamp('changed_at')->nullable();
             $table->timestamps();
         });
-        DB::statement("ALTER TABLE youtube_videos ADD CONSTRAINT youtube_videos_values_check CHECK (video_id ~ '^[A-Za-z0-9_-]{11}$' AND status IN ('pending', 'approved', 'changed', 'hidden', 'rejected'))");
+        DB::statement("ALTER TABLE youtube_videos ADD CONSTRAINT youtube_videos_values_check CHECK (REGEXP_LIKE(video_id, '^[A-Za-z0-9_-]{11}$') AND status IN ('pending', 'approved', 'changed', 'hidden', 'rejected'))");
 
         Schema::create('spam_blocklist', function (Blueprint $table) {
             $table->id();
@@ -76,6 +77,9 @@ return new class extends Migration
             $table->boolean('is_pinned')->default(false);
             $table->timestamps();
         });
+        // MySQL needs the JSON default as an expression, applied after the table exists.
+        SchemaJson::applyMysqlDefaults('moderation_scans', 'findings', '[]');
+
     }
 
     public function down(): void

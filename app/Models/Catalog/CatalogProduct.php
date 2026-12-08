@@ -2,14 +2,28 @@
 
 namespace App\Models\Catalog;
 
+use App\Models\Concerns\HasJsonDefaults;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** A published product with customer prices only. */
+/** A published product with customer prices only.
+ *
+ * @property array<int|string, mixed> $specifications
+ * @property array<int|string, mixed> $variants
+ * @property array<int|string, mixed> $images
+ * @property array<int|string, mixed> $offering_types
+ * @property array<int|string, mixed> $certifications
+ * @property array<int|string, mixed> $tags
+ */
 class CatalogProduct extends CatalogModel
 {
+    use HasJsonDefaults;
+
+    /** @var array<string, mixed> JSON columns MySQL cannot default in the schema. */
+    protected array $jsonDefaults = ['certifications' => [], 'tags' => [], 'specifications' => [], 'variants' => [], 'images' => [], 'offering_types' => []];
+
     protected $table = 'catalog_products';
 
     protected $primaryKey = 'product_id';

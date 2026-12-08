@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\Database\SchemaJson;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -45,7 +46,7 @@ return new class extends Migration
             $table->string('suspension_reason', 500)->nullable();
             $table->timestamp('invited_at')->nullable();
             $table->foreignId('reviewed_by')->nullable()->constrained('users')->nullOnDelete();
-            $table->jsonb('pending_changes')->nullable();
+            SchemaJson::column($table, 'pending_changes', null);
             $table->timestamp('pending_changes_submitted_at')->nullable();
             $table->unsignedInteger('lock_version')->default(0);
             $table->timestamps();
@@ -54,8 +55,8 @@ return new class extends Migration
 
         DB::statement("ALTER TABLE vendors ADD CONSTRAINT vendors_status_check CHECK (status IN ('draft', 'pending', 'approved', 'rejected', 'suspended'))");
         DB::statement("ALTER TABLE vendors ADD CONSTRAINT vendors_source_check CHECK (source IN ('self_registered', 'admin_created'))");
-        DB::statement("ALTER TABLE vendors ADD CONSTRAINT vendors_youtube_check CHECK (youtube_video_id IS NULL OR youtube_video_id ~ '^[A-Za-z0-9_-]{11}$')");
-        DB::statement("ALTER TABLE vendors ADD CONSTRAINT vendors_gstin_check CHECK (gstin IS NULL OR gstin ~ '^[0-9]{2}[A-Z0-9]{13}$')");
+        DB::statement("ALTER TABLE vendors ADD CONSTRAINT vendors_youtube_check CHECK (youtube_video_id IS NULL OR REGEXP_LIKE(youtube_video_id, '^[A-Za-z0-9_-]{11}$'))");
+        DB::statement("ALTER TABLE vendors ADD CONSTRAINT vendors_gstin_check CHECK (gstin IS NULL OR REGEXP_LIKE(gstin, '^[0-9]{2}[A-Z0-9]{13}$'))");
 
         Schema::table('users', function (Blueprint $table) {
             $table->foreign('vendor_id')->references('id')->on('vendors')->restrictOnDelete();

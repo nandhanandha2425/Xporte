@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToVendor;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** A specification row of one revision. */
 class ProductSpecification extends Model
 {
+    use BelongsToVendor;
+
     public $timestamps = false;
 
     /** @var list<string> */

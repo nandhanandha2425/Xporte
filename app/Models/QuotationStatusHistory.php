@@ -3,11 +3,14 @@
 namespace App\Models;
 
 use App\Enums\QuotationStatus;
+use App\Models\Concerns\BelongsToCustomer;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** One status change of a quotation. Append-only. */
 class QuotationStatusHistory extends Model
 {
+    use BelongsToCustomer;
+
     protected $table = 'quotation_status_history';
 
     public const ?string UPDATED_AT = null;

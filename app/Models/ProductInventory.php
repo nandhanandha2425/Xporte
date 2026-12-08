@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\InventoryKind;
 use App\Enums\OfferingType;
+use App\Models\Concerns\BelongsToVendor;
 use Database\Factories\ProductInventoryFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,6 +12,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** Live stock or capacity for one offering type (docs/plan.md §4), changed instantly without review. The warehouse label (P) is never public. */
 class ProductInventory extends Model
 {
+    use BelongsToVendor;
+
     /** @use HasFactory<ProductInventoryFactory> */
     use HasFactory;
 

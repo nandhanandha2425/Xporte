@@ -8,10 +8,20 @@ use App\Domain\Moderation\Scanners\OfficeRenderer;
 use App\Domain\Moderation\Scanners\ScanProcess;
 use App\Domain\Moderation\Scanners\YouTube;
 use App\Domain\Moderation\UploadType;
+use App\Support\Database\Dialect;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 use Tests\Support\DocumentFixture;
+
+// These flows upload files and publish them, which requires the ClamAV/OCR pipeline in the container image.
+// Shared hosting has no such pipeline: images are held for staff review instead (UPLOAD_MODERATION_PROFILE=shared),
+// so the auto-clean path asserted here cannot occur there. Skipped rather than weakened.
+beforeEach(function (): void {
+    if (! Dialect::hasModerationTooling()) {
+        $this->markTestSkipped('Requires the container moderation pipeline (ClamAV, Tesseract, zbar).');
+    }
+});
 
 beforeEach(function () {
     $this->directory = sys_get_temp_dir().'/moderation-gap-'.bin2hex(random_bytes(8));
@@ -19,7 +29,9 @@ beforeEach(function () {
 });
 
 afterEach(function () {
-    File::deleteDirectory($this->directory);
+    if (isset($this->directory)) {
+        File::deleteDirectory($this->directory);
+    }
 });
 
 it('enforces process deadlines and output limits and preserves exit status', function () {

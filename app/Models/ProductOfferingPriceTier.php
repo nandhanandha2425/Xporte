@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToVendor;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** A quantity price tier of an offering, in the vendor's internal price (I). */
 class ProductOfferingPriceTier extends Model
 {
+    use BelongsToVendor;
+
     public $timestamps = false;
 
     /** @var list<string> */

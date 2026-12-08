@@ -5,6 +5,7 @@ use App\Models\Catalog\CatalogCategory;
 use App\Models\Catalog\CatalogProduct;
 use App\Models\Catalog\CatalogVendor;
 use App\Models\User;
+use App\Support\Database\Dialect;
 use Database\Seeders\DemoCatalogSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -16,6 +17,14 @@ use Tests\Concerns\RefreshDatabaseWithCatalog;
  */
 
 uses(RefreshDatabaseWithCatalog::class);
+
+// Seeds the demo catalog through the real upload-scan and approval workflow, which needs the container
+// moderation pipeline. Shared hosting holds every image for staff review, so the demo cannot self-publish.
+beforeEach(function (): void {
+    if (! Dialect::hasModerationTooling()) {
+        $this->markTestSkipped('Requires the container moderation pipeline (ClamAV, Tesseract, zbar).');
+    }
+});
 
 const TOTE = 'Heavy cotton canvas tote bag, 12 oz';
 const BEARING = 'Deep groove ball bearing 6205-2RS';

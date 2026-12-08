@@ -2,11 +2,17 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasJsonDefaults;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** A vendor's price for one request item (I). */
 class QuotationResponseLine extends Model
 {
+    use HasJsonDefaults;
+
+    /** @var array<string, mixed> JSON columns MySQL cannot default in the schema. */
+    protected array $jsonDefaults = ['price_tiers' => []];
+
     public $timestamps = false;
 
     /** @var list<string> */

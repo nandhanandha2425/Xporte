@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Enums\ProductStatus;
 use App\Enums\RevisionState;
+use App\Models\Concerns\BelongsToVendor;
+use App\Models\Concerns\GuardsPrivilegedColumns;
 use Database\Factories\ProductFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -16,10 +18,28 @@ use Spatie\MediaLibrary\InteractsWithMedia;
 class Product extends Model implements HasMedia
 {
     /** @use HasFactory<ProductFactory> */
-    use HasFactory, InteractsWithMedia, SoftDeletes;
+    use BelongsToVendor, GuardsPrivilegedColumns, HasFactory, InteractsWithMedia, SoftDeletes;
 
     /** @var list<string> */
     protected $fillable = ['vendor_id', 'slug', 'working_revision_id', 'duplicated_from_id'];
+
+    /**
+     * Publishing, featuring and approval are staff decisions (see the `products` guard trigger in
+     * 2026_12_04_121400_enable_row_level_security.php). Vendors create products as drafts.
+     *
+     * @var list<string>
+     */
+    protected array $guardedColumns = [
+        'status', 'live_revision_id', 'is_featured', 'featured_at', 'first_published_at', 'published_at',
+        'deactivated_at', 'deactivation_reason', 'views_count',
+    ];
+
+    /** @var array<string, mixed> */
+    protected array $guardedOnInsert = [
+        'status' => 'draft',
+        'live_revision_id' => null,
+        'is_featured' => false,
+    ];
 
     /** @return array<string, string> */
     protected function casts(): array
