@@ -10,11 +10,14 @@ use App\Models\User;
 use App\Models\Vendor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Livewire;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 uses(RefreshDatabase::class);
 
 beforeEach(function (): void {
+    // The test runner reuses PHP state that a fresh HTTP request would discard.
+    Livewire::flushState();
     $this->withoutVite();
 });
 
