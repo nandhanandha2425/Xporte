@@ -90,8 +90,10 @@ return new class extends Migration
         });
         DB::statement("ALTER TABLE product_revisions ADD CONSTRAINT product_revisions_state_check CHECK (state IN ('draft', 'pending_approval', 'approved', 'rejected', 'superseded', 'withdrawn'))");
         DB::statement("ALTER TABLE product_revisions ADD CONSTRAINT product_revisions_moderation_check CHECK (moderation_status IN ('pending', 'clean', 'flagged', 'cleared', 'rejected'))");
-        DB::statement("ALTER TABLE product_revisions ADD CONSTRAINT product_revisions_hsn_check CHECK (hsn_code IS NULL OR REGEXP_LIKE(hsn_code, '^[0-9]{4,8}$'))");
-        DB::statement("ALTER TABLE product_revisions ADD CONSTRAINT product_revisions_youtube_check CHECK (youtube_video_id IS NULL OR REGEXP_LIKE(youtube_video_id, '^[A-Za-z0-9_-]{11}$'))");
+        $hsn = SchemaSql::regexPredicate('hsn_code', '^[0-9]{4,8}$');
+        $youtubeId = SchemaSql::regexPredicate('youtube_video_id', '^[A-Za-z0-9_-]{11}$');
+        DB::statement("ALTER TABLE product_revisions ADD CONSTRAINT product_revisions_hsn_check CHECK (hsn_code IS NULL OR $hsn)");
+        DB::statement("ALTER TABLE product_revisions ADD CONSTRAINT product_revisions_youtube_check CHECK (youtube_video_id IS NULL OR $youtubeId)");
         // v2.1 #8: only one working revision per product.
         SchemaSql::partialUniqueIndex(
             'product_revisions',

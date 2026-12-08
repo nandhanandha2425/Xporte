@@ -16,7 +16,7 @@ fail=0
 
 while IFS= read -r file; do
     case "$file" in
-        .env.example | .env.prod.example) ;;
+        .env.example | .env.prod.example | deploy/hostinger/.env.hostinger.example) ;;
         .env | .env.* | */.env | */.env.*) echo "FAIL  $file must never be committed"; fail=1 ;;
         *.pem | *.key | *.p12 | *.pfx | id_rsa* | id_ed25519* | auth.json) echo "FAIL  $file looks like a credential file"; fail=1 ;;
     esac

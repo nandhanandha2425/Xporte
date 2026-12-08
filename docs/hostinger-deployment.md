@@ -27,7 +27,7 @@ Confirmed against Hostinger's published limits:
 
 | Area | Container | Shared hosting |
 |---|---|---|
-| Database | PostgreSQL 18 + row-level security | MySQL 8.4 |
+| Database | PostgreSQL 18 + row-level security | MariaDB on Hostinger, using Laravel's `mariadb` connection |
 | Tenant isolation | RLS policies + column triggers | Application scopes (`BelongsToVendor`, `BelongsToCustomer`, `GuardsPrivilegedColumns`) |
 | Search | `tsvector` + GIN + `pg_trgm` | `FULLTEXT` + `MATCH … AGAINST` |
 | Queue | Resident `queue:work` container | Cron-driven `queue:work --stop-when-empty` |
@@ -56,13 +56,17 @@ You need:
 - An SMTP mailbox (Hostinger Email or an external provider)
 
 The application expects PHP 8.4 with `bcmath exif gd intl mbstring pdo_mysql fileinfo zip curl openssl`.
+Select PHP 8.4 in hPanel under **PHP Configuration** and confirm the CLI binary separately over SSH.
+[Hostinger CLI PHP and Composer guide](https://www.hostinger.com/support/5792082-how-to-solve-common-composer-issues-at-hostinger/)
 
 > `pcntl` is **not** available on shared hosting. The application does not use it outside queue workers, and the
-> cron-driven worker does not need it.
+> cron-driven worker can run without it. Laravel's per-job timeout requires `pcntl`.
 
 ## 4. Directory layout
 
-The application must live **outside** `public_html` so `.env`, `vendor` and `storage` are unreachable over HTTP.
+Keep the application in `app/`, alongside the `public_html` document root. Upload only the contents of
+Laravel's `public/` directory and the supplied entry point to `public_html`. Confirm the document root in hPanel
+under **Websites → Manage site → FTP accounts**. [Hostinger document root guide](https://www.hostinger.com/support/1583494-what-is-the-path-to-your-website-s-root-home-directory-and-how-to-change-it-in-hostinger/)
 
 ```
 ~/domains/yourdomain.com/
@@ -70,11 +74,12 @@ The application must live **outside** `public_html` so `.env`, `vendor` and `sto
 │   ├── .env
 │   ├── storage/
 │   ├── vendor/
-│   └── public/          <- document root
-└── public_html -> app/public   (symlink, or set the docroot in hPanel)
+│   └── public -> ../public_html
+└── public_html/        <- entry point, .htaccess, and public assets
 ```
 
-In hPanel: **Websites → Manage → Advanced → Document Root**, set it to `app/public`.
+Point the domain at the website in hPanel. Once its SSL certificate is active, enable **Force HTTPS** and use the
+HTTPS URL for `APP_URL`.
 
 ## 5. Upload the code
 
@@ -85,19 +90,29 @@ From your machine, on branch `deployment/hostinger-shared`:
 npm ci
 npm run build
 
-# Upload, excluding what the host builds itself
-rsync -avz --delete \
+# Upload the application and public files to their respective directories
+rsync -avz \
   --exclude '.git' --exclude 'node_modules' --exclude 'vendor' \
-  --exclude '.env' --exclude 'storage/*' --exclude 'tests' \
+  --exclude '.env' --exclude 'storage/*' --exclude 'bootstrap/cache/*' --exclude 'tests' --exclude '/public/' \
   ./ hosting_user@ssh.hostinger.com:~/domains/yourdomain.com/app/
+rsync -avz --exclude '/index.php' --exclude '/storage' \
+  ./public/ hosting_user@ssh.hostinger.com:~/domains/yourdomain.com/public_html/
 ```
 
 Then over SSH:
 
 ```bash
 cd ~/domains/yourdomain.com/app
-composer install --no-dev --no-scripts --optimize-autoloader
+export PATH="/opt/alt/php84/usr/bin:$PATH"
+php -v
+ln -s ../public_html public             # first install, with app/public absent
+cp deploy/hostinger/public-index.php ../public_html/index.php
+mkdir -p bootstrap/cache
+php /usr/local/bin/composer2 install --no-dev --no-scripts --optimize-autoloader
+php /usr/local/bin/composer2 check-platform-reqs --no-dev
 ```
+
+Use an empty `public_html` for a fresh installation. Preserve any existing site before replacing its entry point.
 
 ## 6. Environment
 
@@ -106,7 +121,7 @@ Copy the template and fill it in:
 ```bash
 cp deploy/hostinger/.env.hostinger.example .env
 chmod 600 .env
-php artisan key:generate
+php artisan key:generate               # fresh installation only
 ```
 
 The values that must be right:
@@ -116,7 +131,7 @@ APP_ENV=production
 APP_DEBUG=false
 APP_URL=https://yourdomain.com
 
-DB_CONNECTION=mysql
+DB_CONNECTION=mariadb
 DB_HOST=localhost
 DB_DATABASE=uXXXXXX_marketplace
 DB_USERNAME=uXXXXXX_mp
@@ -142,40 +157,76 @@ Never commit `.env`.
 ## 7. Database
 
 In hPanel: **Databases → Management → Create**, then note the generated `uXXXXXX_` prefixed names.
+Run `SELECT VERSION();` in phpMyAdmin to confirm the database engine and version assigned to your account.
+[Hostinger database version guide](https://www.hostinger.com/support/how-to-check-your-database-version-in-phpmyadmin-at-hostinger/)
+
+### Fresh installation
 
 ```bash
 cd ~/domains/yourdomain.com/app
 php artisan migrate --force
-php artisan db:seed --class=PermissionsSeeder --force
+php artisan package:discover
+php artisan filament:assets
 php artisan app:sync-permissions
 php artisan app:create-admin --email=you@yourdomain.com --send-link
 ```
 
 The migrations are driver-aware: the PostgreSQL-only ones (row-level security, `pg_trgm`, tenant triggers)
-record as applied and do nothing on MySQL. Everything else builds the equivalent schema.
+record as applied on MariaDB. The remaining migrations build the application schema on both engines.
+
+### Import an existing PostgreSQL installation
+
+1. Rehearse with a copy in a private staging environment. Keep the destination in maintenance mode with its cron
+   jobs disabled. Configure it with the source `APP_KEY` so Laravel can decrypt existing authenticator secrets.
+2. Stop source scheduling and new writes. Drain the source queue and record any failed jobs for review. Take a
+   coordinated PostgreSQL and `storage/app` backup with [the container backup procedure](deployment.md). Export
+   all tenant rows using an authorized PostgreSQL backup role with full visibility under row-level security.
+3. Build the destination schema with `php artisan migrate --force`. Copy business data by table with explicit
+   prepared inserts in dependency order. Preserve numeric IDs, foreign keys, decimal amounts, JSON values, and
+   nulls. Keep constraints active. Import nullable references such as `vendors.reviewed_by`,
+   `products.live_revision_id` and `quotations.accepted_offer_id` after the referenced rows exist. Skip the
+   migration ledger, generated columns, sessions, caches and queue tables. Merge settings into the destination's
+   migration defaults by `group` and `name`. Preserve CMS tables and skip the derived catalog vendor, product
+   and offering rows.
+4. Read `SELECT last_value, is_called FROM quotation_code_seq;` on PostgreSQL. Set the `value` of the MariaDB
+   `sequences` row named `quotation_code_seq` to the greatest of `1000`, the largest imported `QT-` suffix,
+   and the last allocated PostgreSQL value (`last_value`, minus one if `is_called` is false).
+5. Restore `storage/app`, run `php artisan package:discover`, `php artisan filament:assets`,
+   `php artisan app:sync-permissions` and `php artisan catalog:rebuild`, and compare
+   table counts, tenant relationships, quotation totals and attachment presence against the source. Check that
+   each imported tenant can access its own records and receives a denial for a second tenant's records and files.
+6. Repeat the rehearsed steps on the cutover snapshot, smoke-test the destination, and then enable traffic and cron.
+   Keep the source snapshot until cutover is confirmed. Reconcile any new destination writes before switching back.
 
 ## 8. Cron
 
-Two cron jobs, both every minute, in hPanel → **Advanced → Cron Jobs**. The panel runs on UTC.
+Add two **Custom** jobs in hPanel → **Advanced → Cron Jobs**, both every minute. The panel runs on UTC.
+The scripts use `/opt/alt/php84/usr/bin/php` by default. If SSH shows a different PHP 8.4 path on your account,
+prefix each cron command with `PHP_BIN=/absolute/path/to/php`.
 
-**Scheduler:**
-
-```
-/usr/bin/php /home/uXXXXXX/domains/yourdomain.com/app/artisan schedule:run >> /dev/null 2>&1
-```
-
-**Queue worker** (bounded, so it always exits before the next minute):
+**Scheduler**
 
 ```
-/usr/bin/php /home/uXXXXXX/domains/yourdomain.com/app/artisan queue:work --stop-when-empty --max-time=50 --tries=3 >> /dev/null 2>&1
+/home/uXXXXXX/domains/yourdomain.com/app/deploy/hostinger/cron.sh schedule
 ```
 
-`--stop-when-empty` and `--max-time` matter: without them a job that hangs holds the worker past the next run and
-the two overlap. Every scheduled task also sets an explicit overlap expiry, so a crashed run cannot block the task
-for the default 24 hours.
+**Queue worker**
 
-> Hostinger's Cron Jobs panel has a **PHP** type that prefixes `/usr/bin/php /home/uXXXXXX/`. Use the **Custom**
-> type so the exact command above is stored.
+```
+/home/uXXXXXX/domains/yourdomain.com/app/deploy/hostinger/cron.sh queue
+```
+
+The worker exits when the queue is empty or when it reaches 50 seconds between jobs. A job already running can
+finish past that limit. The queue script holds a non-blocking file lock under `storage/logs`, so a later cron
+invocation skips starting another worker until the active worker exits. Both scripts log to `storage/logs/cron.log`.
+
+Every scheduled task in `routes/console.php` sets an overlap lock expiry of 10–120 minutes. If a task stops without
+releasing its lock, it becomes eligible again after that expiry at its next scheduled time.
+
+Verified by `tests/Feature/Queue/CronQueueTest.php`, which dispatches real jobs, drains them with
+`queue:work --stop-when-empty`, and asserts the notification row exists and that a failing job lands in `failed_jobs`.
+
+[Hostinger guide to running shell scripts from cron](https://www.hostinger.com/support/5646919-how-to-set-up-a-cron-job-with-special-characters-at-hostinger/)
 
 ## 9. Files and permissions
 
@@ -185,10 +236,11 @@ mkdir -p storage/app/private storage/app/quarantine storage/app/public \
          storage/framework/{cache/data,sessions,views} storage/logs
 chmod -R 775 storage bootstrap/cache
 php artisan storage:link
+bash deploy/hostinger/preflight.sh
 ```
 
-If `storage:link` is unavailable on the plan, published images still work: the application writes renditions into
-`public/build/assets` as well as `storage/app/public`.
+`public_html/storage` must point to `app/storage/app/public` for approved images. Verify this link and load a
+published image over HTTPS before launch. Keep `storage/app/private` and `storage/app/quarantine` outside the web root.
 
 ## 10. Verify
 
@@ -199,6 +251,7 @@ curl -sS -o /dev/null -w '%{http_code}\n' https://yourdomain.com/up     # 200
 Then walk through:
 
 - Home page, product listing, search, a product page
+- Confirm `/.env`, `/vendor/autoload.php` and `/storage/logs/laravel.log` return 403 or 404
 - Customer registration and the email OTP (check the mailbox actually receives it)
 - Submitting a quotation as a guest, then confirming the tracking link
 - Uploading a product image as a vendor (must be rejected if PDF; accepted if JPEG, and held for approval)
@@ -207,30 +260,50 @@ Then walk through:
 
 ## 11. Backups
 
-```bash
-# Database
-mysqldump --single-transaction --routines --triggers \
-  -h localhost -u uXXXXXX_mp -p uXXXXXX_marketplace | gzip > ~/backups/db-$(date +%F).sql.gz
+Use the database client supplied by the host. For unattended dumps, create `~/.marketplace-backup.cnf` with mode
+`600` and a `[client]` section containing the host, username and password. Keep it outside every public directory.
+With application writers paused and cron idle, create a database and file backup with the same timestamp.
 
-# Uploaded files
-tar -czf ~/backups/storage-$(date +%F).tar.gz -C ~/domains/yourdomain.com/app storage/app
+```bash
+set -e -o pipefail
+umask 077
+cd ~/domains/yourdomain.com/app
+mkdir -p "$HOME/backups"
+backup_dir=$(mktemp -d "$HOME/backups/marketplace-$(date -u +%Y%m%dT%H%M%SZ)-XXXXXX")
+mariadb-dump --defaults-extra-file="$HOME/.marketplace-backup.cnf" --single-transaction --quick \
+  --no-tablespaces uXXXXXX_marketplace | gzip -c > "$backup_dir/database.sql.gz"
+tar -czf "$backup_dir/storage.tar.gz" storage/app
+gzip -t "$backup_dir/database.sql.gz" "$backup_dir/storage.tar.gz"
 ```
 
-Add both to a daily cron and copy them off the host. Restore with `gunzip < db-....sql.gz | mysql ...` and by
-untarring into `storage/app`.
+Store the encrypted backup off-host. Keep the matching release identifier and `APP_KEY` in your secure backup
+records. Rehearse restoring into an empty staging database before replacing a live environment. Use the original
+database account where possible so the view's definer resolves. If the account changes, recreate
+`vendor_quotation_briefs` from its Laravel migration as the destination account.
+
+```bash
+set -e -o pipefail
+cd ~/domains/yourdomain.com/app
+gzip -dc "$backup_dir/database.sql.gz" | mariadb --defaults-extra-file="$HOME/.marketplace-backup.cnf" \
+  uXXXXXX_restore_target
+tar -xzf "$backup_dir/storage.tar.gz"
+```
+
+Point the staging app at the restored database, verify the release and application key, and repeat the checks in §10.
 
 ## 12. Rollback
 
+Pause cron and put the site in maintenance mode. From your local copy of the repository, build and upload the
+previous release using §5. Use a matching backup from §11 if the previous release requires its earlier schema or
+data files. Reconcile writes made since the backup before switching the site to the restored database.
+
+On the host, rebuild the caches and verify the previous release before reopening traffic and resuming cron.
+
 ```bash
 cd ~/domains/yourdomain.com/app
-git log --oneline -5                 # find the previous release
-git checkout <previous-sha>
-composer install --no-dev --no-scripts --optimize-autoloader
-php artisan migrate:rollback --step=1 --force   # only if the release added migrations
-php artisan config:cache && php artisan route:cache && php artisan view:cache
+php artisan optimize:clear
+php artisan optimize
 ```
-
-Keep the previous `vendor/` and `public/build/` until the new release is verified.
 
 ## 13. Troubleshooting
 
@@ -240,10 +313,10 @@ Keep the previous `vendor/` and `public/build/` until the new release is verifie
 | `Table 'migrations' doesn't exist` | Migrations never ran | `php artisan migrate --force` |
 | Uploads rejected as "only images" | Working as designed | Convert the document to an image, or staff upload it |
 | OTP email never arrives | SMTP blocked or wrong scheme | Use port 465 with `MAIL_SCHEME=smtps` |
-| Jobs pile up in `jobs` | Cron not running | Check hPanel cron output for the last run |
+| Jobs pile up in `jobs` | Cron stopped or a worker is still running | Check hPanel and `storage/logs/cron.log` |
 | Search returns nothing | `FULLTEXT` index missing | `ALTER TABLE catalog_products ADD FULLTEXT catalog_products_search_idx (name, short_description)` |
-| `row size too large` on migrate | MySQL version too old | Confirm 8.0+ in hPanel |
-| Images 404 after upload | `storage:link` missing | Re-run it, or confirm `public/build/assets` renditions |
+| `row size too large` on migrate | Database schema or server settings differ from the tested configuration | Check the server version in phpMyAdmin and verify on staging |
+| Images 404 after upload | Public storage link is missing or unwritable | Check `public_html/storage` and `app/storage/app/public` |
 
 ## 14. What is not deployable here
 

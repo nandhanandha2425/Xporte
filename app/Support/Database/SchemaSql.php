@@ -27,19 +27,14 @@ final class SchemaSql
         }
     }
 
-    /** A regular-expression CHECK: `~` on PostgreSQL, `REGEXP` on MySQL. */
-    public static function regexCheck(string $table, string $name, string $column, string $pattern): void
+    /** Render a regular-expression predicate for a CHECK constraint. */
+    public static function regexPredicate(string $column, string $pattern): string
     {
-        $operator = Dialect::isPgsql() ? '~' : 'REGEXP';
+        $literal = self::literal($pattern);
 
-        self::statement(sprintf(
-            'ALTER TABLE %s ADD CONSTRAINT %s CHECK (%s %s %s)',
-            $table,
-            $name,
-            $column,
-            $operator,
-            self::literal($pattern),
-        ));
+        return Dialect::driver() === Dialect::MARIADB
+            ? "$column REGEXP $literal"
+            : "REGEXP_LIKE($column, $literal)";
     }
 
     /**

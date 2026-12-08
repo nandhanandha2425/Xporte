@@ -1,6 +1,7 @@
 <?php
 
 use App\Support\Database\SchemaJson;
+use App\Support\Database\SchemaSql;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -55,8 +56,10 @@ return new class extends Migration
 
         DB::statement("ALTER TABLE vendors ADD CONSTRAINT vendors_status_check CHECK (status IN ('draft', 'pending', 'approved', 'rejected', 'suspended'))");
         DB::statement("ALTER TABLE vendors ADD CONSTRAINT vendors_source_check CHECK (source IN ('self_registered', 'admin_created'))");
-        DB::statement("ALTER TABLE vendors ADD CONSTRAINT vendors_youtube_check CHECK (youtube_video_id IS NULL OR REGEXP_LIKE(youtube_video_id, '^[A-Za-z0-9_-]{11}$'))");
-        DB::statement("ALTER TABLE vendors ADD CONSTRAINT vendors_gstin_check CHECK (gstin IS NULL OR REGEXP_LIKE(gstin, '^[0-9]{2}[A-Z0-9]{13}$'))");
+        $youtubeId = SchemaSql::regexPredicate('youtube_video_id', '^[A-Za-z0-9_-]{11}$');
+        $gstin = SchemaSql::regexPredicate('gstin', '^[0-9]{2}[A-Z0-9]{13}$');
+        DB::statement("ALTER TABLE vendors ADD CONSTRAINT vendors_youtube_check CHECK (youtube_video_id IS NULL OR $youtubeId)");
+        DB::statement("ALTER TABLE vendors ADD CONSTRAINT vendors_gstin_check CHECK (gstin IS NULL OR $gstin)");
 
         Schema::table('users', function (Blueprint $table) {
             $table->foreign('vendor_id')->references('id')->on('vendors')->restrictOnDelete();

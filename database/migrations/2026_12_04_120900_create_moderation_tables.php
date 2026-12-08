@@ -1,6 +1,7 @@
 <?php
 
 use App\Support\Database\SchemaJson;
+use App\Support\Database\SchemaSql;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -55,7 +56,8 @@ return new class extends Migration
             $table->timestamp('changed_at')->nullable();
             $table->timestamps();
         });
-        DB::statement("ALTER TABLE youtube_videos ADD CONSTRAINT youtube_videos_values_check CHECK (REGEXP_LIKE(video_id, '^[A-Za-z0-9_-]{11}$') AND status IN ('pending', 'approved', 'changed', 'hidden', 'rejected'))");
+        $youtubeId = SchemaSql::regexPredicate('video_id', '^[A-Za-z0-9_-]{11}$');
+        DB::statement("ALTER TABLE youtube_videos ADD CONSTRAINT youtube_videos_values_check CHECK ($youtubeId AND status IN ('pending', 'approved', 'changed', 'hidden', 'rejected'))");
 
         Schema::create('spam_blocklist', function (Blueprint $table) {
             $table->id();

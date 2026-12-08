@@ -10,8 +10,6 @@
         "ext-exif": "*",
         "ext-gd": "*",
         "ext-intl": "*",
-        "ext-pcntl": "*",
-        "ext-pdo_pgsql": "*",
         "ext-zip": "*",
         "barryvdh/laravel-dompdf": "^3.1.2",
         "dompdf/dompdf": "^3.1.6",
@@ -36,6 +34,11 @@
         "pestphp/pest": "^5.3.7",
         "pestphp/pest-plugin-browser": "5.2.0",
         "pestphp/pest-plugin-laravel": "^5.0.1"
+    },
+    "suggest": {
+        "ext-pcntl": "Enables queue worker signal handling and per-job timeouts.",
+        "ext-pdo_mysql": "Required for MariaDB and MySQL deployments.",
+        "ext-pdo_pgsql": "Required for PostgreSQL deployments."
     },
     "autoload": {
         "psr-4": {
