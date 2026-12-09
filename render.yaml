@@ -1,0 +1,109 @@
+# Render Blueprint: free preview of XPORTE.
+#
+# Deploys one Docker web service (docker/php/Dockerfile, target `prod`) and one free Render PostgreSQL database.
+#
+# This is a PREVIEW, not a production deployment. The free tier does not provide:
+#   - a background worker  -> queued jobs (quotation receipts, notifications) stay in `jobs`. Email OTP is sent
+#                             synchronously, so registration and sign-in still work.
+#   - a cron job           -> quotation deadlines, follow-up reminders and low-inventory alerts do not run.
+#   - a persistent disk    -> uploaded images are lost on every redeploy.
+# Also: the service sleeps after 15 minutes idle (about a minute to wake) and Render deletes free databases 30 days
+# after creation.
+#
+# Production needs a worker, a cron job, a disk and paid plans (~$21-27/month). See docs/deployment.md for the
+# full container deployment and docs/hostinger-deployment.md for shared hosting.
+
+databases:
+  - name: xporte-db
+    databaseName: xporte
+    user: xporte
+    plan: free
+    region: singapore
+
+services:
+  - type: web
+    name: xporte
+    runtime: docker
+    plan: free
+    region: singapore
+    # The `prod` stage already contains vendor/ and public/build/, so Render only builds the image.
+    dockerfilePath: ./docker/php/Dockerfile
+    dockerContext: .
+    dockerTarget: prod
+    healthCheckPath: /up
+    # Render routes traffic to $PORT (default 10000), which is not the port the image's Apache vhost uses, and the
+    # vhost cannot be rewritten at runtime without root. PHP's built-in server binds $PORT directly, which is
+    # adequate for a preview. Migrations run on each boot: `preDeployCommand` is a paid-plan feature, and this keeps
+    # the schema current without one. Already-applied migrations are skipped, so it costs a few milliseconds.
+    dockerCommand: sh -c "php artisan migrate --force && php artisan app:sync-permissions && php artisan serve --host=0.0.0.0 --port=$PORT"
+    envVars:
+      - key: APP_NAME
+        value: XPORTE
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_LOCALE
+        value: en_IN
+      # Render supplies this automatically; self-reference exposes it under the name Laravel reads.
+      - key: APP_URL
+        fromService:
+          type: web
+          name: xporte
+          envVarKey: RENDER_EXTERNAL_URL
+      # Generated for this Blueprint. Rotate with `php artisan key:generate` before any real use.
+      - key: APP_KEY
+        value: "base64:ugCPZqVHt8n8P7qlZOaQnKScx1/I89oYBql8cKcyAQM="
+
+      # Images only. Nothing on Render runs clamd, Tesseract or LibreOffice, and an unscannable PDF must be refused
+      # rather than stored unverified.
+      - key: UPLOAD_MODERATION_PROFILE
+        value: shared
+
+      # A free Render database grants one role, so connect with its connection string. DB_USERNAME/DB_DATABASE are
+      # also set explicitly because the row-level-security migrations read
+      # config('database.connections.pgsql.username'), which a URL does not populate.
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_URL
+        fromDatabase:
+          name: xporte-db
+          property: connectionString
+      - key: DB_USERNAME
+        fromDatabase:
+          name: xporte-db
+          property: user
+      - key: DB_DATABASE
+        fromDatabase:
+          name: xporte-db
+          property: database
+
+      # The public catalog connection uses the same role: the read-only separation comes from CatalogModel's
+      # column allow-lists rather than a second role, exactly as on shared hosting.
+      - key: DB_CATALOG_URL
+        fromDatabase:
+          name: xporte-db
+          property: connectionString
+      - key: DB_CATALOG_USERNAME
+        fromDatabase:
+          name: xporte-db
+          property: user
+      - key: DB_CATALOG_DATABASE
+        fromDatabase:
+          name: xporte-db
+          property: database
+
+      - key: SESSION_DRIVER
+        value: database
+      - key: CACHE_STORE
+        value: database
+      - key: QUEUE_CONNECTION
+        value: database
+      - key: SESSION_ENCRYPT
+        value: "true"
+      - key: SESSION_SECURE_COOKIE
+        value: "true"
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: LOG_LEVEL
+        value: info
