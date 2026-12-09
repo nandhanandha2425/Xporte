@@ -1,0 +1,12 @@
+<?php
+
+return [
+
+    'label' => ':label 복사',
+
+    'messages' => [
+        'copied' => '복사 완료',
+        'failed' => '복사하지 못했습니다',
+    ],
+
+];
