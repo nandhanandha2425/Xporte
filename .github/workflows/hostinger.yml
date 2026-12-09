@@ -1,0 +1,111 @@
+name: XPORTE Hostinger release
+
+on:
+  push:
+    branches: [main, deployment/hostinger-shared]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: xporte-hostinger
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/deployment/hostinger-shared'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2.40.0
+        with:
+          php-version: '8.4'
+          extensions: bcmath, exif, gd, intl, mbstring, pdo_mysql, fileinfo, zip, curl, openssl, dom
+          tools: composer:v2
+      - name: Build Laravel frontend assets
+        run: |
+          npm ci
+          npm run build
+      - name: Package the Laravel release archive and pre-built Hostinger bundle
+        run: |
+          chmod +x deploy/hostinger/package-release.sh deploy/hostinger/package-prebuilt.sh
+          deploy/hostinger/package-release.sh "$RUNNER_TEMP/xporte.tar.gz"
+          deploy/hostinger/package-prebuilt.sh "$RUNNER_TEMP/xporte-prebuilt.zip"
+      - name: Upload downloadable pre-built Hostinger bundle
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: xporte-hostinger-prebuilt
+          path: ${{ runner.temp }}/xporte-hostinger-prebuilt.zip
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload SSH release archive
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: xporte-hostinger-ssh-release
+          path: |
+            ${{ runner.temp }}/xporte.tar.gz
+            deploy/hostinger/publish-release.sh
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish to Hostinger over SSH (when configured in GitHub repository secrets)
+        if: vars.HOSTINGER_AUTO_DEPLOY == 'true'
+        env:
+          HOSTINGER_SSH_HOST: ${{ vars.HOSTINGER_SSH_HOST }}
+          HOSTINGER_SSH_PORT: ${{ vars.HOSTINGER_SSH_PORT }}
+          HOSTINGER_SSH_USER: ${{ vars.HOSTINGER_SSH_USER }}
+          HOSTINGER_SITE_ROOT: ${{ vars.HOSTINGER_SITE_ROOT }}
+          HOSTINGER_SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+          HOSTINGER_SSH_KNOWN_HOSTS: ${{ secrets.HOSTINGER_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          [[ "$HOSTINGER_SSH_HOST" =~ ^[a-zA-Z0-9.-]+$ && "$HOSTINGER_SSH_USER" =~ ^[a-zA-Z0-9_-]+$ ]]
+          [[ "$HOSTINGER_SSH_PORT" =~ ^[0-9]+$ ]]
+          [[ "$HOSTINGER_SITE_ROOT" =~ ^/home/u[0-9]+/domains/[a-zA-Z0-9.-]+$ && "$HOSTINGER_SITE_ROOT" != *".."* ]]
+          : "${HOSTINGER_SSH_KEY:?Missing SSH key}" "${HOSTINGER_SSH_KNOWN_HOSTS:?Missing verified SSH host key}"
+
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -r -- "$ssh_dir"' EXIT
+          printf '%s\n' "$HOSTINGER_SSH_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$HOSTINGER_SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          ssh_options=(-i "$ssh_dir/key" -o "UserKnownHostsFile=$ssh_dir/known_hosts" -o StrictHostKeyChecking=yes -o BatchMode=yes -o IdentitiesOnly=yes)
+          target="$HOSTINGER_SSH_USER@$HOSTINGER_SSH_HOST"
+          incoming="$HOSTINGER_SITE_ROOT/.xporte/incoming/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          ssh "${ssh_options[@]}" -p "$HOSTINGER_SSH_PORT" -- "$target" bash -s -- "$HOSTINGER_SITE_ROOT" "$incoming" <<'REMOTE'
+          set -eu
+          [[ "$(cd -- "$1" && pwd -P)" == "$1" && -d "$1/public_html" && ! -L "$1/public_html" ]]
+          umask 077
+          for directory in "$1/.xporte" "$1/.xporte/incoming"; do
+            [[ ! -L "$directory" ]]
+            if [[ ! -d "$directory" ]]; then mkdir -- "$directory"; fi
+          done
+          mkdir -- "$2"
+          REMOTE
+          scp "${ssh_options[@]}" -P "$HOSTINGER_SSH_PORT" -- \
+            "$RUNNER_TEMP/xporte.tar.gz" deploy/hostinger/publish-release.sh "$target:$incoming/"
+          ssh "${ssh_options[@]}" -p "$HOSTINGER_SSH_PORT" -- "$target" bash -s -- "$HOSTINGER_SITE_ROOT" "$GITHUB_SHA" "$incoming" <<'REMOTE'
+          set -eu
+          trap 'rm -f -- "$3/publish-release.sh" "$3/xporte.tar.gz"; rmdir -- "$3"' EXIT
+          bash "$3/publish-release.sh" "$1" "$2" "$3/xporte.tar.gz"
+          REMOTE
+      - name: Verify Laravel health and the deployed stylesheet
+        if: vars.HOSTINGER_AUTO_DEPLOY == 'true'
+        env:
+          HOSTINGER_SITE_URL: ${{ vars.HOSTINGER_SITE_URL }}
+        run: |
+          set -euo pipefail
+          url=${HOSTINGER_SITE_URL:-https://elevated-seagreen-llama-36.hostingersite.com}
+          [[ "$url" =~ ^https://[a-zA-Z0-9.-]+$ ]]
+          curl --fail --silent --show-error --retry 3 --retry-all-errors --max-time 20 "$url/up?release=$GITHUB_SHA" > "$RUNNER_TEMP/health.html"
+          grep -Fq '>Application up</h2>' "$RUNNER_TEMP/health.html"
+          stylesheet=$(node -p 'require("./public/build/manifest.json")["resources/css/app.css"].file')
+          curl --fail --silent --show-error --max-time 20 "$url/build/$stylesheet" > "$RUNNER_TEMP/live.css"
+          cmp "public/build/$stylesheet" "$RUNNER_TEMP/live.css"

@@ -55,7 +55,8 @@ You need:
 - A domain pointed at the plan
 - An SMTP mailbox (Hostinger Email or an external provider)
 
-The application expects PHP 8.4 with `bcmath exif gd intl mbstring pdo_mysql fileinfo zip curl openssl`.
+The locked dependencies require PHP 8.4.1 or later, including the locked Symfony 8 packages. Use the latest PHP 8.4
+patch available on your account with `bcmath exif gd intl mbstring pdo_mysql fileinfo zip curl openssl`.
 Select PHP 8.4 in hPanel under **PHP Configuration** and confirm the CLI binary separately over SSH.
 [Hostinger CLI PHP and Composer guide](https://www.hostinger.com/support/5792082-how-to-solve-common-composer-issues-at-hostinger/)
 
@@ -81,7 +82,38 @@ under **Websites → Manage site → FTP accounts**. [Hostinger document root gu
 Point the domain at the website in hPanel. Once its SSL certificate is active, enable **Force HTTPS** and use the
 HTTPS URL for `APP_URL`.
 
-## 5. Upload the code
+## 5. Deploy the Laravel release
+
+### Option A: Automatic SSH deployment via GitHub Actions (recommended, credentials stay only in GitHub)
+
+The [GitHub Actions workflow](../.github/workflows/hostinger.yml) runs on pushes to `main` and `deployment/hostinger-shared`. It builds Vite assets, installs production PHP 8.4 dependencies, and always publishes downloadable release artifacts. When you configure your own GitHub Secrets, it also deploys automatically over SSH.
+
+> Hostinger's managed Node/Vite integration replaces `public_html` with frontend-only files and causes `403 Forbidden`. In hPanel, make sure the site (`elevated-seagreen-llama-36.hostingersite.com` or your custom domain) is configured as a **PHP 8.4 website**, not a Node.js web app.
+
+1. Confirm the exact site root (`/home/uXXXXXX/domains/elevated-seagreen-llama-36.hostingersite.com`) and SSH connection details in hPanel. Generate a dedicated deploy SSH key and obtain the server's verified SSH host key separately (`ssh-keyscan`).
+2. On that account, create a private `.xporte/shared` directory at the site root and configure its `.env` from §6 (mode `600`, preserving `APP_KEY` for an existing installation). Run `php artisan migrate --force` once for a fresh database.
+3. In **GitHub → Settings → Secrets and variables → Actions** (never share these in chat):
+   - **Variables:** `HOSTINGER_SSH_HOST`, `HOSTINGER_SSH_PORT`, `HOSTINGER_SSH_USER`, `HOSTINGER_SITE_ROOT`, optional `HOSTINGER_SITE_URL` (defaults to `https://elevated-seagreen-llama-36.hostingersite.com`), and `HOSTINGER_AUTO_DEPLOY=true`.
+   - **Secrets:** `HOSTINGER_SSH_KEY` (private deploy key) and `HOSTINGER_SSH_KNOWN_HOSTS` (OpenSSH `known_hosts` line).
+4. Push to `main` or `deployment/hostinger-shared`. The publisher keeps `.xporte/releases/<commit>`, verifies `app:verify-hostinger-schema`, atomically swaps `app` and `public_html/index.php`, and verifies `/up` plus the built stylesheet.
+
+### Option B: Pre-built ZIP upload via hPanel File Manager (zero SSH keys or GitHub Secrets needed)
+
+Every push to `main` or `deployment/hostinger-shared` builds a ready-to-run archive on GitHub Actions (`Actions → XPORTE Hostinger release → Artifacts → xporte-hostinger-prebuilt`):
+
+1. Download **`xporte-hostinger-prebuilt`** (`xporte-prebuilt.zip`), which already includes `app/` (with PHP 8.4 `vendor/`, Filament assets, and Vite `public/build/`) and `public_html/` (`index.php`, `.htaccess`, and built assets).
+2. In hPanel **File Manager**, upload and extract `xporte-prebuilt.zip` directly inside `~/domains/yourdomain.com/` (the parent of `public_html/`, NOT inside `public_html/`).
+3. Copy `app/deploy/hostinger/.env.hostinger.example` to `app/.env` (mode `600`), fill in your MariaDB and SMTP details, and generate `APP_KEY` (`php artisan key:generate`) if new.
+4. Over hPanel Terminal / SSH (or one-time setup), run:
+   ```bash
+   cd ~/domains/yourdomain.com/app
+   php artisan migrate --force
+   php artisan app:sync-permissions
+   ln -sfn ../app/storage/app/public ../public_html/storage
+   php artisan app:create-admin --email=you@yourdomain.com --send-link
+   ```
+
+### Option C: Manual rsync / hPanel Git upload
 
 From your machine, on branch `deployment/hostinger-shared`:
 

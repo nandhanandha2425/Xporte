@@ -5,7 +5,15 @@ use Illuminate\Http\Request;
 
 define('LARAVEL_START', microtime(true));
 
-$appDirectory = dirname(__DIR__).'/app';
+$appLink = dirname(__DIR__).'/app';
+clearstatcache(true, $appLink);
+$appDirectory = realpath($appLink);
+
+if ($appDirectory === false) {
+    http_response_code(503);
+
+    return;
+}
 
 if (is_file($maintenance = $appDirectory.'/storage/framework/maintenance.php')) {
     require $maintenance;
