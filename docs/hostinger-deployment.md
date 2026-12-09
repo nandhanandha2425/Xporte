@@ -91,11 +91,58 @@ The [GitHub Actions workflow](../.github/workflows/hostinger.yml) runs on pushes
 > Hostinger's managed Node/Vite integration replaces `public_html` with frontend-only files and causes `403 Forbidden`. In hPanel, make sure the site (`elevated-seagreen-llama-36.hostingersite.com` or your custom domain) is configured as a **PHP 8.4 website**, not a Node.js web app.
 
 1. Confirm the exact site root (`/home/uXXXXXX/domains/elevated-seagreen-llama-36.hostingersite.com`) and SSH connection details in hPanel. Generate a dedicated deploy SSH key and obtain the server's verified SSH host key separately (`ssh-keyscan`).
-2. On that account, create a private `.xporte/shared` directory at the site root and configure its `.env` from §6 (mode `600`, preserving `APP_KEY` for an existing installation). Run `php artisan migrate --force` once for a fresh database.
+2. **Bootstrap the private directory and the schema once** (see §5.1). `publish-release.sh` refuses to run until `.xporte/shared/.env` exists with mode `600` and every migration is applied, and it refuses to create its `app` symlink if a real `app/` directory is already there. Do not extract the prebuilt ZIP into the site root if you intend to use Option A.
 3. In **GitHub → Settings → Secrets and variables → Actions** (never share these in chat):
    - **Variables:** `HOSTINGER_SSH_HOST`, `HOSTINGER_SSH_PORT`, `HOSTINGER_SSH_USER`, `HOSTINGER_SITE_ROOT`, optional `HOSTINGER_SITE_URL` (defaults to `https://elevated-seagreen-llama-36.hostingersite.com`), and `HOSTINGER_AUTO_DEPLOY=true`.
    - **Secrets:** `HOSTINGER_SSH_KEY` (private deploy key) and `HOSTINGER_SSH_KNOWN_HOSTS` (OpenSSH `known_hosts` line).
 4. Push to `main` or `deployment/hostinger-shared`. The publisher keeps `.xporte/releases/<commit>`, verifies `app:verify-hostinger-schema`, atomically swaps `app` and `public_html/index.php`, and verifies `/up` plus the built stylesheet.
+
+### 5.1 First-time bootstrap (once per site, over SSH)
+
+`publish-release.sh` assumes a site that is already prepared: it will not create the database, will not write the
+environment file, and refuses to create its `app` symlink while a real `app/` directory exists. Do this once, before
+the first automatic deploy.
+
+```bash
+site=~/domains/elevated-seagreen-llama-36.hostingersite.com
+
+# 1. Private directory for the publisher's releases and shared state.
+mkdir -p "$site/.xporte/shared"
+chmod 750 "$site/.xporte"
+
+# 2. Environment file. Fill in the database and SMTP values from §6, then lock it down.
+#    (Copy deploy/hostinger/.env.hostinger.example here as .env.)
+chmod 600 "$site/.xporte/shared/.env"
+
+# 3. The publisher symlinks these, so they must not be inside public_html.
+test -d "$site/public_html" && test ! -L "$site/public_html"
+
+# 4. No real app directory may exist, or the publisher aborts.
+test ! -e "$site/app" || echo 'Move app/ out of the site root before enabling auto-deploy'
+```
+
+Now build the schema once. Extract the prebuilt bundle **outside** the site root, point it at the shared environment,
+migrate, and delete it — this leaves `app/` free for the publisher to manage:
+
+```bash
+cd ~
+mkdir -p xporte-bootstrap && cd xporte-bootstrap
+# Upload xporte-hostinger-prebuilt.zip here (hPanel File Manager or scp), then:
+unzip -q xporte-hostinger-prebuilt.zip
+cd app
+rm -f .env && ln -s "$site/.xporte/shared/.env" .env
+# Leave storage/ as the bundle shipped it: migrate only needs somewhere to write logs,
+# and the publisher creates the real shared storage tree on the first release.
+
+php artisan migrate --force
+php artisan app:sync-permissions
+
+cd ~ && rm -rf xporte-bootstrap
+```
+
+`php artisan migrate --force` is the only step that must happen before the first deploy: the publisher runs
+`app:verify-hostinger-schema`, which fails the release if any migration is still pending. Once it has run, enable
+auto-deploy and let the workflow own `app/` and `public_html/index.php` from then on.
 
 ### Option B: Pre-built ZIP upload via hPanel File Manager (zero SSH keys or GitHub Secrets needed)
 
