@@ -112,6 +112,16 @@ class AppServiceProvider extends ServiceProvider
                 $context()->applyTo($event->connection);
             }
         });
+
+        // A connection opened *before* this listener was registered (during bootstrap, or by a package) would keep no
+        // actor for the whole process. Every row-level security policy then evaluates to false, so the first write
+        // fails with "new row violates row-level security policy" - which is what `artisan migrate` hit in the
+        // settings migration, because it resolves the connection while the framework is still booting.
+        foreach ($this->app['db']->getConnections() as $name => $connection) {
+            if ($context()->handles($name)) {
+                $context()->applyTo($connection);
+            }
+        }
         Event::listen(TransactionRolledBack::class, fn (TransactionRolledBack $event) => $context()->reapply($event->connectionName));
 
         Event::listen(Login::class, function (Login $event) use ($context) {
