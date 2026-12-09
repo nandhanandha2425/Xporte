@@ -26,10 +26,10 @@ services:
     runtime: docker
     plan: free
     region: singapore
-    # The `prod` stage already contains vendor/ and public/build/, so Render only builds the image.
+    # `prod` is the last stage in the Dockerfile, and Render builds the last stage when no target is given.
+    # (There is no `dockerTarget` field in the Blueprint spec, so naming it would not be accepted.)
     dockerfilePath: ./docker/php/Dockerfile
     dockerContext: .
-    dockerTarget: prod
     healthCheckPath: /up
     # Render routes traffic to $PORT (default 10000), which is not the port the image's Apache vhost uses, and the
     # vhost cannot be rewritten at runtime without root. PHP's built-in server binds $PORT directly, which is
