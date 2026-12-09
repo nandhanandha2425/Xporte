@@ -38,7 +38,12 @@ services:
     # container has a single foreground process. `artisan serve` wraps a child process instead, which is a poor fit
     # for a container entrypoint. Migrations run first because `preDeployCommand` is a paid-plan feature; each step
     # echoes a marker so the deploy log says exactly how far it got. Already-applied migrations are skipped.
-    dockerCommand: sh -c "echo '[1/3] migrate'; php artisan migrate --force --no-interaction || exit 1; echo '[2/3] permissions'; php artisan app:sync-permissions --no-interaction || exit 1; echo '[3/3] serve on port' $PORT; exec php -S 0.0.0.0:$PORT -t public public/index.php"
+    #
+    # A failing migration deliberately does NOT stop the boot on this preview. Exiting there leaves the container
+    # restarting with Render stuck on "SERVICE WAKING UP" and no error visible from outside; booting anyway surfaces
+    # the failure in the log and the app answers, which is what makes it diagnosable. Production must use
+    # preDeployCommand (paid) and refuse to serve on a failed migration.
+    dockerCommand: sh -c "echo '[1/3] migrate'; php artisan migrate --force --no-interaction || echo 'MIGRATION FAILED - see the lines above'; echo '[2/3] permissions'; php artisan app:sync-permissions --no-interaction || echo 'PERMISSIONS FAILED - see the lines above'; echo '[3/3] serve on port' $PORT; exec php -S 0.0.0.0:$PORT -t public public/index.php"
     envVars:
       - key: APP_NAME
         value: XPORTE
