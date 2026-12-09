@@ -32,10 +32,13 @@ services:
     dockerContext: .
     healthCheckPath: /up
     # Render routes traffic to $PORT (default 10000), which is not the port the image's Apache vhost uses, and the
-    # vhost cannot be rewritten at runtime without root. PHP's built-in server binds $PORT directly, which is
-    # adequate for a preview. Migrations run on each boot: `preDeployCommand` is a paid-plan feature, and this keeps
-    # the schema current without one. Already-applied migrations are skipped, so it costs a few milliseconds.
-    dockerCommand: sh -c "php artisan migrate --force && php artisan app:sync-permissions && php artisan serve --host=0.0.0.0 --port=$PORT"
+    # vhost cannot be rewritten at runtime without root, so serve with PHP's built-in server.
+    #
+    # `exec` matters: it replaces the shell with the server process, so Render's SIGTERM reaches PHP directly and the
+    # container has a single foreground process. `artisan serve` wraps a child process instead, which is a poor fit
+    # for a container entrypoint. Migrations run first because `preDeployCommand` is a paid-plan feature; each step
+    # echoes a marker so the deploy log says exactly how far it got. Already-applied migrations are skipped.
+    dockerCommand: sh -c "echo '[1/3] migrate'; php artisan migrate --force --no-interaction || exit 1; echo '[2/3] permissions'; php artisan app:sync-permissions --no-interaction || exit 1; echo '[3/3] serve on port' $PORT; exec php -S 0.0.0.0:$PORT -t public public/index.php"
     envVars:
       - key: APP_NAME
         value: XPORTE
