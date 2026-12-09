@@ -1,0 +1,28 @@
+{
+  "resources/css/app.css": {
+    "file": "assets/app-wsc_oSLU.css",
+    "name": "app",
+    "names": [
+      "app.css"
+    ],
+    "src": "resources/css/app.css",
+    "isEntry": true,
+    "assets": [
+      "assets/InterVariable-DiVDrmQJ.woff2"
+    ]
+  },
+  "resources/fonts/InterVariable.woff2": {
+    "file": "assets/InterVariable-DiVDrmQJ.woff2",
+    "src": "resources/fonts/InterVariable.woff2"
+  },
+  "resources/images/xporte-icon.png": {
+    "file": "assets/xporte-icon-EEtzgguo.png",
+    "src": "resources/images/xporte-icon.png"
+  },
+  "resources/js/app.js": {
+    "file": "assets/app-Rr24G9io.js",
+    "name": "app",
+    "src": "resources/js/app.js",
+    "isEntry": true
+  }
+}
