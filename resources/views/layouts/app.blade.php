@@ -31,6 +31,13 @@
         $user->isStaff() => 'Admin',
         default => 'Account',
     };
+    $general = app(\App\Settings\GeneralSettings::class);
+    // Contact lines only for details an admin has filled in (Settings > Brand): email, phone and address.
+    $footerContact = array_values(array_filter([
+        filled($general->support_email) ? ['heroicon-o-envelope', $general->support_email, 'mailto:'.$general->support_email] : null,
+        filled($general->support_phone) ? ['heroicon-o-phone', $general->support_phone, 'tel:'.preg_replace('/[^0-9+]/', '', $general->support_phone)] : null,
+        ($address = trim(implode(', ', array_filter([$general->address_line1, $general->address_line2, trim(implode(' ', array_filter([$general->city, $general->pincode])))])))) !== '' ? ['heroicon-o-map-pin', $address, null] : null,
+    ]));
     $footerLinks = [
         'Buyers' => [
             [route('storefront.products.index'), 'All products'],
@@ -202,46 +209,102 @@
         {{ $slot }}
     </main>
 
-    <footer class="border-t border-slate-200 bg-white">
+    <footer class="relative isolate overflow-hidden bg-[#071a2e] text-slate-300">
+        <div aria-hidden="true" class="absolute -top-32 -right-24 -z-10 size-96 rounded-full bg-brand-600/20 blur-3xl"></div>
+        <div aria-hidden="true" class="absolute bottom-0 -left-24 -z-10 size-80 rounded-full bg-sky-900/40 blur-3xl"></div>
+
         @unless ($isPreview)
-            <div class="mx-auto grid max-w-7xl gap-8 px-4 pt-10 pb-6 sm:px-6 lg:grid-cols-[1.2fr_repeat(4,minmax(0,1fr))] lg:px-8">
-                <div class="max-w-xs">
-                    <a href="{{ route('home') }}" class="inline-flex min-h-11 items-center" wire:navigate>
-                        <img src="{{ asset('images/brand/xporte-logo.png') }}" alt="{{ $siteName }}" width="660" height="174" class="h-10 w-auto shrink-0 object-contain">
-                    </a>
-                    <p class="mt-2 text-sm leading-relaxed text-slate-600">B2B sourcing made simple. One marketplace team manages every quotation, from request to offer.</p>
-                </div>
-                <div class="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-4 lg:col-span-4">
-                    @foreach ($footerLinks as $heading => $links)
-                        <nav aria-labelledby="footer-{{ Str::slug($heading) }}">
-                            <h2 id="footer-{{ Str::slug($heading) }}" class="text-sm font-semibold text-slate-950">{{ $heading }}</h2>
-                            <ul class="mt-2 grid gap-0.5 text-sm text-slate-600">
-                                @foreach ($links as [$href, $label])
-                                    <li><a href="{{ $href }}" class="inline-flex min-h-9 items-center hover:text-brand-800 hover:underline">{{ $label }}</a></li>
+            <div class="mx-auto max-w-7xl px-4 pt-12 sm:px-6 sm:pt-16 lg:px-8">
+                @unless (request()->routeIs('home'))
+                    <div class="flex flex-col gap-6 rounded-2xl border border-white/10 bg-white/5 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+                        <div class="max-w-2xl">
+                            <h2 class="text-xl font-bold tracking-tight text-white sm:text-2xl">Ready to source your next collection?</h2>
+                            <p class="mt-1.5 text-sm leading-relaxed text-slate-300 sm:text-base">Tell us what you need. One team coordinates suppliers, samples and your quotation.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-3">
+                            <a href="{{ route('storefront.quote') }}" data-quote-trigger class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 text-sm font-semibold text-white transition hover:bg-brand-500 motion-reduce:transition-none">
+                                Get a quote
+                                @svg('heroicon-o-arrow-up-right', 'size-4 shrink-0', ['aria-hidden' => 'true'])
+                            </a>
+                            <a href="{{ route('storefront.suppliers.index') }}" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/25 px-5 text-sm font-semibold text-white transition hover:bg-white/10 motion-reduce:transition-none" wire:navigate>Explore showrooms</a>
+                        </div>
+                    </div>
+                @endunless
+
+                <ul class="grid gap-4 py-8 sm:grid-cols-3 sm:gap-6">
+                    @foreach ([
+                        ['heroicon-o-shield-check', 'Verified suppliers', 'Every showroom is reviewed before it goes live.'],
+                        ['heroicon-o-chat-bubble-left-right', 'One team, one quotation', 'We coordinate suppliers so you deal with us only.'],
+                        ['heroicon-o-beaker', 'Samples to production', 'Ready to ship, pre-order and custom manufacturing.'],
+                    ] as [$icon, $title, $text])
+                        <li class="flex items-start gap-3">
+                            <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-600/15 text-brand-200 ring-1 ring-brand-500/30">
+                                @svg($icon, 'size-5', ['aria-hidden' => 'true'])
+                            </span>
+                            <div>
+                                <p class="text-sm font-semibold text-white">{{ $title }}</p>
+                                <p class="mt-0.5 text-sm leading-snug text-slate-400">{{ $text }}</p>
+                            </div>
+                        </li>
+                    @endforeach
+                </ul>
+
+                <div class="grid gap-10 border-t border-white/10 py-10 lg:grid-cols-[1.25fr_repeat(4,minmax(0,1fr))] lg:gap-8">
+                    <div class="max-w-sm">
+                        <a href="{{ route('home') }}" class="inline-flex min-h-11 items-center" wire:navigate>
+                            <img src="{{ asset('images/brand/xporte-logo-dark.png') }}" alt="{{ $siteName }}" width="660" height="174" class="h-11 w-auto shrink-0 object-contain">
+                        </a>
+                        <p class="mt-4 text-sm leading-relaxed text-slate-400">A curated B2B sourcing and manufacturing partner for fashion buyers. Discover verified showrooms, then let one team manage your quotation from request to offer.</p>
+                        @if ($footerContact !== [])
+                            <ul class="mt-5 grid gap-2.5 text-sm">
+                                @foreach ($footerContact as [$icon, $text, $href])
+                                    <li class="flex items-start gap-2.5">
+                                        @svg($icon, 'mt-0.5 size-4 shrink-0 text-brand-200', ['aria-hidden' => 'true'])
+                                        @if ($href)
+                                            <a href="{{ $href }}" class="break-words text-slate-200 hover:text-white hover:underline">{{ $text }}</a>
+                                        @else
+                                            <span class="text-slate-300">{{ $text }}</span>
+                                        @endif
+                                    </li>
                                 @endforeach
                             </ul>
-                        </nav>
-                    @endforeach
+                        @endif
+                    </div>
+                    <div class="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-4 lg:contents">
+                        @foreach ($footerLinks as $heading => $links)
+                            <nav aria-labelledby="footer-{{ Str::slug($heading) }}" class="min-w-0">
+                                <h2 id="footer-{{ Str::slug($heading) }}" class="text-xs font-bold tracking-[0.14em] text-brand-200 uppercase">{{ $heading }}</h2>
+                                <ul class="mt-4 grid gap-1 text-sm">
+                                    @foreach ($links as [$href, $label])
+                                        <li><a href="{{ $href }}" class="inline-flex min-h-9 items-center text-slate-300 transition-colors hover:text-white motion-reduce:transition-none">{{ $label }}</a></li>
+                                    @endforeach
+                                </ul>
+                            </nav>
+                        @endforeach
+                    </div>
                 </div>
             </div>
         @endunless
-        <div class="mx-auto flex max-w-7xl flex-col gap-3 border-t border-slate-100 px-4 py-5 text-sm text-slate-600 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-            <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
-                <p>&copy; {{ now()->year }} {{ $siteName }}.</p>
-                @unless ($isPreview)
-                    <x-storefront.currency-switcher id="currency-footer" />
-                @endunless
+
+        <div class="border-t border-white/10">
+            <div class="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-5 text-sm text-slate-400 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+                <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
+                    <p>&copy; {{ now()->year }} {{ $siteName }}. All rights reserved.</p>
+                    @unless ($isPreview)
+                        <x-storefront.currency-switcher id="currency-footer" dark />
+                    @endunless
+                </div>
+                <nav aria-label="Legal" class="flex flex-wrap items-center gap-x-5 gap-y-2">
+                    <a href="{{ route('storefront.terms') }}" class="hover:text-white">Terms of use</a>
+                    <a href="{{ route('storefront.privacy') }}" class="hover:text-white">Privacy policy</a>
+                    @if ($user?->isCustomer())
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <button type="submit" class="cursor-pointer hover:text-white">Sign out</button>
+                        </form>
+                    @endif
+                </nav>
             </div>
-            <nav aria-label="Legal" class="flex flex-wrap items-center gap-x-5 gap-y-2">
-                <a href="{{ route('storefront.terms') }}" class="hover:text-brand-800">Terms of use</a>
-                <a href="{{ route('storefront.privacy') }}" class="hover:text-brand-800">Privacy policy</a>
-                @if ($user?->isCustomer())
-                    <form method="POST" action="{{ route('logout') }}">
-                        @csrf
-                        <button type="submit" class="cursor-pointer hover:text-brand-800">Sign out</button>
-                    </form>
-                @endif
-            </nav>
         </div>
     </footer>
 
