@@ -537,3 +537,23 @@ window.addEventListener('pageshow', () => {
         field.disabled = false;
     });
 });
+
+// Supplier videos: the player is only loaded when a play button is pressed, and removed again on close.
+document.addEventListener('click', (event) => {
+    const play = event.target instanceof Element ? event.target.closest('[data-supplier-video]') : null;
+    const dialog = document.getElementById('supplier-video-dialog');
+    if (!play || !(dialog instanceof HTMLDialogElement) || !/^[\w-]{6,20}$/.test(play.dataset.supplierVideo ?? '')) {
+        return;
+    }
+
+    event.preventDefault();
+    const frame = dialog.querySelector('iframe');
+    frame.title = play.dataset.videoTitle ?? 'Company video';
+    dialog.querySelector('h2').textContent = frame.title;
+    frame.src = `https://www.youtube-nocookie.com/embed/${play.dataset.supplierVideo}?rel=0&autoplay=1`;
+    dialog.showModal();
+    dialog.addEventListener('close', () => {
+        frame.removeAttribute('src');
+        play.focus();
+    }, {once: true});
+});

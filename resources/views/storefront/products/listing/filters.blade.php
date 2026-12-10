@@ -22,6 +22,28 @@
     </div>
     @endunless
 
+    {{-- The browsed category's own filters (material, fit, season…), set by admins on the category. --}}
+    @foreach ($attributeFilters as $attribute)
+        @php
+            $chosen = array_map('mb_strtolower', array_filter(explode(',', (string) ($filters['a_'.$attribute['key']] ?? ''))));
+        @endphp
+        {{-- Groups with a chosen option, and the first two, start open; the rest fold away to keep the panel short. --}}
+        <details class="group border-t border-slate-100 pt-4" @if ($chosen !== [] || $loop->index < 2) open @endif>
+            <summary class="flex min-h-8 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+                <span>{{ $attribute['label'] }}@if ($chosen !== []) <span class="ml-1 rounded-full bg-brand-50 px-1.5 py-0.5 text-xs font-bold text-brand-800">{{ count($chosen) }}</span>@endif</span>
+                @svg('heroicon-o-chevron-down', 'size-4 shrink-0 text-slate-500 transition-transform group-open:rotate-180 motion-reduce:transition-none', ['aria-hidden' => 'true'])
+            </summary>
+            <div class="mt-3 grid max-h-56 gap-2.5 overflow-y-auto pr-1">
+                @foreach ($attribute['options'] as $option)
+                    <label class="flex min-h-6 cursor-pointer items-center gap-2.5 text-sm text-slate-700">
+                        <input type="checkbox" name="a_{{ $attribute['key'] }}[]" value="{{ mb_strtolower($option) }}" @checked(in_array(mb_strtolower($option), $chosen, true)) class="size-4 accent-brand-700">
+                        {{ $option }}
+                    </label>
+                @endforeach
+            </div>
+        </details>
+    @endforeach
+
     @unless (in_array('offering', $fixed, true))
     <fieldset class="space-y-2.5">
         <legend class="mb-2.5 text-sm font-semibold">Offering type</legend>
@@ -69,6 +91,18 @@
             @endforeach
         </select>
     </div>
+
+    @if ($certifications !== [])
+        <div class="space-y-2">
+            <label for="{{ $filterId }}-cert" class="block text-sm font-semibold">Certification</label>
+            <select id="{{ $filterId }}-cert" name="cert" class="{{ $control }}">
+                <option value="" @selected(! isset($filters['cert']))>Any certification</option>
+                @foreach ($certifications as $certification)
+                    <option value="{{ $certification }}" @selected(($filters['cert'] ?? null) === $certification)>{{ $certification }}</option>
+                @endforeach
+            </select>
+        </div>
+    @endif
 
     <label class="flex min-h-6 cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-800">
         <input type="checkbox" name="verified" value="1" @checked(isset($filters['verified'])) class="size-4 accent-brand-700">

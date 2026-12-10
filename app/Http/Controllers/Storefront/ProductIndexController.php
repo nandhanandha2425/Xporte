@@ -14,6 +14,7 @@ use App\Settings\CatalogSettings;
 use App\Support\Storefront\Formats;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Locale;
 
 /**
@@ -58,7 +59,20 @@ final class ProductIndexController
         $products = $search->query($filters)->paginate(12)->appends($query)
             ->through(fn (CatalogProduct $product): PublicProductData => PublicProductData::fromModel($product, $showPrices));
 
+        // The filters of the category being browsed (its top-level category's list), for example material or fit.
+        $attributeFilters = $search->attributeFilters($landingCategory ?? $selectedCategory);
+        $attributeChips = [];
+        foreach ($filters->attributes as $key => $values) {
+            $label = collect($attributeFilters)->firstWhere('key', $key)['label'] ?? Str::headline($key);
+            $options = collect($attributeFilters)->firstWhere('key', $key)['options'] ?? [];
+            // Show each value as the admin wrote the option ("Spring/Summer"), not as stored (lowercase).
+            $shown = array_map(fn (string $value): string => collect($options)->first(fn (string $option): bool => mb_strtolower($option) === $value) ?? Str::ucfirst($value), $values);
+            $attributeChips['a_'.$key] = $label.': '.implode(', ', $shown);
+        }
+
         $chips = array_diff_key(array_filter([
+            ...$attributeChips,
+            'cert' => $filters->certification === '' ? null : $filters->certification,
             'category' => $filters->category === '' ? null : ($selectedCategory->name ?? $filters->category),
             'supplier' => $filters->supplier === '' ? null : ($supplier->display_name ?? $filters->supplier),
             'offering' => $filters->offering?->getLabel(),
@@ -111,6 +125,8 @@ final class ProductIndexController
             ], $search->categoryTree()),
             'offeringTypes' => OfferingType::cases(),
             'origins' => $origins,
+            'attributeFilters' => $attributeFilters,
+            'certifications' => $search->certifications(),
             'filters' => $query,
             'appliedFilters' => $filters->toQuery(),
             'chips' => $chips,

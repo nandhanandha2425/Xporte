@@ -18,7 +18,7 @@ class Category extends Model
     protected $table = 'categories';
 
     /** @var list<string> */
-    protected $fillable = ['parent_id', 'name', 'slug', 'description', 'icon', 'image_path', 'sort_order', 'is_active', 'is_featured', 'default_gst_rate', 'default_hsn_code', 'seo_title', 'seo_description'];
+    protected $fillable = ['parent_id', 'name', 'slug', 'description', 'icon', 'image_path', 'sort_order', 'is_active', 'is_featured', 'default_gst_rate', 'default_hsn_code', 'seo_title', 'seo_description', 'filter_attributes'];
 
     /** @return array<string, string> */
     protected function casts(): array
@@ -28,6 +28,7 @@ class Category extends Model
             'is_featured' => 'boolean',
             'default_gst_rate' => 'decimal:2',
             'sort_order' => 'integer',
+            'filter_attributes' => 'array',
         ];
     }
 

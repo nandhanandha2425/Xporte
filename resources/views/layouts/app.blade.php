@@ -35,6 +35,7 @@
         'Buyers' => [
             [route('storefront.products.index'), 'All products'],
             [route('storefront.categories.index'), 'Categories'],
+            [route('storefront.suppliers.index'), 'Suppliers'],
             [route('storefront.quote'), 'Request a quote'],
             ...($hasWishlist ? [[route('storefront.wishlist'), 'Wishlist']] : []),
         ],
@@ -176,6 +177,7 @@
                         </details>
                     @endif
                     <a href="{{ route('storefront.products.index') }}" @if (request()->routeIs('storefront.products.index')) aria-current="page" @endif class="storefront-nav-link" wire:navigate.hover>All products</a>
+                    <a href="{{ route('storefront.suppliers.index') }}" @if (request()->routeIs('storefront.suppliers.*')) aria-current="page" @endif class="storefront-nav-link" wire:navigate.hover>Suppliers</a>
                     @foreach (\App\Enums\OfferingType::cases() as $sourcingType)
                         <a href="{{ route('storefront.offerings.show', ['offering' => $sourcingType->slug()]) }}" @if ($offeringSlug === $sourcingType->slug()) aria-current="page" @endif class="storefront-nav-link" wire:navigate.hover>{{ $sourcingType->getLabel() }}</a>
                     @endforeach

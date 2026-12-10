@@ -6,7 +6,9 @@ use App\Filament\Admin\Resources\CategoryResource\Pages\ListCategories;
 use App\Models\Category;
 use App\Settings\TaxSettings;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -36,6 +38,20 @@ class CategoryResource extends Resource
                 ->options(fn (): array => array_combine(app(TaxSettings::class)->gst_rates, app(TaxSettings::class)->gst_rates)),
             TextInput::make('default_hsn_code')->label('Default HSN code')->regex('/^\d{4,8}$/'),
             Textarea::make('description')->maxLength(4000)->columnSpanFull(),
+            Repeater::make('filter_attributes')
+                ->label('Buyer filters (top-level categories)')
+                ->helperText('Filters shown on this category and its subcategories, such as Material or Fit. Suppliers fill them in as specifications with the same name, e.g. "Material: Cotton, Linen"; buyers then filter by the options you list.')
+                ->schema([
+                    TextInput::make('label')->label('Filter name')->required()->maxLength(40)->distinct(),
+                    TagsInput::make('options')->label('Options')->required()->placeholder('Add an option and press Enter'),
+                ])
+                ->columns(2)
+                ->maxItems(10)
+                ->defaultItems(0)
+                ->addActionLabel('Add filter')
+                ->itemLabel(fn (array $state): ?string => $state['label'] ?? null)
+                ->collapsible()
+                ->columnSpanFull(),
             TextInput::make('sort_order')->integer()->minValue(0)->default(0),
             Toggle::make('is_active')->default(true),
             Toggle::make('is_featured'),

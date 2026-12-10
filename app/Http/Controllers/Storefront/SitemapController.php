@@ -43,7 +43,7 @@ final class SitemapController
             $xml->endElement();
         };
 
-        foreach (['home', 'storefront.products.index', 'storefront.categories.index', 'storefront.become-supplier', 'storefront.about', 'storefront.faqs', 'storefront.contact'] as $route) {
+        foreach (['home', 'storefront.products.index', 'storefront.categories.index', 'storefront.suppliers.index', 'storefront.become-supplier', 'storefront.about', 'storefront.faqs', 'storefront.contact'] as $route) {
             $add(route($route));
         }
         foreach (OfferingType::cases() as $type) {

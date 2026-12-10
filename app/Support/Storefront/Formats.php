@@ -40,6 +40,23 @@ final class Formats
         return (string) Number::format($value, locale: 'en_IN');
     }
 
+    /** "India" for "IN", or the code itself when it is not a known country. */
+    public static function country(string $code): string
+    {
+        return \Locale::getDisplayRegion('und_'.strtoupper($code), 'en') ?: strtoupper($code);
+    }
+
+    /** The flag emoji for a two-letter country code (decorative; always show the country name beside it). */
+    public static function flag(string $code): string
+    {
+        $code = strtoupper($code);
+        if (preg_match('/^[A-Z]{2}$/D', $code) !== 1) {
+            return '';
+        }
+
+        return mb_chr(0x1F1E6 + ord($code[0]) - 65).mb_chr(0x1F1E6 + ord($code[1]) - 65);
+    }
+
     /** "5 December 2026", in the marketplace's display time zone (IST by default). */
     public static function date(CarbonInterface $date): string
     {

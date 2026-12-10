@@ -54,8 +54,8 @@ class DemoCatalogSeeder extends Seeder
             throw new RuntimeException('The demo catalog is for local development only.');
         }
 
-        if ($context->asSystem(fn () => Vendor::query()->where('business_email', 'like', '%@'.self::EMAIL_DOMAIN)->exists())) {
-            $this->command?->warn('The demo catalog is already present. Run `./dev artisan migrate:fresh` first to start again.');
+        if ($this->alreadySeeded($context)) {
+            $this->command?->warn('This demo catalog is already present. Run `./dev artisan migrate:fresh` first to start again.');
 
             return;
         }
@@ -70,9 +70,19 @@ class DemoCatalogSeeder extends Seeder
         $context->asSystem(fn () => $this->markup());
         $context->asSystem(fn () => $this->content());
 
+        /** @var array<string, array{0: Vendor, 1: User}> $suppliers a supplier with several products is created once */
+        $suppliers = [];
         foreach ($this->catalog() as $entry) {
-            $vendor = $context->asSystem(fn () => $this->vendor($entry['vendor'], $categories[$entry['category']]));
-            $owner = $context->asSystem(fn () => $this->supplierAccount($vendor));
+            $category = $categories[$entry['category']];
+            $name = $entry['vendor']['name'];
+            if (isset($suppliers[$name])) {
+                [$vendor, $owner] = $suppliers[$name];
+                $context->asSystem(fn () => $vendor->categories()->syncWithoutDetaching(array_values(array_unique(array_filter([$category->parent_id, $category->id])))));
+            } else {
+                $vendor = $context->asSystem(fn () => $this->vendor($entry['vendor'], $category));
+                $owner = $context->asSystem(fn () => $this->supplierAccount($vendor));
+                $suppliers[$name] = [$vendor, $owner];
+            }
 
             $context->forUser($owner);
             $product = $revisions->createProduct($owner, $vendor, [
@@ -108,7 +118,7 @@ class DemoCatalogSeeder extends Seeder
      * Sample FAQs, and placeholder terms and privacy pages so the content page layout can be reviewed. The placeholder
      * text says it is not real; the About page uses the built-in description until an admin publishes one.
      */
-    private function content(): void
+    protected function content(): void
     {
         $sample = '<p><strong>Sample text for local development.</strong> Replace this page with the marketplace\'s reviewed %s before launch.</p>'
             .'<h2>Quotations</h2><p>Prices on the website are indicative. A quotation states the final price, taxes and delivery terms for your quantity.</p>'
@@ -137,9 +147,26 @@ class DemoCatalogSeeder extends Seeder
         }
     }
 
-    /** A catalog moderator who approves the sample products. It has no password, so nobody can sign in as it. */
-    private function reviewer(): User
+    /** Whether this seeder's data is already in the database. */
+    protected function alreadySeeded(DatabaseContext $context): bool
     {
+        return $context->asSystem(fn () => Vendor::query()->where('business_email', 'like', '%@'.self::EMAIL_DOMAIN)->exists());
+    }
+
+    /** The folder under database/ that holds this seeder's photos. */
+    protected function photoDirectory(): string
+    {
+        return 'seeders/demo';
+    }
+
+    /** A catalog moderator who approves the sample products. It has no password, so nobody can sign in as it. */
+    protected function reviewer(): User
+    {
+        $existing = User::query()->where('email', 'catalog.reviewer@'.self::EMAIL_DOMAIN)->first();
+        if ($existing instanceof User) {
+            return $existing;
+        }
+
         $user = new User(['name' => 'Demo catalog reviewer', 'email' => 'catalog.reviewer@'.self::EMAIL_DOMAIN]);
         $user->forceFill([
             'account_type' => AccountType::Staff,
@@ -152,29 +179,11 @@ class DemoCatalogSeeder extends Seeder
     }
 
     /** @return array<string, Category> Subcategories by slug, each with its parent. */
-    private function categories(): array
+    protected function categories(): array
     {
-        $tree = [
-            ['Bags & Textiles', 'Cotton, canvas and jute bags, pouches and textile goods.', '42022220', [
-                ['Tote Bags', 'Canvas and cotton tote bags for retail and gifting.'],
-                ['Pouches', 'Drawstring and zip pouches.'],
-            ]],
-            ['Packaging', 'Boxes, mailers and protective packaging for shipping and retail.', '48191010', [
-                ['Corrugated Boxes', 'Shipping cartons and mailer boxes in kraft and white board.'],
-                ['Paper Bags', 'Kraft and coated paper bags.'],
-            ]],
-            ['Drinkware', 'Bottles, flasks, tumblers and mugs.', '96170019', [
-                ['Steel Bottles', 'Single and double-wall stainless steel bottles.'],
-                ['Mugs & Tumblers', 'Ceramic mugs and insulated tumblers.'],
-            ]],
-            ['Industrial Supplies', 'Bearings, fasteners and power-transmission parts.', '84821011', [
-                ['Bearings', 'Ball, roller and pillow-block bearings.'],
-                ['Fasteners', 'Bolts, nuts, washers and shaft collars.'],
-            ]],
-        ];
-
         $subcategories = [];
-        foreach ($tree as $order => [$name, $description, $hsn, $children]) {
+        foreach ($this->categoryTree() as $order => $entry) {
+            [$name, $description, $hsn, $children] = $entry;
             $parent = Category::query()->create([
                 'name' => $name,
                 'slug' => Str::slug($name),
@@ -184,6 +193,7 @@ class DemoCatalogSeeder extends Seeder
                 'is_featured' => true,
                 'default_gst_rate' => '18',
                 'default_hsn_code' => $hsn,
+                'filter_attributes' => $entry[4] ?? null,
             ]);
             foreach ($children as $childOrder => [$childName, $childDescription]) {
                 $child = Category::query()->create([
@@ -203,8 +213,35 @@ class DemoCatalogSeeder extends Seeder
         return $subcategories;
     }
 
+    /**
+     * Top-level categories with their subcategories: [name, description, HSN code, [[child, description]…], filters?].
+     *
+     * @return list<array{0: string, 1: string, 2: string, 3: list<array{0: string, 1: string}>, 4?: list<array{label: string, options: list<string>}>}>
+     */
+    protected function categoryTree(): array
+    {
+        return [
+            ['Bags & Textiles', 'Cotton, canvas and jute bags, pouches and textile goods.', '42022220', [
+                ['Tote Bags', 'Canvas and cotton tote bags for retail and gifting.'],
+                ['Pouches', 'Drawstring and zip pouches.'],
+            ]],
+            ['Packaging', 'Boxes, mailers and protective packaging for shipping and retail.', '48191010', [
+                ['Corrugated Boxes', 'Shipping cartons and mailer boxes in kraft and white board.'],
+                ['Paper Bags', 'Kraft and coated paper bags.'],
+            ]],
+            ['Drinkware', 'Bottles, flasks, tumblers and mugs.', '96170019', [
+                ['Steel Bottles', 'Single and double-wall stainless steel bottles.'],
+                ['Mugs & Tumblers', 'Ceramic mugs and insulated tumblers.'],
+            ]],
+            ['Industrial Supplies', 'Bearings, fasteners and power-transmission parts.', '84821011', [
+                ['Bearings', 'Ball, roller and pillow-block bearings.'],
+                ['Fasteners', 'Bolts, nuts, washers and shaft collars.'],
+            ]],
+        ];
+    }
+
     /** A 12% marketplace markup, unless an active global rule already exists. */
-    private function markup(): void
+    protected function markup(): void
     {
         if (MarkupRule::query()->where('scope', MarkupScope::Global)->where('is_active', true)->exists()) {
             return;
@@ -221,7 +258,7 @@ class DemoCatalogSeeder extends Seeder
     }
 
     /** @param array{name: string, type: BusinessType, since: int, verified: bool, city: string, state: string, pincode: string, about: string} $profile */
-    private function vendor(array $profile, Category $category): Vendor
+    protected function vendor(array $profile, Category $category): Vendor
     {
         $slug = Str::slug($profile['name']);
         $vendor = new Vendor([
@@ -251,7 +288,7 @@ class DemoCatalogSeeder extends Seeder
         return $vendor;
     }
 
-    private function supplierAccount(Vendor $vendor): User
+    protected function supplierAccount(Vendor $vendor): User
     {
         $user = new User(['name' => $vendor->company_name.' (demo)', 'email' => 'owner.'.$vendor->slug.'@'.self::EMAIL_DOMAIN]);
         $user->forceFill([
@@ -264,9 +301,9 @@ class DemoCatalogSeeder extends Seeder
         return $user->fresh() ?? $user;
     }
 
-    private function photo(string $file): UploadedFile
+    protected function photo(string $file): UploadedFile
     {
-        $path = database_path('seeders/demo/'.$file);
+        $path = database_path($this->photoDirectory().'/'.$file);
         $copy = tempnam(sys_get_temp_dir(), 'demo-photo');
         if ($copy === false || ! copy($path, $copy)) {
             throw new RuntimeException("Could not read the demo photo {$file}.");
@@ -275,7 +312,7 @@ class DemoCatalogSeeder extends Seeder
         return new UploadedFile($copy, $file, 'image/jpeg', null, true);
     }
 
-    private function assertScannedClean(DatabaseContext $context, Media $photo, string $file): void
+    protected function assertScannedClean(DatabaseContext $context, Media $photo, string $file): void
     {
         $status = $context->asSystem(fn () => Media::query()->whereKey($photo->id)->value('moderation_status'));
 
@@ -302,7 +339,7 @@ class DemoCatalogSeeder extends Seeder
      *     category: string, photo: string, alt: string, featured: bool, product: array<string, mixed>
      * }>
      */
-    private function catalog(): array
+    protected function catalog(): array
     {
         return [
             [

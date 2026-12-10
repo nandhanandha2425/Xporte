@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Models\User;
 use App\Support\Database\Dialect;
 use Database\Seeders\DemoCatalogSeeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\RefreshDatabaseWithCatalog;
 use Tests\Support\SiteCrawler;
@@ -101,6 +102,29 @@ it('shows each sourcing type on its own page', function () {
     $this->get('/products?offering=pre_order')->assertOk(); // the listing filter still works
 });
 
+it('lists every supplier as a card that opens their products', function () {
+    $page = $this->get('/suppliers')->assertOk()
+        ->assertSee(['Suppliers', '4 suppliers', 'Coastal Weaves', 'Greenfold Packaging', 'Orbit Precision Components', 'Sundial Housewares', 'Verified', 'View products', 'India'])
+        ->assertSee('<link rel="canonical" href="'.route('storefront.suppliers.index').'">', false);
+    $html = (string) $page->getContent();
+
+    // Each card links to the supplier profile and shows a photo of one of their own products as its cover.
+    foreach (CatalogVendor::query()->get(['vendor_id', 'slug']) as $vendor) {
+        expect($html)->toContain('href="'.route('storefront.suppliers.show', ['slug' => $vendor->slug]).'"');
+        $own = collect(CatalogProduct::query()->where('vendor_id', $vendor->vendor_id)->get(['images']))->pluck('images')->flatten(1)->pluck('url');
+        expect($own->contains(fn (string $url): bool => str_contains($html, 'src="'.$url.'"')))->toBeTrue("cover for {$vendor->slug}");
+    }
+    // Verified suppliers come first.
+    expect(strpos($html, 'Sundial Housewares'))->toBeGreaterThan(strpos($html, 'Orbit Precision Components'));
+
+    // The company video is not loaded until someone presses play.
+    $withVideo = CatalogVendor::query()->firstOrFail();
+    DB::table('catalog_vendors')->where('vendor_id', $withVideo->vendor_id)->update(['youtube_video_id' => 'AbCdEfGh123']);
+    $this->get('/suppliers')->assertSee('data-supplier-video="AbCdEfGh123"', false)->assertDontSee('youtube-nocookie.com/embed/AbCdEfGh123', false);
+
+    $this->get('/suppliers?page=9')->assertOk()->assertSee('No suppliers yet');
+});
+
 it('shows supplier profiles with their products and links to them from product pages', function () {
     $supplier = CatalogVendor::query()->where('display_name', 'Coastal Weaves')->sole();
 
@@ -170,7 +194,7 @@ it('lists only published products, suppliers and pages in the sitemap (UX-01)', 
     };
 
     $expected = [
-        route('home'), route('storefront.products.index'), route('storefront.categories.index'), route('storefront.become-supplier'),
+        route('home'), route('storefront.products.index'), route('storefront.categories.index'), route('storefront.suppliers.index'), route('storefront.become-supplier'),
         route('storefront.about'), route('storefront.faqs'), route('storefront.contact'),
         route('storefront.terms'), route('storefront.privacy'), // the demo catalog publishes sample versions
         url('/white-labeling'), url('/pre-order'), url('/ready-to-ship'),

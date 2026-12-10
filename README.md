@@ -47,6 +47,18 @@ Each product goes through the real upload scan, approval and publishing steps, s
 (`./dev up`). The seeder also adds sample FAQs and placeholder Terms and Privacy pages, which say they are not real.
 It refuses to run in production and skips itself if the demo suppliers already exist.
 
+For the fashion sourcing catalog (Leather Garments, Knitwear, Outerwear, Apparel, Bags & Accessories, with category
+filters, six suppliers and eleven products) run:
+
+```sh
+./dev artisan db:seed --class=FashionCatalogSeeder
+```
+
+It can run on top of the first sample catalog: that catalog's products, suppliers and categories are then hidden from
+the storefront. Buyer filters (material, fit, season…) are set per top-level category in the admin panel under
+Categories; suppliers fill them in as product specifications with the same names, for example "Material: Cotton, Linen".
+After pulling this change, run `./dev artisan migrate` and `./dev artisan catalog:rebuild`.
+
 ### Customer website and public API
 
 The website (http://127.0.0.1:8080) has the home page, all products, categories (`/categories`, `/categories/{slug}`),

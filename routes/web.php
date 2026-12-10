@@ -19,6 +19,7 @@ use App\Http\Controllers\Storefront\QuoteController;
 use App\Http\Controllers\Storefront\QuoteSubmissionController;
 use App\Http\Controllers\Storefront\RobotsController;
 use App\Http\Controllers\Storefront\SitemapController;
+use App\Http\Controllers\Storefront\SupplierIndexController;
 use App\Http\Controllers\Storefront\SupplierShowController;
 use App\Http\Controllers\Storefront\WishlistController;
 use App\Livewire\Storefront\Account\Profile;
@@ -40,6 +41,7 @@ Route::get('/products', ProductIndexController::class)->name('storefront.product
 Route::get('/products/{slug}', ProductShowController::class)->name('storefront.products.show');
 Route::get('/categories', CategoryIndexController::class)->name('storefront.categories.index');
 Route::get('/categories/{slug}', ProductIndexController::class)->name('storefront.categories.show');
+Route::get('/suppliers', SupplierIndexController::class)->name('storefront.suppliers.index');
 Route::get('/suppliers/{slug}', SupplierShowController::class)->name('storefront.suppliers.show');
 // The sourcing-type pages: /white-labeling, /pre-order and /ready-to-ship.
 Route::get('/{offering}', ProductIndexController::class)

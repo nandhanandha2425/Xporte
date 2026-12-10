@@ -117,7 +117,7 @@ class AppServiceProvider extends ServiceProvider
         // actor for the whole process. Every row-level security policy then evaluates to false, so the first write
         // fails with "new row violates row-level security policy" - which is what `artisan migrate` hit in the
         // settings migration, because it resolves the connection while the framework is still booting.
-        foreach ($this->app['db']->getConnections() as $name => $connection) {
+        foreach ($this->app->make('db')->getConnections() as $name => $connection) {
             if ($context()->handles($name)) {
                 $context()->applyTo($connection);
             }

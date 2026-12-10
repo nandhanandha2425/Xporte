@@ -187,6 +187,12 @@ The demo product photos (`database/seeders/demo/*.jpg`) and the default home her
 logos or real brands. The hero image is shown only while no home banner is set in the admin panel. Replace both with
 licensed photography before launch.
 
+`FashionCatalogSeeder` (extends `DemoCatalogSeeder`) adds the five fashion categories with their buyer filters, six
+fictional suppliers and eleven products. Its images (`database/seeders/fashion/*.jpg`) are flat illustrations drawn by
+`database/seeders/fashion/generate-images.py` (SVG, rendered with Chromium and converted with ImageMagick): original
+artwork, no photographs, logos, text or people, and no third-party assets. Replace them with product photography
+before launch. No package was added.
+
 ## Phase 4 site pages (2026-12-07)
 
 The storefront pages and API use the existing application dependencies.

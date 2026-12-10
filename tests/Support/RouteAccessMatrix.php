@@ -45,6 +45,7 @@ final class RouteAccessMatrix
             'storefront.categories.index' => self::everyone('200'),
             'storefront.categories.show' => self::everyone('404'),
             'storefront.offerings.show' => self::everyone('200'),
+            'storefront.suppliers.index' => self::everyone('200'),
             'storefront.suppliers.show' => self::everyone('404'),
             'storefront.quote' => self::everyone('200'),
             'storefront.quote.store' => self::outcomes('403', ['302 /' => self::BUYERS]),

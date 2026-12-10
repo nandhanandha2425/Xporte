@@ -4,7 +4,7 @@
      * @var list<\App\Domain\Catalog\PublicCategoryData> $categories
      * @var \Illuminate\Pagination\LengthAwarePaginator $products
      */
-    $breadcrumbs = [['Home', route('home')], [$supplier->name, null]];
+    $breadcrumbs = [['Home', route('home')], ['Suppliers', route('storefront.suppliers.index')], [$supplier->name, null]];
     $kind = $supplier->businessType?->getLabel() ?? 'Supplier';
     $description = \Illuminate\Support\Str::limit(
         $supplier->description ?? $supplier->name.' is a '.\Illuminate\Support\Str::lower($kind).' on the marketplace. Browse their products and request a quotation through our team.',

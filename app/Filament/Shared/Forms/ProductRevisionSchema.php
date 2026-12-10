@@ -2,6 +2,7 @@
 
 namespace App\Filament\Shared\Forms;
 
+use App\Domain\Catalog\FilterAttributes;
 use App\Domain\Moderation\QuarantineUploads;
 use App\Domain\Products\RevisionService;
 use App\Enums\ChargeBasis;
@@ -503,9 +504,11 @@ final class ProductRevisionSchema
             Repeater::make('specifications')
                 ->schema([
                     TextInput::make('group')->placeholder('Optional group')->maxLength(60),
-                    TextInput::make('name')->label('Specification')->required()->maxLength(80)->rule(new NoContactInfo),
+                    TextInput::make('name')->label('Specification')->required()->maxLength(80)->rule(new NoContactInfo)
+                        ->datalist(fn (): array => FilterAttributes::knownLabels()),
                     TextInput::make('value')->required()->maxLength(200)->rule(new NoContactInfo),
                 ])
+                ->helperText('Buyers can filter by specifications such as Material, Fit or Season. Use those names and separate several values with commas, e.g. Material: Cotton, Linen.')
                 ->columns(3)
                 ->defaultItems(0),
             Repeater::make('variants')

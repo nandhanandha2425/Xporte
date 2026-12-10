@@ -22,7 +22,7 @@ class CatalogProduct extends CatalogModel
     use HasJsonDefaults;
 
     /** @var array<string, mixed> JSON columns MySQL cannot default in the schema. */
-    protected array $jsonDefaults = ['certifications' => [], 'tags' => [], 'specifications' => [], 'variants' => [], 'images' => [], 'offering_types' => []];
+    protected array $jsonDefaults = ['certifications' => [], 'tags' => [], 'specifications' => [], 'variants' => [], 'images' => [], 'offering_types' => [], 'attributes' => []];
 
     protected $table = 'catalog_products';
 
@@ -46,6 +46,7 @@ class CatalogProduct extends CatalogModel
             'variants' => 'array',
             'images' => 'array',
             'offering_types' => 'array',
+            'attributes' => 'array',
             'price_min' => 'decimal:2',
             'price_max' => 'decimal:2',
             'min_moq' => 'integer',

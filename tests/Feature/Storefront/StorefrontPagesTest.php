@@ -50,7 +50,7 @@ beforeEach(function () {
 function demoCatalogPages(array $slugs): array
 {
     $pages = [
-        '/', '/products', '/products?q=tote&verified=1&sort=moq', '/request-quote', '/categories',
+        '/', '/products', '/products?q=tote&verified=1&sort=moq', '/request-quote', '/categories', '/suppliers',
         '/white-labeling', '/pre-order', '/ready-to-ship', '/become-a-supplier', '/about', '/terms', '/privacy', '/faqs',
         '/contact', '/sitemap.xml', '/robots.txt',
         '/api/v1/categories', '/api/v1/products', '/api/v1/products?offering=pre_order&sort=price_asc', '/api/v1/search/suggest?q=bag',

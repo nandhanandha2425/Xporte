@@ -31,6 +31,32 @@ final class ProductSearch
             ->get(CatalogCategory::COLUMNS);
     }
 
+    /**
+     * The attribute filters for a category (its top-level category's list), or none without a category.
+     *
+     * @return list<array{key: string, label: string, options: list<string>}>
+     */
+    public function attributeFilters(?CatalogCategory $category): array
+    {
+        return FilterAttributes::definitions($category, $this->categories());
+    }
+
+    /** @return list<string> certifications on published products, most common first (at most 30) */
+    public function certifications(): array
+    {
+        $counts = [];
+        foreach (CatalogProduct::query()->select(['product_id', 'certifications'])->limit(2000)->get() as $product) {
+            foreach ((array) $product->certifications as $certification) {
+                if (is_string($certification) && trim($certification) !== '') {
+                    $counts[trim($certification)] = ($counts[trim($certification)] ?? 0) + 1;
+                }
+            }
+        }
+        arsort($counts);
+
+        return array_slice(array_map('strval', array_keys($counts)), 0, 30);
+    }
+
     public function category(string $slug): ?CatalogCategory
     {
         return $slug === '' ? null : $this->categories()->firstWhere('slug', $slug);
@@ -84,6 +110,17 @@ final class ProductSearch
         }
         if ($filters->origin !== '') {
             $products->where('country_of_origin', $filters->origin);
+        }
+        if ($filters->certification !== '') {
+            $products->whereJsonContains('certifications', $filters->certification);
+        }
+        // Each attribute matches when the product has any one of the chosen values; every chosen attribute must match.
+        foreach ($filters->attributes as $key => $values) {
+            $products->where(function (Builder $matches) use ($key, $values): void {
+                foreach ($values as $value) {
+                    $matches->orWhereJsonContains('attributes->'.$key, $value);
+                }
+            });
         }
         if ($filters->verified) {
             $products->where('is_verified_supplier', true);
