@@ -32,9 +32,11 @@
                 </div>
             </div>
         @else
-            <ul class="grid gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <ul data-product-grid class="grid gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
                 @foreach ($groups as $group)
-                    @php($category = $group['category'])
+                    @php
+                        $category = $group['category'];
+                    @endphp
                     <li class="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
                         <div class="flex items-start gap-3">
                             <span class="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700">
@@ -42,7 +44,7 @@
                             </span>
                             <div class="min-w-0 flex-1">
                                 <h2 class="text-lg leading-snug font-semibold break-words text-slate-950">
-                                    <a href="{{ route('storefront.categories.show', ['slug' => $category->slug]) }}" class="hover:text-brand-800 hover:underline" wire:navigate.hover>{{ $category->name }}</a>
+                                    <a href="{{ route('storefront.categories.show', ['slug' => $category->slug]) }}" class="inline-flex min-h-11 items-center hover:text-brand-800 hover:underline md:min-h-0" wire:navigate.hover>{{ $category->name }}</a>
                                 </h2>
                                 <p class="mt-0.5 text-sm text-slate-600">{{ $formatCount($group['count']) }}</p>
                             </div>
@@ -65,7 +67,7 @@
                             </ul>
                         @endif
 
-                        <a href="{{ route('storefront.categories.show', ['slug' => $category->slug]) }}" class="mt-auto inline-flex min-h-11 items-center gap-2 self-start pt-3 text-sm font-semibold text-brand-700 hover:text-brand-800 hover:underline" wire:navigate.hover>
+                        <a href="{{ route('storefront.categories.show', ['slug' => $category->slug]) }}" class="product-category-link mt-auto inline-flex min-h-11 items-center gap-2 self-start pt-3 text-sm font-semibold text-brand-700 hover:text-brand-800 hover:underline" wire:navigate.hover>
                             View all in {{ $category->name }}
                             @svg('heroicon-o-arrow-right', 'size-4 shrink-0', ['aria-hidden' => 'true'])
                         </a>

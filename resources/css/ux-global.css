@@ -1,0 +1,379 @@
+/* Site-wide UX polish (scroll progress, transitions, toasts...). Owned by the global-UX workstream.
+   Everything here is presentation only. Per-element values (progress, positions) are set from ux-global.js with
+   element.style.setProperty, because the content security policy forbids style attributes. Motion only animates
+   transform and opacity, and every animation is switched off for people who prefer reduced motion. */
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Reading progress: a slim brand line. Fixed to the top of the screen on phones; on wide screens (where the header
+   sticks) ux-global.js moves it to sit right under the header with --ux-bar-y.
+   --------------------------------------------------------------------------------------------------------------- */
+.ux-scroll-progress {
+    position: fixed;
+    inset-inline: 0;
+    top: 0;
+    z-index: 40;
+    height: 3px;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(var(--ux-bar-y, 0px));
+    transition: opacity 250ms ease;
+}
+
+.ux-scroll-progress[data-active] {
+    opacity: 1;
+}
+
+.ux-scroll-progress-bar {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, var(--color-brand-500), var(--color-brand-700));
+    border-radius: 0 3px 3px 0;
+    box-shadow: 0 0 10px rgb(254 88 2 / 45%);
+    transform: scaleX(var(--ux-progress, 0));
+    transform-origin: left;
+}
+
+/* Out of the way while the category menu is open on top of the page. */
+body:has(details[data-mega-menu][open]) .ux-scroll-progress {
+    opacity: 0;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Page loading line: shown (after a short delay) while the next page loads, for normal links and wire:navigate.
+   Livewire's own blue progress bar is hidden so only the brand one shows.
+   --------------------------------------------------------------------------------------------------------------- */
+#nprogress {
+    display: none !important;
+}
+
+.ux-page-loader {
+    position: fixed;
+    inset-inline: 0;
+    top: 0;
+    z-index: 60;
+    height: 3px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 300ms ease 150ms;
+}
+
+.ux-page-loader[data-loading] {
+    opacity: 1;
+    transition-delay: 0ms;
+}
+
+.ux-page-loader > span {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, var(--color-brand-500), #ff9a5a, var(--color-brand-600));
+    box-shadow: 0 0 12px rgb(254 88 2 / 55%);
+    transform: scaleX(var(--ux-load, 0));
+    transform-origin: left;
+    transition: transform 400ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Back to top: appears after scrolling down; its ring fills with the reading progress.
+   --------------------------------------------------------------------------------------------------------------- */
+.ux-back-to-top {
+    position: fixed;
+    right: 1rem;
+    bottom: calc(var(--storefront-mobile-nav-height, 64px) + env(safe-area-inset-bottom, 0px) + 1rem);
+    z-index: 40;
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border: 3px solid transparent;
+    border-radius: 9999px;
+    color: #fff;
+    cursor: pointer;
+    background:
+        linear-gradient(#0f172a, #0f172a) padding-box,
+        conic-gradient(var(--color-brand-500) calc(var(--ux-progress, 0) * 360deg), rgb(148 163 184 / 45%) 0) border-box;
+    box-shadow: 0 14px 30px -14px rgb(7 26 46 / 70%);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(14px) scale(0.85);
+    transition:
+        opacity 250ms ease,
+        transform 350ms cubic-bezier(0.34, 1.56, 0.64, 1),
+        visibility 0s linear 350ms;
+}
+
+.ux-back-to-top[data-visible] {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition:
+        opacity 250ms ease,
+        transform 350ms cubic-bezier(0.34, 1.56, 0.64, 1),
+        visibility 0s;
+}
+
+.ux-back-to-top svg {
+    transition: transform 250ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.ux-back-to-top:hover svg {
+    transform: translateY(-3px);
+}
+
+.ux-back-to-top:active {
+    scale: 0.92;
+}
+
+.storefront-product-layout .ux-back-to-top {
+    bottom: calc(var(--storefront-mobile-nav-height, 64px) + 64px + env(safe-area-inset-bottom, 0px) + 1rem);
+}
+
+/* Hidden while a dialog (quotation form, filters) is open. */
+html:has(dialog:modal) .ux-back-to-top {
+    opacity: 0;
+    visibility: hidden;
+}
+
+@media (width >= 40rem) {
+    .ux-back-to-top,
+    .storefront-product-layout .ux-back-to-top {
+        right: 1.5rem;
+        bottom: 1.5rem;
+    }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Toasts: rise in with a little spring, show a countdown line, and fade out just before app.js removes them (4s).
+   The selector is more specific than app.css so it wins regardless of order.
+   --------------------------------------------------------------------------------------------------------------- */
+.storefront-toasts > .storefront-toast {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgb(255 255 255 / 8%);
+    box-shadow:
+        0 18px 40px -16px rgb(7 26 46 / 65%),
+        0 0 0 1px rgb(15 23 42 / 6%);
+}
+
+.storefront-toasts > .storefront-toast::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--color-brand-500), var(--color-brand-200));
+    transform-origin: left;
+    transform: scaleX(0);
+}
+
+/* Flash messages from the server slide down into place. */
+.ux-flash > p {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Mobile tab bar: a pill slides to the tab that is current (or just tapped).
+   --------------------------------------------------------------------------------------------------------------- */
+.ux-tab-indicator {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 2rem;
+    height: 3px;
+    border-radius: 0 0 3px 3px;
+    background: linear-gradient(90deg, var(--color-brand-500), var(--color-brand-700));
+    pointer-events: none;
+    opacity: 0;
+    transform: translateX(var(--ux-tab-x, 0px));
+}
+
+.ux-tab-indicator[data-visible] {
+    opacity: 1;
+}
+
+.storefront-mobile-nav a[data-ux-pending] {
+    color: var(--color-brand-800);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Press feedback (the focus ring itself is app.css's brand outline, left as it is).
+   Smooth in-page anchors: ux-global.js keeps the sticky header's height clear (scroll-padding-top) and switches
+   smooth scrolling on only for the jump itself.
+   --------------------------------------------------------------------------------------------------------------- */
+:where(button, [role='button'], a.storefront-cta, a[data-quote-trigger], .storefront-action):not(:disabled, [role='option'], [role='tab']):active {
+    scale: 0.97;
+}
+
+/* Sections that rise in as they scroll into view (only those without their own reveal; set up by ux-global.js). */
+.ux-reveal {
+    transition:
+        opacity 700ms ease,
+        transform 800ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.ux-reveal:not([data-ux-in]) {
+    opacity: 0;
+    transform: translateY(28px);
+}
+
+@media print {
+    .ux-reveal:not([data-ux-in]) {
+        opacity: 1;
+        transform: none;
+    }
+
+    .ux-scroll-progress,
+    .ux-page-loader,
+    .ux-back-to-top {
+        display: none;
+    }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Motion, only when it is welcome.
+   --------------------------------------------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: no-preference) {
+    /* Full page loads cross-fade (browsers that support cross-document view transitions; others just load). */
+    @view-transition {
+        navigation: auto;
+    }
+
+    ::view-transition-old(root) {
+        animation: ux-vt-out 160ms ease-in both;
+    }
+
+    ::view-transition-new(root) {
+        animation: ux-vt-in 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+
+    @keyframes ux-vt-out {
+        to {
+            opacity: 0;
+        }
+    }
+
+    @keyframes ux-vt-in {
+        from {
+            opacity: 0;
+        }
+    }
+
+    html[data-ux-smooth-scroll] {
+        scroll-behavior: smooth;
+    }
+
+    .ux-tab-indicator[data-ready] {
+        transition:
+            transform 420ms cubic-bezier(0.34, 1.3, 0.64, 1),
+            opacity 200ms ease;
+    }
+
+    .storefront-mobile-nav a[aria-current='page'] svg,
+    .storefront-mobile-nav a[data-ux-pending] svg {
+        animation: ux-tab-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes ux-tab-pop {
+        0% {
+            transform: scale(0.8);
+        }
+        60% {
+            transform: scale(1.12);
+        }
+    }
+
+    .storefront-toasts > .storefront-toast {
+        animation: ux-toast 4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+
+    .storefront-toasts > .storefront-toast::after {
+        animation: ux-toast-timer 3.6s linear both;
+    }
+
+    @keyframes ux-toast {
+        0% {
+            opacity: 0;
+            transform: translateY(16px) scale(0.94);
+        }
+        7% {
+            opacity: 1;
+            transform: translateY(-2px) scale(1.01);
+        }
+        11%,
+        90% {
+            opacity: 1;
+            transform: none;
+        }
+        100% {
+            opacity: 0;
+            transform: translateY(8px) scale(0.97);
+        }
+    }
+
+    @keyframes ux-toast-timer {
+        from {
+            transform: scaleX(1);
+        }
+    }
+
+    .ux-flash {
+        animation: ux-flash-in 500ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+
+    @keyframes ux-flash-in {
+        from {
+            opacity: 0;
+            transform: translateY(-8px);
+        }
+    }
+
+    /* The header Get Quote button (and anything marked data-magnetic) leans toward the pointer on mouse devices.
+       The transition list repeats app.css's so its hover effects keep animating. */
+    @media (hover: hover) and (pointer: fine) {
+        .storefront-cta,
+        [data-magnetic] {
+            translate: var(--ux-mx, 0px) var(--ux-my, 0px);
+        }
+
+        .storefront-cta {
+            transition:
+                transform 200ms ease,
+                box-shadow 250ms ease,
+                background-color 200ms ease,
+                translate 300ms cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        [data-magnetic]:not(.storefront-cta) {
+            transition-property: translate, color, background-color, border-color, box-shadow, transform, opacity;
+            transition-duration: 300ms;
+            transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ux-reveal:not([data-ux-in]) {
+        opacity: 1;
+        transform: none;
+    }
+
+    .ux-reveal,
+    .ux-scroll-progress,
+    .ux-page-loader,
+    .ux-page-loader > span,
+    .ux-back-to-top,
+    .ux-back-to-top[data-visible],
+    .ux-back-to-top svg {
+        transition: none;
+    }
+
+    .ux-back-to-top {
+        transform: none;
+    }
+
+    :where(button, [role='button'], a.storefront-cta, a[data-quote-trigger], .storefront-action):active,
+    .ux-back-to-top:active {
+        scale: none;
+    }
+}

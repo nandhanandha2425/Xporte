@@ -1,5 +1,5 @@
 @php
-    $control = 'h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-brand-600';
+    $control = 'h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-brand-600 lg:h-10';
 @endphp
 
 <form method="get" action="{{ $pageUrl() }}" class="space-y-5" @if ($filtersSheet) id="product-filter-form" @endif>
@@ -29,14 +29,14 @@
         @endphp
         {{-- Groups with a chosen option, and the first two, start open; the rest fold away to keep the panel short. --}}
         <details class="group border-t border-slate-100 pt-4" @if ($chosen !== [] || $loop->index < 2) open @endif>
-            <summary class="flex min-h-8 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+            <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold lg:min-h-8 [&::-webkit-details-marker]:hidden">
                 <span>{{ $attribute['label'] }}@if ($chosen !== []) <span class="ml-1 rounded-full bg-brand-50 px-1.5 py-0.5 text-xs font-bold text-brand-800">{{ count($chosen) }}</span>@endif</span>
                 @svg('heroicon-o-chevron-down', 'size-4 shrink-0 text-slate-500 transition-transform group-open:rotate-180 motion-reduce:transition-none', ['aria-hidden' => 'true'])
             </summary>
-            <div class="mt-3 grid max-h-56 gap-2.5 overflow-y-auto pr-1">
+            <div class="mt-2 grid max-h-56 overflow-y-auto pr-1 lg:mt-3 lg:gap-2.5">
                 @foreach ($attribute['options'] as $option)
-                    <label class="flex min-h-6 cursor-pointer items-center gap-2.5 text-sm text-slate-700">
-                        <input type="checkbox" name="a_{{ $attribute['key'] }}[]" value="{{ mb_strtolower($option) }}" @checked(in_array(mb_strtolower($option), $chosen, true)) class="size-4 accent-brand-700">
+                    <label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-slate-700 lg:min-h-6">
+                        <input type="checkbox" name="a_{{ $attribute['key'] }}[]" value="{{ mb_strtolower($option) }}" @checked(in_array(mb_strtolower($option), $chosen, true)) class="size-4 shrink-0 accent-brand-700">
                         {{ $option }}
                     </label>
                 @endforeach
@@ -45,14 +45,14 @@
     @endforeach
 
     @unless (in_array('offering', $fixed, true))
-    <fieldset class="space-y-2.5">
+    <fieldset class="lg:space-y-2.5">
         <legend class="mb-2.5 text-sm font-semibold">Offering type</legend>
-        <label class="flex min-h-6 cursor-pointer items-center gap-2.5 text-sm text-slate-700">
+        <label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-slate-700 lg:min-h-6">
             <input type="radio" name="offering" value="" @checked(! isset($filters['offering'])) class="size-4 accent-brand-700">
             Any offering
         </label>
         @foreach ($offeringTypes as $offering)
-            <label class="flex min-h-6 cursor-pointer items-center gap-2.5 text-sm text-slate-700">
+            <label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-slate-700 lg:min-h-6">
                 <input type="radio" name="offering" value="{{ $offering->value }}" @checked(($filters['offering'] ?? null) === $offering->value) class="size-4 accent-brand-700">
                 {{ $offering->getLabel() }}
             </label>
@@ -104,7 +104,7 @@
         </div>
     @endif
 
-    <label class="flex min-h-6 cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-800">
+    <label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-800 lg:min-h-6">
         <input type="checkbox" name="verified" value="1" @checked(isset($filters['verified'])) class="size-4 accent-brand-700">
         Verified suppliers only
     </label>

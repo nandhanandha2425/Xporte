@@ -301,9 +301,14 @@
         @endunless
     </header>
 
+    @unless ($isPreview)
+        {{-- Reading progress (ux-global.js): a slim brand line under the sticky header. --}}
+        <div class="ux-scroll-progress" data-ux-scroll-progress aria-hidden="true"><span class="ux-scroll-progress-bar"></span></div>
+    @endunless
+
     @if (session('status'))
-        <div role="status" class="border-b border-emerald-200 bg-emerald-50">
-            <p class="mx-auto max-w-7xl px-4 py-3 text-sm text-emerald-800 sm:px-6 lg:px-8">{{ session('status') }}</p>
+        <div role="status" class="ux-flash border-b border-emerald-200 bg-emerald-50">
+            <p class="mx-auto max-w-7xl px-4 py-3 text-sm text-emerald-800 sm:px-6 lg:px-8">@svg('heroicon-s-check-circle', 'size-5 shrink-0 text-emerald-600', ['aria-hidden' => 'true']){{ session('status') }}</p>
         </div>
     @endif
 
@@ -454,6 +459,10 @@
             </div>
         </dialog>
         <div id="storefront-toasts" role="status" aria-live="polite" class="storefront-toasts"></div>
+        {{-- Shown by ux-global.js once the page has scrolled down; hidden (and out of the tab order) until then. --}}
+        <button type="button" class="ux-back-to-top" data-ux-back-to-top aria-label="Back to top">
+            @svg('heroicon-o-arrow-up', 'size-5', ['aria-hidden' => 'true'])
+        </button>
     @endunless
     @if ($usesLivewire)
     <script nonce="{{ Vite::cspNonce() }}" data-navigate-once>

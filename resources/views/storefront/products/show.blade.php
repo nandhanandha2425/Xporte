@@ -85,9 +85,10 @@
                                 @foreach ($product->offerings as $option)
                                     <a
                                         href="{{ $detailUrl(['offering' => $option->type->value, 'image' => $imageIndex + 1]) }}#ordering"
+                                        data-product-offering
                                         @if ($offering?->type === $option->type) aria-current="true" @endif
                                         @class([
-                                            'inline-flex min-h-11 items-center rounded-lg border px-3 py-2 text-sm font-semibold transition-colors',
+                                            'product-filter-chip inline-flex min-h-11 items-center rounded-lg border px-3 py-2 text-sm font-semibold',
                                             'border-brand-600 bg-brand-50 text-brand-800' => $offering?->type === $option->type,
                                             'border-slate-200 bg-white text-slate-700 hover:border-slate-400 hover:text-slate-950' => $offering?->type !== $option->type,
                                         ])
@@ -142,8 +143,8 @@
                         @if ($quoteUrl !== null)
                             <div class="flex items-center gap-2">
                                 <x-storefront.wishlist-button :slug="$product->slug" :name="$product->name" labelled />
-                                <a href="{{ $quoteUrl }}" data-quote-trigger class="hidden min-h-12 items-center justify-center rounded-xl bg-brand-700 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-brand-800 md:inline-flex">
-                                    Get Quote <span aria-hidden="true" class="ml-2">↗</span>
+                                <a href="{{ $quoteUrl }}" data-quote-trigger class="product-quote-button hidden min-h-12 items-center justify-center gap-2 rounded-xl bg-brand-700 px-5 py-3 text-sm font-bold text-white hover:bg-brand-800 md:inline-flex">
+                                    Get Quote @svg('heroicon-o-arrow-up-right', 'size-4', ['aria-hidden' => 'true'])
                                 </a>
                             </div>
                         @else
@@ -162,7 +163,7 @@
     </article>
 
     @if ($quoteUrl !== null)
-        <aside aria-label="Request a quotation" class="fixed inset-x-0 bottom-[calc(var(--storefront-mobile-nav-height,4rem)+env(safe-area-inset-bottom))] z-30 border-t border-slate-200 bg-white px-4 py-2.5 shadow-[0_-8px_24px_-18px_#0f172a] md:hidden">
+        <aside aria-label="Request a quotation" class="product-quote-dock fixed inset-x-0 bottom-[calc(var(--storefront-mobile-nav-height,4rem)+env(safe-area-inset-bottom))] z-30 border-t border-brand-200 px-4 py-2.5 md:hidden">
             <div class="mx-auto flex max-w-lg items-center justify-between gap-3">
                 <div class="min-w-0">
                     <p class="truncate text-sm font-bold text-slate-950">{{ $price ?? 'Price on request' }}</p>
@@ -170,7 +171,9 @@
                         <p class="text-xs text-slate-600">per {{ $product->unit }} · indicative</p>
                     @endif
                 </div>
-                <a href="{{ $quoteUrl }}" data-quote-trigger class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-brand-700 px-5 py-2 text-sm font-bold text-white hover:bg-brand-800">Get Quote</a>
+                <a href="{{ $quoteUrl }}" data-quote-trigger class="product-quote-button inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 py-2 text-sm font-bold text-white hover:bg-brand-800">
+                    Get Quote @svg('heroicon-o-arrow-up-right', 'size-4', ['aria-hidden' => 'true'])
+                </a>
             </div>
         </aside>
     @endif

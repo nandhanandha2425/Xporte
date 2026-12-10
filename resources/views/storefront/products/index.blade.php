@@ -47,8 +47,8 @@
             <x-storefront.breadcrumbs :items="$breadcrumbs" class="mb-4" />
             @if ($landingCategory === null && $landingOffering === null)
                 <nav aria-label="Browse marketplace" class="mb-5 flex w-fit items-center rounded-xl border border-slate-200 bg-slate-50 p-1 text-sm font-semibold">
-                    <a href="{{ $pageUrl($filters) }}" aria-current="page" class="rounded-lg bg-white px-4 py-2 text-brand-800 shadow-sm">Products</a>
-                    <a href="{{ route('storefront.suppliers.index', array_intersect_key($filters, array_flip(['q', 'category', 'verified', 'certification']))) }}" class="rounded-lg px-4 py-2 text-slate-600 hover:text-brand-800" wire:navigate>Suppliers</a>
+                    <a href="{{ $pageUrl($filters) }}" aria-current="page" class="inline-flex min-h-11 items-center rounded-lg bg-white px-4 text-brand-800 shadow-sm">Products</a>
+                    <a href="{{ route('storefront.suppliers.index', array_intersect_key($filters, array_flip(['q', 'category', 'verified', 'certification']))) }}" class="inline-flex min-h-11 items-center rounded-lg px-4 text-slate-600 hover:text-brand-800" wire:navigate>Suppliers</a>
                 </nav>
             @endif
             <div class="min-w-0">
@@ -89,7 +89,7 @@
                 <ul aria-label="Subcategories" class="mt-5 flex flex-wrap gap-2">
                     @foreach ($subcategories as $subcategory)
                         <li>
-                            <a href="{{ route('storefront.categories.show', ['slug' => $subcategory->slug]) }}" class="inline-flex min-h-9 items-center rounded-full border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 transition-colors hover:border-brand-200 hover:bg-brand-50 hover:text-brand-800 motion-reduce:transition-none" wire:navigate.hover>{{ $subcategory->name }}</a>
+                            <a href="{{ route('storefront.categories.show', ['slug' => $subcategory->slug]) }}" class="product-filter-chip inline-flex min-h-11 items-center rounded-full border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 hover:border-brand-200 hover:bg-brand-50 hover:text-brand-800" wire:navigate.hover>{{ $subcategory->name }}</a>
                         </li>
                     @endforeach
                 </ul>
@@ -119,7 +119,8 @@
                 </div>
 
                 <div class="flex items-center gap-2">
-                    <button type="button" data-dialog-open="listing-filters" aria-haspopup="dialog" class="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold hover:bg-slate-100 lg:hidden">
+                    <button type="button" data-dialog-open="listing-filters" aria-haspopup="dialog" class="inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold hover:bg-slate-100 lg:hidden">
+                        @svg('heroicon-o-adjustments-horizontal', 'size-4', ['aria-hidden' => 'true'])
                         Filters
                         @if ($chips !== [])
                             <span class="rounded-full bg-brand-50 px-1.5 py-0.5 text-xs font-bold text-brand-800">{{ count($chips) }}</span>
@@ -131,20 +132,20 @@
                             <input type="hidden" name="{{ $key }}" value="{{ $value }}">
                         @endforeach
                         <label for="listing-sort" class="sr-only">Sort by</label>
-                        <select id="listing-sort" name="sort" class="h-10 max-w-[9rem] rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-900 sm:max-w-none">
+                        <select id="listing-sort" name="sort" class="h-11 max-w-[9rem] rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-900 sm:max-w-none">
                             @foreach ($sortOptions as $value => $label)
                                 <option value="{{ $value }}" @selected(($filters['sort'] ?? 'recommended') === $value)>{{ $label }}</option>
                             @endforeach
                         </select>
-                        <button type="submit" data-autosubmit-button class="h-10 cursor-pointer rounded-lg border border-slate-300 bg-white px-2.5 text-sm font-semibold hover:bg-slate-100 sm:px-3" aria-label="Apply sort">Sort</button>
+                        <button type="submit" data-autosubmit-button class="size-11 cursor-pointer rounded-lg border border-slate-300 bg-white text-sm font-semibold hover:bg-slate-100" aria-label="Apply sort">Sort</button>
                     </form>
                 </div>
             </div>
 
             @if ($chips !== [])
-                <ul aria-label="Active filters" class="mb-5 flex flex-wrap gap-2">
+                <ul aria-label="Active filters" data-product-grid class="mb-5 flex flex-wrap gap-2">
                     @foreach ($chips as $key => $label)
-                        <li><a href="{{ $pageUrl(array_diff_key($filters, [$key => true])) }}" aria-label="Remove filter {{ $label }}" class="inline-flex min-h-8 items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-3 text-xs font-semibold text-brand-800 transition-colors hover:bg-brand-100 motion-reduce:transition-none" wire:navigate>{{ $label }} <span aria-hidden="true" class="text-sm">&times;</span></a></li>
+                        <li class="min-w-0"><a href="{{ $pageUrl(array_diff_key($filters, [$key => true])) }}" aria-label="Remove filter {{ $label }}" class="product-filter-chip inline-flex min-h-11 max-w-full items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-3 text-xs font-semibold wrap-anywhere text-brand-800 hover:bg-brand-100" wire:navigate>{{ $label }} <span aria-hidden="true" class="shrink-0 text-base">&times;</span></a></li>
                     @endforeach
                 </ul>
             @endif
@@ -159,14 +160,14 @@
                         <h3 class="text-lg font-bold tracking-tight text-slate-950">{{ $filters === [] ? 'No products available yet' : 'No matching products' }}</h3>
                         <p class="mt-2 text-sm leading-6 text-slate-600">{{ $filters === [] ? 'Send a sourcing request if you already know what you need.' : 'Try a different search term or clear filters to see more products.' }}</p>
                         @if ($filters === [])
-                            <a href="{{ route('storefront.quote') }}" data-quote-trigger class="mt-5 inline-flex min-h-10 items-center rounded-lg bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800">Request a quote</a>
+                            <a href="{{ route('storefront.quote') }}" data-quote-trigger class="mt-5 inline-flex min-h-11 items-center rounded-lg bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800">Request a quote</a>
                         @else
-                            <a href="{{ $pageUrl() }}" class="mt-5 inline-flex min-h-10 items-center rounded-lg border border-slate-300 px-4 text-sm font-semibold hover:bg-slate-50" wire:navigate>Clear filters</a>
+                            <a href="{{ $pageUrl() }}" class="mt-5 inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-4 text-sm font-semibold hover:bg-slate-50" wire:navigate>Clear filters</a>
                         @endif
                     </div>
                 </div>
             @else
-                <div class="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+                <div data-product-grid class="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-4 xl:grid-cols-3">
                     @foreach ($products as $product)
                         <x-storefront.product-card :product="$product" :offering="$product->offerings[0] ?? null" :show-prices="$showPrices" :prioritize-image="$loop->first" />
                     @endforeach
@@ -181,7 +182,7 @@
     <dialog id="listing-filters" aria-labelledby="listing-filters-title" class="fixed inset-x-0 top-auto bottom-0 m-0 max-h-[85dvh] w-full max-w-none overscroll-contain rounded-t-2xl bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-950/50 lg:hidden">
         <div class="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 py-3">
             <h2 id="listing-filters-title" class="text-lg font-bold">Filters</h2>
-            <button type="button" data-dialog-close aria-label="Close filters" class="grid size-10 cursor-pointer place-items-center rounded-lg text-2xl leading-none text-slate-700 hover:bg-slate-100" autofocus>&times;</button>
+            <button type="button" data-dialog-close aria-label="Close filters" class="grid size-11 cursor-pointer place-items-center rounded-lg text-2xl leading-none text-slate-700 hover:bg-slate-100" autofocus>&times;</button>
         </div>
         <div class="px-5 py-5">
             @include('storefront.products.listing.filters', ['filterId' => 'mobile-filter', 'filtersSheet' => true])

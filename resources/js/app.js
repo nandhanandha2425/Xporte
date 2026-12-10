@@ -1,3 +1,6 @@
+import './ux-global.js';
+import './ux-products.js';
+
 function prepareQuoteForm(container) {
     container.querySelectorAll('[data-quote-destination]').forEach(updateQuoteDestination);
     container.querySelectorAll('[data-quote-turnstile]').forEach(renderQuoteChallenge);
@@ -636,8 +639,10 @@ function cardVideos() {
             frame.allow = 'autoplay';
             frame.referrerPolicy = 'strict-origin-when-cross-origin';
             // The player is 16:9; sized by the card's height it fills the 16:10 card and the sides are cropped.
-            frame.className = 'absolute top-0 left-1/2 aspect-video h-full max-w-none -translate-x-1/2 border-0 opacity-0 transition-opacity duration-500';
-            frame.addEventListener('load', () => frame.classList.replace('opacity-0', 'opacity-100'), {once: true});
+            frame.className = 'absolute top-0 left-1/2 aspect-video h-full max-w-none -translate-x-1/2 scale-[1.75] border-0 opacity-0 transition-opacity duration-700';
+            // Scaled up so the player's own title bar and logo fall outside the card, and shown a moment after it loads so
+            // the photo stays until playback has really started.
+            frame.addEventListener('load', () => setTimeout(() => frame.classList.replace('opacity-0', 'opacity-100'), 1400), {once: true});
             holder.append(frame);
         });
     }, {rootMargin: '120px 0px'});
@@ -962,3 +967,38 @@ function initReveal() {
 
 document.addEventListener('livewire:navigated', initReveal);
 initReveal();
+
+// Showroom cards on the home page lean towards the pointer. Mouse and pen only, never for reduced motion, and the
+// tilt is reset when the pointer leaves so touch scrolling is untouched.
+function initShowroomTilt() {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !window.matchMedia('(hover: hover)').matches) {
+        return;
+    }
+    document.querySelectorAll('[data-showroom-tilt]:not([data-tilt-ready])').forEach((card) => {
+        card.setAttribute('data-tilt-ready', '');
+        let frame = 0;
+        card.addEventListener('pointermove', (event) => {
+            if (event.pointerType === 'touch') {
+                return;
+            }
+            cancelAnimationFrame(frame);
+            frame = requestAnimationFrame(() => {
+                const box = card.getBoundingClientRect();
+                const x = (event.clientX - box.left) / box.width - 0.5;
+                const y = (event.clientY - box.top) / box.height - 0.5;
+                card.setAttribute('data-tilting', '');
+                card.style.setProperty('--ry', `${(x * 7).toFixed(2)}deg`);
+                card.style.setProperty('--rx', `${(-y * 7).toFixed(2)}deg`);
+            });
+        });
+        card.addEventListener('pointerleave', () => {
+            cancelAnimationFrame(frame);
+            card.removeAttribute('data-tilting');
+            card.style.removeProperty('--rx');
+            card.style.removeProperty('--ry');
+        });
+    });
+}
+
+document.addEventListener('livewire:navigated', initShowroomTilt);
+initShowroomTilt();
