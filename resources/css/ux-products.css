@@ -11,11 +11,10 @@
 @media (hover: hover) and (pointer: fine) {
     .product-card:hover {
         border-color: var(--color-slate-300);
-        box-shadow: 0 12px 28px -18px rgb(15 23 42 / 35%);
+        box-shadow: 0 22px 36px -24px rgb(15 23 42 / 42%), 0 2px 6px rgb(15 23 42 / 4%);
     }
 
-    .product-card:hover .product-card-alternate,
-    .product-card:hover .product-card-arrow {
+    .product-card:hover .product-card-alternate {
         opacity: 1;
     }
 
@@ -27,17 +26,12 @@
 
 @media (prefers-reduced-motion: no-preference) {
     .product-card {
-        transition: border-color 200ms, box-shadow 240ms, translate 220ms ease-out;
+        transition: border-color 250ms, box-shadow 380ms, translate 380ms cubic-bezier(.2, .7, .2, 1);
     }
 
     .product-card-photo,
     .product-card-alternate {
-        transition: opacity 260ms ease-out, scale 440ms cubic-bezier(.2, .65, .3, 1);
-    }
-
-    .product-card-arrow {
-        translate: 0 5px;
-        transition: opacity 180ms, translate 200ms ease-out;
+        transition: opacity 420ms ease-out, scale 900ms cubic-bezier(.2, .7, .2, 1);
     }
 
     .product-filter-chip,
@@ -59,23 +53,22 @@
     }
 
     @media (hover: hover) and (pointer: fine) {
-        .product-card:hover,
+        .product-card:hover {
+            translate: 0 -4px;
+        }
+
         .product-filter-chip:hover {
             translate: 0 -2px;
         }
 
         .product-card:hover :is(.product-card-photo, .product-card-alternate) {
-            scale: 1.045;
+            scale: 1.06;
         }
 
         @starting-style {
             .product-card:hover .product-card-alternate {
                 opacity: 0;
             }
-        }
-
-        .product-card:hover .product-card-arrow {
-            translate: 0;
         }
 
         .product-category-link:hover svg {
@@ -140,5 +133,193 @@
     @keyframes product-heart-spark {
         from { opacity: .8; scale: .55; }
         to { opacity: 0; scale: 1; }
+    }
+}
+
+/*
+ * Product card details. Sourcing chips carry a small colour dot per type; the "Get quote" pill and the photo scrim
+ * slide in on hover for mouse and pen, and stay visible on touch screens (where there is no hover).
+ */
+.product-card {
+    box-shadow: 0 1px 2px rgb(15 23 42 / 4%);
+}
+
+.product-card-chip-dot {
+    background-color: var(--color-slate-500);
+}
+
+.product-card-chip-ready_to_ship .product-card-chip-dot {
+    background-color: var(--color-emerald-600);
+}
+
+.product-card-chip-pre_order .product-card-chip-dot {
+    background-color: var(--color-sky-600);
+}
+
+.product-card-chip-white_labeling .product-card-chip-dot {
+    background-color: var(--color-brand-500);
+}
+
+.product-card-scrim {
+    background: linear-gradient(to top, rgb(2 6 23 / 34%), rgb(2 6 23 / 0%) 45%);
+    opacity: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .product-card-quote {
+        opacity: 0;
+    }
+
+    .product-card:is(:hover, :focus-within) .product-card-quote,
+    .product-card:hover .product-card-scrim {
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .product-card-scrim {
+        transition: opacity 380ms ease-out;
+    }
+
+    .product-card-quote {
+        transition: opacity 260ms ease-out, translate 420ms cubic-bezier(.2, .7, .2, 1), background-color 180ms;
+    }
+
+    .product-card-quote-icon {
+        transition: translate 200ms ease-out;
+    }
+
+    .product-card-quote:active {
+        scale: .96;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        .product-card-quote {
+            translate: 0 10px;
+        }
+
+        .product-card:is(:hover, :focus-within) .product-card-quote {
+            translate: 0;
+        }
+
+        .product-card-quote:hover .product-card-quote-icon {
+            translate: 2px -2px;
+        }
+    }
+}
+
+/*
+ * Home "Featured products". Without JavaScript the current sort tab has a static underline; once ux-products.js is
+ * ready a single underline slides between tabs (transform only), the row gets edge fades while it can scroll, and
+ * switching tabs fades the old cards out and rises the new ones in, one after another.
+ */
+@property --featured-fade-start {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --featured-fade-end {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0px;
+}
+
+.featured-tab[aria-current='true']::after {
+    position: absolute;
+    inset-inline: .75rem;
+    bottom: 0;
+    height: 2px;
+    border-radius: 9999px;
+    background: var(--color-brand-600);
+    content: '';
+}
+
+@media (min-width: 40rem) {
+    .featured-tab[aria-current='true']::after {
+        inset-inline: 1rem;
+    }
+}
+
+.featured-indicator {
+    opacity: 0;
+    transform: translateX(var(--featured-tab-x, 0px)) scaleX(var(--featured-tab-w, 0));
+    transform-origin: left center;
+}
+
+[data-featured-tabs][data-ready] .featured-indicator {
+    opacity: 1;
+}
+
+[data-featured-tabs][data-ready] .featured-tab[aria-current='true']::after {
+    opacity: 0;
+}
+
+.featured-track[data-overflowing] {
+    mask-image: linear-gradient(to right, transparent, #000 var(--featured-fade-start), #000 calc(100% - var(--featured-fade-end)), transparent);
+}
+
+.featured-track[data-fade-start] {
+    --featured-fade-start: 2.75rem;
+}
+
+.featured-track[data-fade-end] {
+    --featured-fade-end: 2.75rem;
+}
+
+.featured-progress-bar {
+    transform: scaleX(var(--featured-progress, 0));
+}
+
+/* Arrows and the progress line keep their space (no layout shift) and only show while the row can scroll. */
+:is(.featured-controls, .featured-progress):not([data-active]) {
+    visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    [data-featured-tabs][data-animate] .featured-indicator {
+        transition: transform 520ms cubic-bezier(.22, 1, .36, 1), opacity 200ms;
+    }
+
+    .featured-track {
+        transition: --featured-fade-start 300ms ease-out, --featured-fade-end 300ms ease-out;
+    }
+
+    .featured-progress-bar {
+        transition: transform 180ms ease-out;
+    }
+
+    .featured-arrow {
+        transition: background-color 180ms, border-color 180ms, color 180ms, scale 160ms ease-out;
+    }
+
+    .featured-arrow:not(:disabled):active {
+        scale: .92;
+    }
+
+    .featured-all-icon {
+        transition: translate 220ms ease-out;
+    }
+
+    .featured-all:hover .featured-all-icon {
+        translate: 3px 0;
+    }
+
+    .featured-track[data-leaving] > .featured-item {
+        opacity: 0;
+        transform: translateY(-8px) scale(.985);
+        transition: opacity 200ms ease-in, transform 240ms ease-in;
+        transition-delay: calc(var(--i, 0) * 30ms);
+    }
+
+    .featured-track[data-entering] > .featured-item {
+        animation: featured-in 640ms cubic-bezier(.2, .75, .2, 1) calc(var(--i, 0) * 75ms) both;
+    }
+
+    @keyframes featured-in {
+        from {
+            opacity: 0;
+            transform: translateY(22px);
+        }
     }
 }

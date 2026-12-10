@@ -220,5 +220,241 @@ document.addEventListener('animationend', ({target, animationName}) => {
     }
 });
 
-document.addEventListener('livewire:navigated', prepareProducts);
+// Home "Featured products". The sort tabs are plain links (they reload the page without JavaScript); here a single
+// underline slides to the chosen tab, the new cards are fetched and swapped in place (old ones fade out, new ones rise
+// in one after another), and the row gets arrows, edge fades and a progress line while it can scroll.
+const featuredSections = new WeakSet();
+let stopFeatured = null;
+
+const wait = (ms) => new Promise((resolve) => window.setTimeout(resolve, ms));
+
+function initFeatured() {
+    const section = document.querySelector('[data-featured]');
+    if (!section || featuredSections.has(section)) {
+        return;
+    }
+    featuredSections.add(section);
+    stopFeatured?.();
+
+    const tabs = section.querySelector('[data-featured-tabs]');
+    const indicator = section.querySelector('[data-featured-indicator]');
+    const track = section.querySelector('[data-featured-track]');
+    const controls = section.querySelector('[data-featured-controls]');
+    const prev = section.querySelector('[data-featured-prev]');
+    const next = section.querySelector('[data-featured-next]');
+    const progress = section.querySelector('[data-featured-progress]');
+    const progressBar = section.querySelector('[data-featured-progress-bar]');
+    const status = section.querySelector('[data-featured-status]');
+    const heading = section.querySelector('[data-featured-heading]');
+    const pages = new Map();
+    let request = 0;
+    let frame = 0;
+
+    const currentTab = () => tabs?.querySelector('[data-featured-tab][aria-current="true"]');
+
+    function moveIndicator(link) {
+        if (!indicator || !link) {
+            return;
+        }
+        const style = window.getComputedStyle(link);
+        const start = parseFloat(style.paddingLeft) || 0;
+        const end = parseFloat(style.paddingRight) || 0;
+        indicator.style.setProperty('--featured-tab-x', `${link.offsetLeft + start}px`);
+        indicator.style.setProperty('--featured-tab-w', `${Math.max(link.offsetWidth - start - end, 0)}`);
+        if (link.offsetLeft < tabs.scrollLeft || link.offsetLeft + link.offsetWidth > tabs.scrollLeft + tabs.clientWidth) {
+            tabs.scrollTo({left: link.offsetLeft - 16, behavior: motion.matches ? 'smooth' : 'auto'});
+        }
+    }
+
+    function updateRow() {
+        if (!track) {
+            return;
+        }
+        const max = track.scrollWidth - track.clientWidth;
+        const overflowing = max > 2;
+        const position = Math.abs(track.scrollLeft);
+        track.toggleAttribute('data-overflowing', overflowing);
+        track.toggleAttribute('data-fade-start', overflowing && position > 2);
+        track.toggleAttribute('data-fade-end', overflowing && position < max - 2);
+        controls?.toggleAttribute('data-active', overflowing);
+        progress?.toggleAttribute('data-active', overflowing);
+        if (prev) {
+            prev.disabled = !overflowing || position <= 2;
+        }
+        if (next) {
+            next.disabled = !overflowing || position >= max - 2;
+        }
+        progressBar?.style.setProperty('--featured-progress', overflowing
+            ? ((position + track.clientWidth) / track.scrollWidth).toFixed(4)
+            : '1');
+    }
+
+    function scheduleRow() {
+        window.cancelAnimationFrame(frame);
+        frame = window.requestAnimationFrame(updateRow);
+    }
+
+    function scrollRow(direction) {
+        const item = track.querySelector('.featured-item');
+        const gap = parseFloat(window.getComputedStyle(track).columnGap) || 0;
+        const step = item ? item.offsetWidth + gap : track.clientWidth * 0.8;
+        const perView = Math.max(1, Math.floor((track.clientWidth + gap) / step));
+        track.scrollBy({left: direction * step * perView, behavior: motion.matches ? 'smooth' : 'auto'});
+    }
+
+    function load(href) {
+        if (!pages.has(href)) {
+            const page = fetch(href, {credentials: 'same-origin', headers: {Accept: 'text/html'}})
+                .then((response) => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+                    return response.text();
+                })
+                .then((html) => new DOMParser().parseFromString(html, 'text/html'));
+            page.catch(() => pages.delete(href));
+            pages.set(href, page);
+        }
+        return pages.get(href);
+    }
+
+    function pageUrl(link) {
+        const url = new URL(link.href, window.location.href);
+        url.hash = '';
+        return url.href;
+    }
+
+    async function switchTo(link) {
+        const id = ++request;
+        const href = pageUrl(link);
+        const animate = motion.matches;
+
+        currentTab()?.removeAttribute('aria-current');
+        link.setAttribute('aria-current', 'true');
+        moveIndicator(link);
+
+        track.removeAttribute('data-entering');
+        track.setAttribute('aria-busy', 'true');
+        track.style.setProperty('min-height', `${track.offsetHeight}px`);
+        if (animate) {
+            track.setAttribute('data-leaving', '');
+        }
+
+        let page;
+        try {
+            [page] = await Promise.all([load(href), animate ? wait(260) : null]);
+        } catch {
+            if (id === request) {
+                window.location.assign(link.href);
+            }
+            return;
+        }
+        if (id !== request || !track.isConnected) {
+            return;
+        }
+
+        const fresh = page.querySelector('[data-featured-track]');
+        if (!fresh) {
+            window.location.assign(link.href);
+            return;
+        }
+        const items = [...fresh.children].map((node) => document.importNode(node, true));
+        track.removeAttribute('data-leaving');
+        track.replaceChildren(...items);
+        track.scrollLeft = 0;
+        if (animate) {
+            track.setAttribute('data-entering', '');
+            // animationend normally clears this; the timer covers a tab that was hidden mid-animation.
+            window.setTimeout(() => {
+                if (id === request) {
+                    track.removeAttribute('data-entering');
+                }
+            }, 700 + items.length * 75 + 200);
+        }
+        track.style.removeProperty('min-height');
+        track.removeAttribute('aria-busy');
+
+        const freshHeading = page.querySelector('[data-featured-heading]');
+        if (heading && freshHeading && heading.textContent !== freshHeading.textContent) {
+            heading.textContent = freshHeading.textContent;
+        }
+        if (status) {
+            status.textContent = `${link.textContent.trim()}: showing ${items.length} products`;
+        }
+        if (window.location.href !== href) {
+            window.history.replaceState(window.history.state, '', href);
+        }
+
+        prepareCardImages();
+        updateRow();
+    }
+
+    tabs?.addEventListener('click', (event) => {
+        const link = event.target instanceof Element ? event.target.closest('[data-featured-tab]') : null;
+        if (!link || !track || event.defaultPrevented || event.button !== 0
+            || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+            return;
+        }
+        event.preventDefault();
+        if (link.getAttribute('aria-current') !== 'true') {
+            switchTo(link);
+        }
+    });
+
+    // Warm the next tab's cards while the pointer or focus is on it.
+    const warm = (event) => {
+        const link = event.target instanceof Element ? event.target.closest('[data-featured-tab]') : null;
+        if (link && link.getAttribute('aria-current') !== 'true' && !navigator.connection?.saveData) {
+            load(pageUrl(link)).catch(() => {});
+        }
+    };
+    tabs?.addEventListener('pointerover', warm);
+    tabs?.addEventListener('focusin', warm);
+
+    // A saved product changes the cards, so fetched tabs are no longer current.
+    section.addEventListener('submit', () => pages.clear());
+
+    prev?.addEventListener('click', () => scrollRow(-1));
+    next?.addEventListener('click', () => scrollRow(1));
+    track?.addEventListener('scroll', scheduleRow, {passive: true});
+    track?.addEventListener('animationend', (event) => {
+        if (event.animationName === 'featured-in' && event.target === track.lastElementChild) {
+            track.removeAttribute('data-entering');
+        }
+    });
+
+    const resize = 'ResizeObserver' in window
+        ? new ResizeObserver(() => {
+            moveIndicator(currentTab());
+            scheduleRow();
+        })
+        : null;
+    if (tabs) {
+        resize?.observe(tabs);
+    }
+    if (track) {
+        resize?.observe(track);
+    }
+
+    moveIndicator(currentTab());
+    document.fonts?.ready.then(() => section.isConnected && moveIndicator(currentTab()));
+    tabs?.setAttribute('data-ready', '');
+    window.requestAnimationFrame(() => tabs?.setAttribute('data-animate', ''));
+    updateRow();
+
+    stopFeatured = () => {
+        resize?.disconnect();
+        window.cancelAnimationFrame(frame);
+        request++;
+        stopFeatured = null;
+    };
+}
+
+document.addEventListener('livewire:navigating', () => stopFeatured?.());
+
+document.addEventListener('livewire:navigated', () => {
+    prepareProducts();
+    initFeatured();
+});
 prepareProducts();
+initFeatured();
