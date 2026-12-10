@@ -47,6 +47,7 @@ final class HomeController
 
         return view('storefront.home', [
             'categories' => $categories,
+            'categoryCovers' => $this->categoryCovers($search),
             'products' => $products,
             'productSort' => $sort,
             'productSortOptions' => $sortOptions,
@@ -54,6 +55,46 @@ final class HomeController
             'collections' => $this->collections(),
             'banner' => $this->homeBanner(),
         ]);
+    }
+
+    /**
+     * One photo for each top-level category, from its own products (featured first, then newest), so every category
+     * tile shows its products rather than whichever four products the page happens to feature.
+     *
+     * @return array<string, array{url: string, width: ?int, height: ?int}> keyed by category slug
+     */
+    private function categoryCovers(ProductSearch $search): array
+    {
+        $rootOf = [];
+        $slugs = [];
+        foreach ($search->categoryTree() as $group) {
+            $slugs[$group['category']->id] = $group['category']->slug;
+            $rootOf[$group['category']->id] = $group['category']->id;
+            foreach ($group['children'] as $child) {
+                $rootOf[$child->id] = $group['category']->id;
+            }
+        }
+
+        $covers = [];
+        $products = CatalogProduct::query()->select(['product_id', 'category_id', 'subcategory_id', 'images'])
+            ->orderByDesc('is_featured')
+            ->orderByRaw(SearchDialect::orderNullsLast('published_at', 'desc'))
+            ->orderBy('product_id')
+            ->limit(300)
+            ->get();
+        foreach ($products as $product) {
+            $root = $rootOf[(int) $product->category_id] ?? $rootOf[(int) $product->subcategory_id] ?? null;
+            $image = ((array) $product->images)[0] ?? null;
+            if ($root !== null && ! isset($covers[$slugs[$root]]) && is_array($image) && is_string($image['url'] ?? null)) {
+                $covers[$slugs[$root]] = [
+                    'url' => $image['url'],
+                    'width' => isset($image['width']) ? (int) $image['width'] : null,
+                    'height' => isset($image['height']) ? (int) $image['height'] : null,
+                ];
+            }
+        }
+
+        return $covers;
     }
 
     /** @return list<array{supplier: PublicVendorData, cover: ?string}> */

@@ -14,11 +14,14 @@
     @if ($categories->isEmpty())
         <p class="mt-5 rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-600">Categories will appear as the catalog grows.</p>
     @else
-        <ul class="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {{-- Five categories fill one row on wide screens; any other number uses four columns. --}}
+        <ul @class(['mt-5 grid grid-cols-2 gap-3 sm:gap-4', 'lg:grid-cols-5' => $categories->take(8)->count() === 5, 'lg:grid-cols-4' => $categories->take(8)->count() !== 5])>
             @foreach ($categories->take(8) as $category)
                 @php
                     $slugs = collect($category->children)->pluck('slug')->prepend($category->slug)->all();
-                    $image = $products->first(fn ($product) => in_array($product->category?->slug, $slugs, true) && $product->images !== [])?->images[0] ?? null;
+                    $image = $categoryCovers[$category->slug]
+                        ?? $products->first(fn ($product) => in_array($product->category?->slug, $slugs, true) && $product->images !== [])?->images[0]
+                        ?? null;
                 @endphp
                 <li class="min-w-0">
                     <a href="{{ route('storefront.categories.show', ['slug' => $category->slug]) }}" class="group relative isolate flex aspect-[4/3] flex-col justify-end overflow-hidden rounded-xl bg-linear-to-br from-[#173e57] to-[#091d31] p-3 text-white focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white sm:aspect-[16/11] sm:p-4">

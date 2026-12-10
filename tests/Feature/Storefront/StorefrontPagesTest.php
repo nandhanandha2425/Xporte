@@ -85,7 +85,7 @@ it('shows the published catalog on the home, listing and product pages', functio
     expect($this->slugs)->toHaveCount(4);
 
     $home = $this->get('/')->assertOk()
-        ->assertSeeInOrder(['Shop by sourcing type', 'Products to explore', 'Browse categories'])
+        ->assertSeeInOrder(['Step inside the', 'Browse categories', 'Verified virtual showrooms', 'Shop by sourcing type', 'Products to explore'])
         ->assertSee([TOTE, BEARING, BOTTLE, MAILER, 'Bags &amp; Textiles', 'Industrial Supplies'], false);
 
     // Without an offering filter a card summarises the product: every offering type, the full price range and the

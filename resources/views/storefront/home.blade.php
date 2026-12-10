@@ -87,6 +87,7 @@
         </div>
     </section>
 
+    @include('storefront.partials.home-categories')
     @include('storefront.partials.home-showrooms')
     @include('storefront.partials.home-collections')
 
@@ -117,7 +118,6 @@
         </section>
     @endif
 
-    @include('storefront.partials.home-categories')
 
     <section id="how-it-works" aria-labelledby="sourcing-steps-heading" class="scroll-mt-6 border-y border-slate-200 bg-white">
         <div class="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">

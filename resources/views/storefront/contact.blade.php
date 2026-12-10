@@ -57,7 +57,7 @@
                             <input id="contact-{{ $name }}" name="{{ $name }}" type="{{ $type }}" value="{{ old($name, $defaults[$name] ?? '') }}" autocomplete="{{ $autocomplete }}" @if ($required) required @endif
                                 maxlength="{{ ['name' => 120, 'email' => 255, 'phone' => 20, 'company' => 160][$name] }}"
                                 @error($name) aria-invalid="true" aria-describedby="contact-{{ $name }}-error" @enderror
-                                class="storefront-input mt-1 aria-invalid:border-red-500">
+                                class="storefront-input mt-1 min-h-14 rounded-xl px-4 aria-invalid:border-red-500">
                             @error($name)
                                 <p id="contact-{{ $name }}-error" class="mt-1 text-sm text-red-700">{{ $message }}</p>
                             @enderror
@@ -68,7 +68,7 @@
                     <label for="contact-subject" class="block text-sm font-medium text-slate-800">Subject</label>
                     <input id="contact-subject" name="subject" type="text" value="{{ old('subject') }}" required maxlength="200"
                         @error('subject') aria-invalid="true" aria-describedby="contact-subject-error" @enderror
-                        class="storefront-input mt-1 aria-invalid:border-red-500">
+                        class="storefront-input mt-1 min-h-14 rounded-xl px-4 aria-invalid:border-red-500">
                     @error('subject')
                         <p id="contact-subject-error" class="mt-1 text-sm text-red-700">{{ $message }}</p>
                     @enderror
@@ -77,7 +77,7 @@
                     <label for="contact-message" class="block text-sm font-medium text-slate-800">Message</label>
                     <textarea id="contact-message" name="message" rows="6" required minlength="10" maxlength="5000"
                         @error('message') aria-invalid="true" aria-describedby="contact-message-error" @enderror
-                        class="storefront-input mt-1 aria-invalid:border-red-500">{{ old('message') }}</textarea>
+                        class="storefront-input mt-1 min-h-14 rounded-xl px-4 aria-invalid:border-red-500">{{ old('message') }}</textarea>
                     @error('message')
                         <p id="contact-message-error" class="mt-1 text-sm text-red-700">{{ $message }}</p>
                     @enderror
