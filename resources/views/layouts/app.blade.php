@@ -96,14 +96,38 @@
 <body @class(['flex min-h-full flex-col font-sans text-slate-900 antialiased', 'storefront-mobile-layout' => ! $isPreview, 'storefront-product-layout' => $isProduct])>
     <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:shadow">Skip to content</a>
 
-    <header class="relative z-20 border-b border-slate-200 bg-white">
-        <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2.5 px-4 py-2.5 sm:px-6 lg:flex-nowrap lg:gap-8 lg:px-8 lg:py-3">
-            <a href="{{ route('home') }}" class="flex min-h-11 min-w-0 shrink-0 items-center" wire:navigate>
-                <img src="{{ asset('images/brand/xporte-logo.png') }}" alt="{{ $siteName }}" width="660" height="174" class="h-9 w-auto shrink-0 object-contain sm:h-11">
+    @unless ($isPreview)
+        {{-- A slim announcement strip: messages take turns (CSS only), and it scrolls away while the header stays. --}}
+        <div class="storefront-topbar hidden bg-[#071a2e] text-slate-200 md:block">
+            <div class="mx-auto flex h-9 max-w-7xl items-center justify-between gap-6 px-4 text-xs sm:px-6 lg:px-8">
+                <div class="storefront-ticker relative h-5 min-w-0 flex-1" role="group" aria-label="Highlights">
+                    @foreach ([
+                        ['heroicon-o-shield-check', 'Verified supplier showrooms, reviewed before they go live'],
+                        ['heroicon-o-beaker', 'Samples, pre-orders and custom manufacturing'],
+                        ['heroicon-o-chat-bubble-left-right', 'One team manages your quotation, start to finish'],
+                    ] as [$icon, $message])
+                        <p class="storefront-ticker-item absolute inset-0 flex items-center gap-2 truncate">
+                            @svg($icon, 'size-4 shrink-0 text-brand-200', ['aria-hidden' => 'true'])
+                            <span class="truncate">{{ $message }}</span>
+                        </p>
+                    @endforeach
+                </div>
+                <nav aria-label="Quick links" class="hidden shrink-0 items-center gap-5 sm:flex">
+                    <a href="{{ route('storefront.faqs') }}" class="transition-colors hover:text-white" wire:navigate.hover>FAQs</a>
+                    <a href="{{ route('storefront.contact') }}" class="transition-colors hover:text-white" wire:navigate.hover>Contact us</a>
+                </nav>
+            </div>
+        </div>
+    @endunless
+
+    <header class="storefront-header relative z-30 border-b border-slate-200 lg:sticky lg:top-0" data-site-header>
+        <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2.5 px-4 py-2.5 sm:px-6 lg:flex-nowrap lg:gap-8 lg:px-8 lg:py-[var(--header-py)]">
+            <a href="{{ route('home') }}" class="storefront-logo flex min-h-11 min-w-0 shrink-0 items-center" wire:navigate>
+                <img src="{{ asset('images/brand/xporte-logo.png') }}" alt="{{ $siteName }}" width="660" height="174" class="h-9 w-auto shrink-0 object-contain sm:h-11 lg:h-[var(--logo-h)]">
             </a>
 
             @unless ($isPreview)
-                <form method="get" action="{{ route('storefront.products.index') }}" role="search" aria-label="Products and suppliers" data-site-search data-suggest-url="{{ route('api.v1.search.suggest') }}" class="order-last flex w-full min-w-0 lg:order-none lg:max-w-2xl lg:flex-1">
+                <form method="get" action="{{ route('storefront.products.index') }}" role="search" aria-label="Products and suppliers" data-site-search data-placeholders="{{ json_encode(array_values(array_filter([...collect($menuCategories)->take(3)->map(fn ($group) => 'Search '.\Illuminate\Support\Str::lower($group['category']->name))->all(), 'Search supplier showrooms', 'Search custom manufacturing']))) }}" data-suggest-url="{{ route('api.v1.search.suggest') }}" class="storefront-search order-last flex w-full min-w-0 lg:order-none lg:max-w-2xl lg:flex-1">
                     @if ($menuCategories !== [])
                         <label for="site-search-category" class="sr-only">Search in</label>
                         <select id="site-search-category" name="category" class="hidden h-11 w-40 shrink-0 cursor-pointer truncate rounded-l-xl border border-r-0 border-slate-300 bg-white pr-8 pl-3 text-sm text-slate-700 lg:block">
@@ -136,17 +160,17 @@
                     <x-storefront.currency-switcher id="currency-header" class="hidden lg:flex" />
                 @endunless
                 @if ($hasWishlist && ! $isPreview)
-                    <a href="{{ route('storefront.wishlist') }}" @if (request()->routeIs('storefront.wishlist')) aria-current="page" @endif class="hidden min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-slate-700 hover:text-brand-800 aria-[current=page]:text-brand-800 sm:inline-flex">
+                    <a href="{{ route('storefront.wishlist') }}" @if (request()->routeIs('storefront.wishlist')) aria-current="page" @endif class="storefront-action storefront-action-heart hidden min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-slate-700 hover:text-brand-800 aria-[current=page]:text-brand-800 sm:inline-flex">
                         @svg('heroicon-o-heart', 'size-5 shrink-0', ['aria-hidden' => 'true'])
                         <span class="sr-only xl:not-sr-only">Wishlist</span>
                     </a>
                 @endif
-                <a href="{{ $accountHref }}" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-slate-700 hover:text-brand-800 sm:px-1">
+                <a href="{{ $accountHref }}" class="storefront-action inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-slate-700 hover:text-brand-800">
                     @svg('heroicon-o-user', 'size-4 shrink-0', ['aria-hidden' => 'true'])
                     <span>{{ $accountLabel }}</span>
                 </a>
                 @if (! $isPreview)
-                    <a href="{{ route('storefront.quote') }}" data-quote-trigger class="hidden min-h-11 items-center gap-2 rounded-xl bg-brand-700 px-4 text-sm font-semibold whitespace-nowrap text-white transition hover:bg-brand-800 sm:inline-flex">
+                    <a href="{{ route('storefront.quote') }}" data-quote-trigger class="storefront-cta hidden min-h-11 items-center gap-2 rounded-xl bg-brand-700 px-4 text-sm font-semibold whitespace-nowrap text-white transition hover:bg-brand-800 sm:inline-flex">
                         Get Quote
                         @svg('heroicon-o-arrow-up-right', 'size-4 shrink-0', ['aria-hidden' => 'true'])
                     </a>
@@ -178,7 +202,7 @@
                                     <ul class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                                         @foreach ($menuCategories as $group)
                                             @php($cover = $menuCovers[$group['category']->slug] ?? null)
-                                            <li class="storefront-menu-card group/card min-w-0 rounded-2xl border border-slate-200 bg-white p-3 transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0" style="--i: {{ $loop->index }}">
+                                            <li class="storefront-menu-card group/card min-w-0 rounded-2xl border border-slate-200 bg-white p-3 transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0">
                                                 <a href="{{ route('storefront.categories.show', ['slug' => $group['category']->slug]) }}" class="flex items-center gap-3.5 rounded-xl" wire:navigate.hover>
                                                     <span class="relative grid size-16 shrink-0 place-items-center overflow-hidden rounded-xl bg-slate-100 ring-1 ring-slate-900/5">
                                                         @if ($cover)
@@ -202,7 +226,7 @@
                                                 @endif
                                             </li>
                                         @endforeach
-                                        <li class="storefront-menu-card min-w-0" style="--i: {{ count($menuCategories) }}">
+                                        <li class="storefront-menu-card min-w-0">
                                             <a href="{{ route('storefront.categories.index') }}" class="group/all flex h-full min-h-24 items-center justify-between gap-3 rounded-2xl bg-linear-to-br from-brand-600 to-brand-800 p-4 text-white shadow-sm transition hover:shadow-lg motion-reduce:transition-none" wire:navigate.hover>
                                                 <span>
                                                     <span class="block text-base font-bold">Browse all categories</span>

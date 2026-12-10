@@ -684,3 +684,71 @@ document.addEventListener('scroll', ({target}) => {
 window.addEventListener('resize', updateShowroomCarousels);
 document.addEventListener('livewire:navigated', updateShowroomCarousels);
 updateShowroomCarousels();
+
+
+// The header shrinks and turns glassy once the page has scrolled a little.
+function trackHeaderScroll() {
+    const header = document.querySelector('[data-site-header]');
+    if (!header) {
+        return;
+    }
+    const update = () => header.toggleAttribute('data-scrolled', window.scrollY > 24);
+    window.addEventListener('scroll', update, {passive: true});
+    update();
+}
+
+document.addEventListener('livewire:navigated', trackHeaderScroll);
+trackHeaderScroll();
+
+// The search box types out example searches while it is idle: not while focused, filled in, or with reduced motion.
+let placeholderTimer = 0;
+function typePlaceholders() {
+    window.clearTimeout(placeholderTimer);
+    const input = document.getElementById('site-search');
+    const form = input?.closest('[data-site-search]');
+    if (!input || !form || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return;
+    }
+
+    let phrases;
+    try {
+        phrases = JSON.parse(form.dataset.placeholders ?? '[]');
+    } catch {
+        return;
+    }
+    if (!Array.isArray(phrases) || phrases.length === 0) {
+        return;
+    }
+
+    const original = input.placeholder;
+    let phrase = 0;
+    let length = 0;
+    let erasing = false;
+
+    const step = () => {
+        if (document.activeElement === input || input.value !== '' || !document.body.contains(input)) {
+            input.placeholder = original;
+            placeholderTimer = window.setTimeout(step, 1500);
+            return;
+        }
+
+        const text = phrases[phrase];
+        length += erasing ? -1 : 1;
+        input.placeholder = text.slice(0, length) || original;
+        let delay = erasing ? 28 : 55;
+        if (!erasing && length === text.length) {
+            erasing = true;
+            delay = 1800;
+        } else if (erasing && length === 0) {
+            erasing = false;
+            phrase = (phrase + 1) % phrases.length;
+            delay = 350;
+        }
+        placeholderTimer = window.setTimeout(step, delay);
+    };
+
+    placeholderTimer = window.setTimeout(step, 2200);
+}
+
+document.addEventListener('livewire:navigated', typePlaceholders);
+typePlaceholders();
