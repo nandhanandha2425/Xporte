@@ -129,16 +129,63 @@
             @unless ($isPreview)
                 <form method="get" action="{{ route('storefront.products.index') }}" role="search" aria-label="Products and suppliers" data-site-search data-placeholders="{{ json_encode(array_values(array_filter([...collect($menuCategories)->take(3)->map(fn ($group) => 'Search '.\Illuminate\Support\Str::lower($group['category']->name))->all(), 'Search supplier showrooms', 'Search custom manufacturing']))) }}" data-suggest-url="{{ route('api.v1.search.suggest') }}" class="storefront-search order-last flex w-full min-w-0 lg:order-none lg:max-w-2xl lg:flex-1">
                     @if ($menuCategories !== [])
-                        <label for="site-search-category" class="sr-only">Search in</label>
-                        <select id="site-search-category" name="category" class="hidden h-11 w-40 shrink-0 cursor-pointer truncate rounded-l-xl border border-r-0 border-slate-300 bg-white pr-8 pl-3 text-sm text-slate-700 lg:block">
-                            <option value="">All categories</option>
-                            @foreach ($menuCategories as $group)
-                                <option value="{{ $group['category']->slug }}" @selected($searchCategory === $group['category']->slug)>{{ $group['category']->name }}</option>
-                                @foreach ($group['children'] as $child)
-                                    <option value="{{ $child->slug }}" @selected($searchCategory === $child->slug)>&nbsp;&nbsp;&nbsp;{{ $child->name }}</option>
+                        {{-- Plain PHP tags on purpose: Blade pairs a block directive with the inline ones used elsewhere in this file. --}}
+                        <?php
+                            // The label for the current scope: a category page searches within that category.
+                            $scopeLabel = 'All categories';
+                            foreach ($menuCategories as $group) {
+                                if ($searchCategory === $group['category']->slug) {
+                                    $scopeLabel = $group['category']->name;
+                                }
+                                foreach ($group['children'] as $child) {
+                                    if ($searchCategory === $child->slug) {
+                                        $scopeLabel = $child->name;
+                                    }
+                                }
+                            }
+                        ?>
+                        {{-- Without JavaScript this is a plain select; with it, app.js swaps in the picture picker below. --}}
+                        <div class="storefront-scope relative hidden shrink-0 lg:block" data-scope>
+                            <label for="site-search-category" class="sr-only">Search in</label>
+                            <select id="site-search-category" name="category" class="storefront-scope-select h-11 w-44 cursor-pointer truncate rounded-l-xl border border-r-0 border-slate-300 bg-white pr-8 pl-3 text-sm text-slate-700">
+                                <option value="">All categories</option>
+                                @foreach ($menuCategories as $group)
+                                    <option value="{{ $group['category']->slug }}" @selected($searchCategory === $group['category']->slug)>{{ $group['category']->name }}</option>
+                                    @foreach ($group['children'] as $child)
+                                        <option value="{{ $child->slug }}" @selected($searchCategory === $child->slug)>&nbsp;&nbsp;&nbsp;{{ $child->name }}</option>
+                                    @endforeach
                                 @endforeach
-                            @endforeach
-                        </select>
+                            </select>
+                            <button type="button" data-scope-button hidden aria-haspopup="listbox" aria-expanded="false" aria-controls="site-scope-panel" class="storefront-scope-button">
+                                <span class="storefront-scope-thumb" data-scope-thumb>
+                                    @svg('heroicon-o-squares-2x2', 'size-4 text-slate-500', ['aria-hidden' => 'true'])
+                                </span>
+                                <span class="min-w-0 flex-1 truncate text-left" data-scope-label>{{ $scopeLabel }}</span>
+                                @svg('heroicon-o-chevron-down', 'storefront-scope-chevron size-4 shrink-0 text-slate-500', ['aria-hidden' => 'true'])
+                            </button>
+                            <div id="site-scope-panel" role="listbox" aria-label="Search in" hidden class="storefront-scope-panel" data-scope-panel>
+                                <p class="px-3 pt-2 pb-1 text-xs font-bold tracking-[0.14em] text-slate-500 uppercase" aria-hidden="true">Search in</p>
+                                <button type="button" role="option" data-value="" data-label="All categories" aria-selected="{{ $searchCategory === '' ? 'true' : 'false' }}" class="storefront-scope-option">
+                                    <span class="storefront-scope-thumb storefront-scope-thumb-lg" data-thumb>@svg('heroicon-o-squares-2x2', 'size-5 text-slate-500', ['aria-hidden' => 'true'])</span>
+                                    <span class="min-w-0 flex-1 text-left"><span class="block font-semibold text-slate-950">All categories</span><span class="block text-xs text-slate-600">Search everything</span></span>
+                                    @svg('heroicon-s-check-circle', 'storefront-scope-check size-5 shrink-0 text-brand-600', ['aria-hidden' => 'true'])
+                                </button>
+                                @foreach ($menuCategories as $group)
+                                    @php($scopeCover = $menuCovers[$group['category']->slug] ?? null)
+                                    <button type="button" role="option" data-value="{{ $group['category']->slug }}" data-label="{{ $group['category']->name }}" aria-selected="{{ $searchCategory === $group['category']->slug ? 'true' : 'false' }}" class="storefront-scope-option">
+                                        <span class="storefront-scope-thumb storefront-scope-thumb-lg" data-thumb>
+                                            @if ($scopeCover)
+                                                <img src="{{ $scopeCover['url'] }}" alt="" loading="lazy" decoding="async" width="40" height="40" class="size-full object-cover">
+                                            @else
+                                                @svg('heroicon-o-squares-2x2', 'size-5 text-slate-500', ['aria-hidden' => 'true'])
+                                            @endif
+                                        </span>
+                                        <span class="min-w-0 flex-1 text-left"><span class="block font-semibold text-slate-950">{{ $group['category']->name }}</span><span class="block truncate text-xs text-slate-600">{{ collect($group['children'])->take(3)->pluck('name')->join(', ') ?: 'Browse products' }}</span></span>
+                                        @svg('heroicon-s-check-circle', 'storefront-scope-check size-5 shrink-0 text-brand-600', ['aria-hidden' => 'true'])
+                                    </button>
+                                @endforeach
+                            </div>
+                        </div>
                     @endif
                     <div class="relative min-w-0 flex-1">
                         <label for="site-search" class="sr-only">Search products and suppliers</label>

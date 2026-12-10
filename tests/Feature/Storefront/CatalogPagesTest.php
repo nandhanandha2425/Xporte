@@ -69,6 +69,12 @@ it('shows a page for each category, including its subcategories and filters', fu
         ->assertSee('href="'.route('storefront.categories.index').'"', false);
     expectProducts((string) $packaging->getContent(), [CATALOG_MAILER], '/categories/packaging');
 
+    // The search bar's category picker names the category being browsed, and the plain select stays as its real field.
+    $scope = (string) $this->get('/categories/packaging')->assertOk()->assertSee(['data-scope-button', 'data-scope-panel', 'name="category"'], false)->getContent();
+    expect(preg_match('~data-scope-label>\s*Packaging\s*<~', $scope))->toBe(1)
+        ->and(preg_match('~<option value="packaging" selected>~', $scope))->toBe(1)
+        ->and(preg_match('~data-value="packaging"[^>]*aria-selected="true"~', $scope))->toBe(1);
+
     expectProducts((string) $this->get('/categories/tote-bags')->assertOk()->getContent(), [CATALOG_TOTE], '/categories/tote-bags');
     expectProducts((string) $this->get('/categories/pouches')->assertOk()->assertSee('No products available yet')->getContent(), [], '/categories/pouches');
 

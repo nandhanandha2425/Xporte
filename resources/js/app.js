@@ -752,3 +752,94 @@ function typePlaceholders() {
 
 document.addEventListener('livewire:navigated', typePlaceholders);
 typePlaceholders();
+
+
+// The category picker in the search bar. The plain select stays in the page (and is the form's real field, so
+// suggestions and the search itself read its value); this adds a picture panel in front of it, with keyboard support.
+function initCategoryScopes() {
+    document.querySelectorAll('[data-scope]:not([data-enhanced])').forEach((scope) => {
+        const select = scope.querySelector('select');
+        const button = scope.querySelector('[data-scope-button]');
+        const panel = scope.querySelector('[data-scope-panel]');
+        if (!select || !button || !panel) {
+            return;
+        }
+
+        const options = [...panel.querySelectorAll('[role="option"]')];
+        scope.dataset.enhanced = '1';
+        button.hidden = false;
+
+        const close = (returnFocus = false) => {
+            panel.hidden = true;
+            button.setAttribute('aria-expanded', 'false');
+            if (returnFocus) {
+                button.focus();
+            }
+        };
+        const open = () => {
+            panel.hidden = false;
+            // The pictures stay unloaded until the panel is first opened, then load straight away.
+            panel.querySelectorAll('img[loading="lazy"]').forEach((image) => {
+                image.loading = 'eager';
+            });
+            button.setAttribute('aria-expanded', 'true');
+            (options.find((option) => option.getAttribute('aria-selected') === 'true') ?? options[0])?.focus();
+        };
+        const choose = (option) => {
+            select.value = option.dataset.value ?? '';
+            options.forEach((other) => other.setAttribute('aria-selected', other === option ? 'true' : 'false'));
+            button.querySelector('[data-scope-label]').textContent = option.dataset.label ?? 'All categories';
+            button.querySelector('[data-scope-thumb]').replaceChildren(...[...option.querySelector('[data-thumb]').cloneNode(true).childNodes].map((node) => {
+                if (node instanceof Element && node.tagName === 'svg') {
+                    node.setAttribute('class', 'size-4 text-slate-500');
+                }
+                return node;
+            }));
+            select.dispatchEvent(new Event('change', {bubbles: true}));
+            close();
+            document.getElementById('site-search')?.focus();
+        };
+
+        // Show the thumbnail of the current scope on the button.
+        const current = options.find((option) => option.getAttribute('aria-selected') === 'true');
+        if (current) {
+            button.querySelector('[data-scope-thumb]').replaceChildren(...[...current.querySelector('[data-thumb]').cloneNode(true).childNodes]);
+        }
+
+        button.addEventListener('click', () => (panel.hidden ? open() : close()));
+        button.addEventListener('keydown', (event) => {
+            if (['ArrowDown', 'ArrowUp'].includes(event.key)) {
+                event.preventDefault();
+                open();
+            }
+        });
+        options.forEach((option) => option.addEventListener('click', () => choose(option)));
+        panel.addEventListener('keydown', (event) => {
+            const index = options.indexOf(document.activeElement);
+            if (event.key === 'ArrowDown') {
+                event.preventDefault();
+                options[(index + 1) % options.length].focus();
+            } else if (event.key === 'ArrowUp') {
+                event.preventDefault();
+                options[(index - 1 + options.length) % options.length].focus();
+            } else if (event.key === 'Home' || event.key === 'End') {
+                event.preventDefault();
+                options[event.key === 'Home' ? 0 : options.length - 1].focus();
+            } else if (event.key === 'Escape') {
+                event.preventDefault();
+                event.stopPropagation();
+                close(true);
+            } else if (event.key === 'Tab') {
+                close();
+            }
+        });
+        document.addEventListener('click', (event) => {
+            if (!panel.hidden && event.target instanceof Node && !scope.contains(event.target)) {
+                close();
+            }
+        });
+    });
+}
+
+document.addEventListener('livewire:navigated', initCategoryScopes);
+initCategoryScopes();

@@ -99,6 +99,74 @@
         transition: padding 250ms cubic-bezier(0.2, 0.8, 0.2, 1);
     }
 
+    /* The category picker in the search bar: a button that opens a panel of categories with their pictures. */
+    .storefront-scope[data-enhanced] .storefront-scope-select {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .storefront-scope-button {
+        @apply flex h-11 w-48 cursor-pointer items-center gap-2 rounded-l-xl border border-r-0 border-slate-300 bg-white py-0 pr-2.5 pl-2 text-sm font-medium text-slate-800 transition-colors hover:bg-slate-50 focus-visible:relative focus-visible:z-10;
+    }
+
+    .storefront-scope-button[aria-expanded='true'] {
+        @apply bg-slate-50;
+    }
+
+    .storefront-scope-chevron {
+        transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .storefront-scope-button[aria-expanded='true'] .storefront-scope-chevron {
+        transform: rotate(180deg);
+    }
+
+    .storefront-scope-thumb {
+        @apply grid size-7 shrink-0 place-items-center overflow-hidden rounded-lg bg-slate-100 ring-1 ring-slate-900/5;
+    }
+
+    .storefront-scope-thumb img {
+        @apply size-full object-cover;
+    }
+
+    .storefront-scope-thumb-lg {
+        @apply size-11 rounded-xl;
+    }
+
+    .storefront-scope-panel {
+        @apply absolute top-full left-0 z-50 mt-2 max-h-[min(70dvh,30rem)] w-[22rem] origin-top-left overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-1.5 shadow-2xl;
+    }
+
+    .storefront-scope-option {
+        @apply flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-xl px-2.5 py-1.5 text-sm transition-colors hover:bg-slate-100 focus-visible:bg-slate-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600;
+    }
+
+    .storefront-scope-option .storefront-scope-thumb img {
+        transition: transform 350ms ease;
+    }
+
+    .storefront-scope-option:hover .storefront-scope-thumb img {
+        transform: scale(1.12);
+    }
+
+    .storefront-scope-option .storefront-scope-check {
+        opacity: 0;
+        scale: 0.6;
+        transition: opacity 180ms ease, scale 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .storefront-scope-option[aria-selected='true'] {
+        @apply bg-brand-50;
+    }
+
+    .storefront-scope-option[aria-selected='true'] .storefront-scope-check {
+        opacity: 1;
+        scale: 1;
+    }
+
     /* The search box lights up while typing. */
     .storefront-search {
         border-radius: 0.75rem;
@@ -425,6 +493,30 @@
     --i: 6;
 }
 
+.storefront-scope-option:nth-of-type(2) {
+    --i: 1;
+}
+
+.storefront-scope-option:nth-of-type(3) {
+    --i: 2;
+}
+
+.storefront-scope-option:nth-of-type(4) {
+    --i: 3;
+}
+
+.storefront-scope-option:nth-of-type(5) {
+    --i: 4;
+}
+
+.storefront-scope-option:nth-of-type(6) {
+    --i: 5;
+}
+
+.storefront-scope-option:nth-of-type(n + 7) {
+    --i: 6;
+}
+
 /* The announcement strip: with reduced motion only the first message shows, still. */
 .storefront-ticker-item:not(:first-child) {
     display: none;
@@ -439,6 +531,23 @@
         opacity: 0;
         animation: storefront-ticker 12s ease-in-out infinite;
         animation-delay: calc(var(--i) * 4s);
+    }
+
+    .storefront-scope-panel:not([hidden]) {
+        animation: storefront-scope-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .storefront-scope-panel:not([hidden]) .storefront-scope-option {
+        animation: storefront-menu-card 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+        animation-delay: calc(var(--i, 0) * 40ms + 40ms);
+    }
+
+    @keyframes storefront-scope-in {
+        from {
+            opacity: 0;
+            translate: 0 -8px;
+            scale: 0.97;
+        }
     }
 
     .storefront-ticker:hover .storefront-ticker-item {
