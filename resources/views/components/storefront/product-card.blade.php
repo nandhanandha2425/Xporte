@@ -26,7 +26,7 @@
     and opens the quotation dialog. Motion lives in ux-products.css and is off for reduced motion.
 --}}
 <article data-product-card class="product-card @container relative flex h-full min-w-0 flex-col rounded-[1.25rem] border border-slate-200/80 bg-white p-2">
-    <div class="product-card-media relative aspect-[4/5] overflow-hidden rounded-[0.95rem] bg-[#f1eee9]">
+    <div class="product-card-media relative aspect-[5/4] overflow-hidden rounded-[0.95rem] bg-[#f1eee9]">
         @if ($image)
             @if ($image['placeholder'])
                 <img src="{{ $image['placeholder'] }}" alt="" aria-hidden="true" class="absolute inset-0 h-full w-full object-cover blur-lg">

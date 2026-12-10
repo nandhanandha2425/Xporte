@@ -25,8 +25,9 @@ use App\Support\Database\DatabaseContext;
  * with their subcategories and buyer filters, six suppliers and eleven products. Everything goes through the real
  * workflow, exactly like DemoCatalogSeeder (upload scan, submission, staff approval, public catalog projection).
  *
- * The photos in database/seeders/fashion are flat illustrations drawn by generate-images.py: no photographs, brands,
- * text or people. Suppliers, people and contact details are fictional. When the older sample catalog (bags, packaging,
+ * The photos in database/seeders/fashion are Unsplash photographs (licence and sources in docs/dependencies.md), except
+ * the down jacket, which is still a flat illustration from generate-images.py until a suitable photo is found. No brands,
+ * text or people appear in them. Suppliers, people and contact details are fictional. When the older sample catalog (bags, packaging,
  * bearings, bottles) is present, its products are taken off sale and its categories hidden, so the storefront shows
  * fashion only.
  */
@@ -229,7 +230,7 @@ class FashionCatalogSeeder extends DemoCatalogSeeder
         ];
 
         return [
-            $this->entry($agra, 'jackets', 'leather-biker-jacket.jpg', 'Brown lambskin leather biker jacket on a light backdrop', true, [
+            $this->entry($agra, 'jackets', 'leather-biker-jacket.jpg', 'Tan leather jacket hanging from a wooden rail on a plain wall', true, [
                 'name' => 'Lambskin leather biker jacket',
                 'short_description' => 'Soft lambskin biker jacket with asymmetric zip, quilted shoulder panels and satin lining, made to your pattern.',
                 'description' => '<p>A classic biker silhouette in full-grain lambskin. Cut and stitched in our Agra factory, with YKK zips and a hand-finished hem.</p><ul><li>Pattern making and grading from your tech pack</li><li>Choice of hardware, lining and trims</li><li>Sample in 15 days</li></ul>',
@@ -249,7 +250,7 @@ class FashionCatalogSeeder extends DemoCatalogSeeder
                     $this->readyToShip('5400.00', '6200.00', 20, 4, 7, [[20, 99, '6200.00'], [100, null, '5400.00']], 5),
                 ],
             ]),
-            $this->entry($agra, 'coats-trenches', 'leather-trench-coat.jpg', 'Black double-breasted leather trench coat with belt', false, [
+            $this->entry($agra, 'coats-trenches', 'leather-trench-coat.jpg', 'Long coats and jackets in neutral tones hanging on a rail', false, [
                 'name' => 'Double-breasted leather trench coat',
                 'short_description' => 'Knee-length trench in supple goatskin with storm flap, belt and removable lining.',
                 'description' => '<p>A tailored trench with a double-breasted front, storm flap and belt. Fully lined and finished with horn-effect buttons.</p><ul><li>Removable quilted lining</li><li>Sleeve tabs and gun flap</li></ul>',
@@ -267,7 +268,7 @@ class FashionCatalogSeeder extends DemoCatalogSeeder
                     $this->preOrder('6000.00', 60, 45, 60, 35, 65, 'Made to order in your colour. Final measurements confirmed with an approved sample.'),
                 ],
             ]),
-            $this->entry($tiruppur, 'sweaters-pullovers', 'merino-crew-sweater.jpg', 'Blue-grey merino crew-neck sweater', true, [
+            $this->entry($tiruppur, 'sweaters-pullovers', 'merino-crew-sweater.jpg', 'Folded fine-gauge knit sweaters in camel and chocolate brown', true, [
                 'name' => 'Merino wool crew-neck sweater',
                 'short_description' => 'Fine 12GG merino crew-neck with ribbed cuffs and hem, soft and machine washable.',
                 'description' => '<p>A year-round layering piece in extra-fine merino. Fully-fashioned knitting gives a clean shoulder and neckline.</p><ul><li>Superwash merino, machine washable at 30 °C</li><li>Own colours dyed to Pantone reference</li></ul>',
@@ -285,7 +286,7 @@ class FashionCatalogSeeder extends DemoCatalogSeeder
                     $this->readyToShip('880.00', '1050.00', 100, 4, 6, [[100, 499, '1050.00'], [500, null, '880.00']], 25),
                 ],
             ]),
-            $this->entry($tiruppur, 'cardigans', 'cable-knit-cardigan.jpg', 'Oatmeal cable-knit cardigan with wooden buttons', false, [
+            $this->entry($tiruppur, 'cardigans', 'cable-knit-cardigan.jpg', 'Close view of a chunky ribbed knit in warm honey on a folded sweater', false, [
                 'name' => 'Cable-knit cotton cardigan',
                 'short_description' => 'Chunky 5GG cable-knit cardigan in combed cotton with wooden buttons.',
                 'description' => '<p>A relaxed, button-through cardigan with a cable front panel and ribbed trims. Made in natural-dyed cotton.</p><ul><li>Wooden or corozo buttons</li><li>Pockets optional</li></ul>',
@@ -321,7 +322,7 @@ class FashionCatalogSeeder extends DemoCatalogSeeder
                     $this->readyToShip('2100.00', '2500.00', 50, 4, 7, [[50, 199, '2500.00'], [200, null, '2100.00']], 10),
                 ],
             ]),
-            $this->entry($ludhiana, 'parkas-rainwear', 'waterproof-rain-parka.jpg', 'Mustard waterproof hooded parka with drawcord and patch pockets', false, [
+            $this->entry($ludhiana, 'parkas-rainwear', 'waterproof-rain-parka.jpg', 'Yellow waterproof hooded rain jacket hanging in the open air', false, [
                 'name' => 'Waterproof hooded rain parka',
                 'short_description' => 'Taped-seam waterproof parka with adjustable hood, storm flap and patch pockets.',
                 'description' => '<p>A hard-wearing rain parka with fully taped seams and a two-way zip. Mesh-lined and breathable.</p><ul><li>10,000 mm waterproof rating</li><li>Adjustable hood and hem drawcords</li></ul>',
@@ -339,7 +340,7 @@ class FashionCatalogSeeder extends DemoCatalogSeeder
                     $this->readyToShip('1500.00', '1800.00', 50, 4, 7, [[50, 199, '1800.00'], [200, null, '1500.00']], 10),
                 ],
             ]),
-            $this->entry($jaipur, 'mens-wear', 'linen-camp-shirt.jpg', 'Pale blue linen camp-collar shirt with button placket', false, [
+            $this->entry($jaipur, 'mens-wear', 'linen-camp-shirt.jpg', 'Short-sleeve camp-collar shirt hanging on a hook against a cream wall', false, [
                 'name' => 'Linen camp-collar shirt',
                 'short_description' => 'Relaxed camp-collar shirt in washed European linen with short sleeves and a straight hem.',
                 'description' => '<p>A breathable summer shirt in pre-washed linen, with a soft drape and corozo buttons.</p><ul><li>Garment washed for a lived-in feel</li><li>Own prints and dyes available</li></ul>',
@@ -357,7 +358,7 @@ class FashionCatalogSeeder extends DemoCatalogSeeder
                     $this->readyToShip('560.00', '690.00', 100, 3, 6, [[100, 499, '690.00'], [500, null, '560.00']], 40),
                 ],
             ]),
-            $this->entry($jaipur, 'womens-wear', 'block-print-cotton-dress.jpg', 'Terracotta block-print cotton dress with spaghetti straps', true, [
+            $this->entry($jaipur, 'womens-wear', 'block-print-cotton-dress.jpg', 'Dresses and tops hanging on a boutique rail, including a printed dress', true, [
                 'name' => 'Hand block-print cotton dress',
                 'short_description' => 'A-line cotton dress with hand block printing, adjustable straps and side pockets.',
                 'description' => '<p>A summer dress printed by hand with natural-dye blocks in our Jaipur workshop. Each run has small, lovely variations.</p><ul><li>Pockets in the side seams</li><li>Your own block designs can be carved for production orders</li></ul>',
@@ -376,7 +377,7 @@ class FashionCatalogSeeder extends DemoCatalogSeeder
                     $this->readyToShip('520.00', '640.00', 100, 3, 6, [[100, 499, '640.00'], [500, null, '520.00']], 30),
                 ],
             ]),
-            $this->entry($loom, 'kids-wear', 'organic-cotton-romper.jpg', 'Soft yellow organic cotton baby romper with snap buttons', false, [
+            $this->entry($loom, 'kids-wear', 'organic-cotton-romper.jpg', 'Cream cotton children\'s top and shorts laid flat on a white linen cloth', false, [
                 'name' => 'Organic cotton baby romper',
                 'short_description' => 'Soft interlock romper with snap buttons and envelope shoulders, GOTS-certified organic cotton.',
                 'description' => '<p>A gentle everyday romper for babies, made from certified organic cotton interlock. Nickel-free snaps and flat seams keep it comfortable.</p>',
@@ -394,7 +395,7 @@ class FashionCatalogSeeder extends DemoCatalogSeeder
                     $this->readyToShip('330.00', '420.00', 120, 3, 6, [[120, 599, '420.00'], [600, null, '330.00']], 60),
                 ],
             ]),
-            $this->entry($kanpur, 'handbags', 'leather-handbag.jpg', 'Tan leather top-handle handbag with brass clasp', true, [
+            $this->entry($kanpur, 'handbags', 'leather-handbag.jpg', 'Close view of tan full-grain leather with a stitched handle', true, [
                 'name' => 'Structured leather top-handle handbag',
                 'short_description' => 'Full-grain cowhide handbag with a brass clasp, suede-lined interior and zip pocket.',
                 'description' => '<p>A structured top-handle bag with a flap and turn-lock. Made from vegetable-tanned cowhide that develops a patina with use.</p><ul><li>Suede-lined interior with zip pocket</li><li>Hardware and lining colours to your specification</li></ul>',
@@ -412,7 +413,7 @@ class FashionCatalogSeeder extends DemoCatalogSeeder
                     $this->readyToShip('2300.00', '2900.00', 24, 4, 7, [[24, 99, '2900.00'], [100, null, '2300.00']], 12),
                 ],
             ]),
-            $this->entry($kanpur, 'backpacks-totes', 'canvas-backpack.jpg', 'Olive waxed canvas backpack with front pocket', false, [
+            $this->entry($kanpur, 'backpacks-totes', 'canvas-backpack.jpg', 'Brown roll-top backpack with front pockets resting on dry grass', false, [
                 'name' => 'Waxed canvas everyday backpack',
                 'short_description' => 'Roll-top-style backpack in waxed cotton canvas with leather trims and a padded laptop sleeve.',
                 'description' => '<p>A durable everyday backpack in 14 oz waxed canvas with leather straps and a padded 15-inch laptop sleeve.</p><ul><li>Water-resistant wax finish</li><li>Brass or gunmetal hardware</li></ul>',

@@ -188,10 +188,17 @@ logos or real brands. The hero image is shown only while no home banner is set i
 licensed photography before launch.
 
 `FashionCatalogSeeder` (extends `DemoCatalogSeeder`) adds the five fashion categories with their buyer filters, six
-fictional suppliers and eleven products. Its images (`database/seeders/fashion/*.jpg`) are flat illustrations drawn by
-`database/seeders/fashion/generate-images.py` (SVG, rendered with Chromium and converted with ImageMagick): original
-artwork, no photographs, logos, text or people, and no third-party assets. Replace them with product photography
-before launch. No package was added.
+fictional suppliers and eleven products. Ten of its product images (`database/seeders/fashion/*.jpg`, 1200x900) are
+Unsplash photographs, used under the Unsplash License (free for commercial use, no attribution required), downloaded
+on 2026-12-10, cropped and stripped of metadata. Photo ids on unsplash.com/photos/: leather-biker-jacket `3OFBcQQTN64`
+(Derick McKinney), leather-trench-coat `my5cwTzhmNI` (Priscilla Du Preez), merino-crew-sweater and cable-knit-cardigan
+`3FQBV3LvrDM` (Katya Azimova, two crops), waterproof-rain-parka `bCdHl255ZGU` (Mor Shani), linen-camp-shirt
+`FTOUpnBDpwA` (Mario Gogh), leather-handbag `hCG34GSdYTA` (Kristian Bogh), block-print-cotton-dress `MhdJzuTWUDY`,
+organic-cotton-romper `72l_I4s-hss`, canvas-backpack `GeGdEAo7g30` (photographers not recorded for the last three).
+They are stand-ins chosen for look and category fit, not shots of these exact products: several show a different
+colour or a rail of similar garments. `down-puffer-jacket.jpg` is still a flat illustration drawn by
+`database/seeders/fashion/generate-images.py` (original artwork, no third-party assets) because no suitable free photo
+was found. Replace all of them with the suppliers' own product photography before launch. No package was added.
 
 The home banner video (`public/videos/showroom-hero.mp4`, about 1.8 MB, 16 s) was made with the system ffmpeg from the
 home hero image (`public/images/storefront/showroom-hero.webp`, itself AI-generated for this project): a slow
