@@ -987,6 +987,8 @@ function initShowroomTilt() {
                 const x = (event.clientX - box.left) / box.width - 0.5;
                 const y = (event.clientY - box.top) / box.height - 0.5;
                 card.setAttribute('data-tilting', '');
+                card.style.setProperty('--mx', `${((x + 0.5) * 100).toFixed(1)}%`);
+                card.style.setProperty('--my', `${((y + 0.5) * 100).toFixed(1)}%`);
                 card.style.setProperty('--ry', `${(x * 7).toFixed(2)}deg`);
                 card.style.setProperty('--rx', `${(-y * 7).toFixed(2)}deg`);
             });
@@ -995,6 +997,8 @@ function initShowroomTilt() {
             cancelAnimationFrame(frame);
             card.removeAttribute('data-tilting');
             card.style.removeProperty('--rx');
+            card.style.removeProperty('--mx');
+            card.style.removeProperty('--my');
             card.style.removeProperty('--ry');
         });
     });

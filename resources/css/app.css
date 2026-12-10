@@ -804,3 +804,75 @@
     0% { opacity: 0.9; transform: scale(1); }
     100% { opacity: 0; transform: scale(1.7); }
 }
+
+/* "Shop by sourcing type": drifting glow, pointer spotlight and a light that travels round a card's edge. */
+@property --storefront-angle {
+    syntax: '<angle>';
+    inherits: false;
+    initial-value: 0deg;
+}
+
+.storefront-spot::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 30%), rgb(255 255 255 / 0.16), transparent 55%);
+}
+
+.storefront-spot[data-tilting]::before {
+    opacity: 1;
+}
+
+.storefront-glow::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: inherit;
+    padding: 1.5px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    background: conic-gradient(from var(--storefront-angle), transparent 0 62%, var(--color-brand-500) 80%, #fff 88%, transparent 100%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+.storefront-glow:hover::after,
+.storefront-glow:focus-within::after {
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .storefront-glow::after {
+        animation: storefront-spin 3.5s linear infinite;
+    }
+
+    .storefront-orb {
+        animation: storefront-drift 16s ease-in-out infinite;
+    }
+
+    .storefront-orb-b {
+        animation-duration: 21s;
+        animation-direction: reverse;
+    }
+
+    .storefront-icon-ring {
+        animation: storefront-ring 2.6s ease-out infinite;
+    }
+}
+
+@keyframes storefront-spin {
+    to { --storefront-angle: 360deg; }
+}
+
+@keyframes storefront-drift {
+    0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+    50% { transform: translate3d(60px, 40px, 0) scale(1.15); }
+}
