@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /** A supplier as customers see it: name, logo, description, video, badge, business type, categories.
  *
  * @property array<int|string, mixed> $category_ids
+ * @property list<string>|null $showroom_images
  */
 class CatalogVendor extends CatalogModel
 {
@@ -23,7 +24,7 @@ class CatalogVendor extends CatalogModel
     /** @var list<string> */
     public const array COLUMNS = [
         'vendor_id', 'slug', 'display_name', 'logo_url', 'logo_placeholder', 'description', 'youtube_video_id', 'video_url', 'is_verified',
-        'business_type', 'year_established', 'country_code', 'category_ids', 'product_count', 'published_at', 'updated_at',
+        'business_type', 'year_established', 'country_code', 'category_ids', 'showroom_images', 'product_count', 'published_at', 'updated_at',
     ];
 
     /** @return array<string, string> */
@@ -33,6 +34,7 @@ class CatalogVendor extends CatalogModel
             'is_verified' => 'boolean',
             'year_established' => 'integer',
             'category_ids' => 'array',
+            'showroom_images' => 'array',
             'product_count' => 'integer',
             'published_at' => 'datetime',
         ];

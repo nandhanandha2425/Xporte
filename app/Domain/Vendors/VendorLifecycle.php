@@ -5,6 +5,7 @@ namespace App\Domain\Vendors;
 use App\Domain\Catalog\CatalogProjector;
 use App\Domain\Moderation\ContactInfoDetector;
 use App\Domain\Moderation\QuarantineUploads;
+use App\Domain\Products\RenditionPublisher;
 use App\Enums\AccountType;
 use App\Enums\ModerationStatus;
 use App\Enums\UserStatus;
@@ -26,6 +27,8 @@ use Illuminate\Validation\ValidationException;
 
 final class VendorLifecycle
 {
+    public const int SHOWROOM_PHOTO_LIMIT = 6;
+
     public function __construct(
         private readonly DatabaseContext $context,
         private readonly ContactInfoDetector $detector,
@@ -186,12 +189,24 @@ final class VendorLifecycle
         });
     }
 
-    /** @param array<string, mixed> $changes */
-    public function editCompany(User $owner, Vendor $vendor, array $changes, ?UploadedFile $logo = null, ?UploadedFile $video = null): void
+    /**
+     * @param  array<string, mixed>  $changes
+     * @param  list<UploadedFile>  $showroomPhotos
+     */
+    public function editCompany(User $owner, Vendor $vendor, array $changes, ?UploadedFile $logo = null, ?UploadedFile $video = null, array $showroomPhotos = []): void
     {
         abort_unless($owner->isActive() && $owner->isVendor() && $owner->vendor_id === $vendor->id, 403);
 
-        DB::transaction(function () use ($owner, $vendor, $changes, $logo, $video): void {
+        if (count($showroomPhotos) > self::SHOWROOM_PHOTO_LIMIT) {
+            throw ValidationException::withMessages(['data.showroom_photos' => 'Upload up to six photos.']);
+        }
+        foreach ($showroomPhotos as $photo) {
+            if (! in_array($photo->getMimeType(), ['image/jpeg', 'image/png', 'image/webp'], true) || $photo->getSize() > 5 * 1024 * 1024) {
+                throw ValidationException::withMessages(['data.showroom_photos' => 'Use JPEG, PNG or WebP photos up to 5 MB each.']);
+            }
+        }
+
+        DB::transaction(function () use ($owner, $vendor, $changes, $logo, $video, $showroomPhotos): void {
             $vendor = $this->lock($vendor, [VendorStatus::Approved]);
             $private = array_intersect_key($changes, array_flip(Vendor::CONTACT_FIELDS));
             $public = array_intersect_key($changes, array_flip(['company_name', 'description', 'business_type', 'year_established', 'youtube_video_id', 'category_ids']));
@@ -216,6 +231,13 @@ final class VendorLifecycle
             if ($video !== null) {
                 // Replaces any earlier upload: a supplier shows one clip, and the newest one wins.
                 $pending['video_media_id'] = app(QuarantineUploads::class)->store($vendor, $video, 'pending_video')->id;
+            }
+            if ($showroomPhotos !== []) {
+                $uploads = app(QuarantineUploads::class);
+                $pending['showroom_photo_ids'] = array_map(
+                    fn (UploadedFile $photo): int => (int) $uploads->store($vendor, $photo, 'pending_showroom_photo')->getKey(),
+                    $showroomPhotos,
+                );
             }
             if ($pending !== $previous) {
                 $private['pending_changes'] = $pending ?: null;
@@ -272,6 +294,9 @@ final class VendorLifecycle
                     }
                     $video->forceFill(['collection_name' => 'video'])->save();
                 }
+                if (isset($pending['showroom_photo_ids'])) {
+                    $this->approveShowroomPhotos($vendor, $pending['showroom_photo_ids']);
+                }
             }
             $this->save($vendor, $staff, $approve ? 'profile_approved' : 'profile_rejected', [
                 ...$changes,
@@ -282,6 +307,21 @@ final class VendorLifecycle
                 $this->catalog->syncVendor($vendor);
             }
         });
+    }
+
+    /** @param list<int> $ids */
+    private function approveShowroomPhotos(Vendor $vendor, array $ids): void
+    {
+        $photos = $vendor->media()->where('collection_name', 'pending_showroom_photo')->whereKey($ids)->get();
+        $renditions = app(RenditionPublisher::class);
+        if ($photos->count() !== count($ids) || $photos->contains(fn (Media $photo): bool => ! $renditions->isPublishableImage($photo))) {
+            throw ValidationException::withMessages(['vendor' => 'Wait for all showroom photos to clear moderation.']);
+        }
+
+        $vendor->media()->where('collection_name', 'showroom_photo')->update(['collection_name' => 'archived_showroom_photo']);
+        foreach ($photos as $photo) {
+            $photo->forceFill(['collection_name' => 'showroom_photo'])->save();
+        }
     }
 
     /** @param list<VendorStatus> $allowed */

@@ -22,8 +22,6 @@ parameters:
             identifier: argument.type
             paths:
                 - app/Domain/Catalog/ProductSearch.php
-                - app/Http/Controllers/Storefront/SupplierIndexController.php
-                - app/Domain/Pricing/MarkupResolver.php
                 - app/Domain/Quotations/QuotationReports.php
                 - app/Domain/Vendors/VendorLifecycle.php
                 - app/Filament/Admin/Resources/VendorResource.php

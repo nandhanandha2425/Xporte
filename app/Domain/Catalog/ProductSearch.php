@@ -199,9 +199,7 @@ final class ProductSearch
             ->when($ids !== null, fn (Builder $query) => $query
                 ->where(fn (Builder $matches) => $matches->whereIn('category_id', $ids)->orWhereIn('subcategory_id', $ids)))
             // A name starting with the typed text sorts first.
-            ->orderByRaw(Dialect::isPgsql()
-                ? "name ilike ? escape '!' desc"
-                : 'name LIKE ? desc', [$prefix])
+            ->orderByRaw(SearchDialect::contains('name').' desc', [$prefix])
             ->orderByDesc('is_featured')
             ->orderBy('name')
             ->limit(6)
@@ -222,9 +220,7 @@ final class ProductSearch
                     $matches->orWhereJsonContains('category_ids', $id);
                 }
             }))
-            ->orderByRaw(Dialect::isPgsql()
-                ? "display_name ilike ? escape '!' desc"
-                : 'display_name LIKE ? desc', [$prefix])
+            ->orderByRaw(SearchDialect::contains('display_name').' desc', [$prefix])
             ->orderBy('display_name')
             ->limit(4)
             ->get();

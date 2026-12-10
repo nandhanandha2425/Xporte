@@ -649,3 +649,37 @@ function cardVideos() {
 
 document.addEventListener('livewire:navigated', cardVideos);
 cardVideos();
+
+function updateShowroomCarousel(track) {
+    const carousel = track.closest('[data-showroom-carousel]');
+    const previous = carousel?.querySelector('[data-showroom-prev]');
+    const next = carousel?.querySelector('[data-showroom-next]');
+    if (previous && next) {
+        previous.disabled = track.scrollLeft <= 2;
+        next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 2;
+    }
+}
+
+function updateShowroomCarousels() {
+    document.querySelectorAll('[data-showroom-track]').forEach(updateShowroomCarousel);
+}
+
+document.addEventListener('click', (event) => {
+    const control = event.target instanceof Element ? event.target.closest('[data-showroom-prev], [data-showroom-next]') : null;
+    const track = control?.closest('[data-showroom-carousel]')?.querySelector('[data-showroom-track]');
+    if (track) {
+        track.scrollBy({
+            left: (control.hasAttribute('data-showroom-prev') ? -1 : 1) * track.clientWidth * 0.8,
+            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+        });
+    }
+});
+
+document.addEventListener('scroll', ({target}) => {
+    if (target instanceof HTMLElement && target.matches('[data-showroom-track]')) {
+        updateShowroomCarousel(target);
+    }
+}, {capture: true, passive: true});
+window.addEventListener('resize', updateShowroomCarousels);
+document.addEventListener('livewire:navigated', updateShowroomCarousels);
+updateShowroomCarousels();

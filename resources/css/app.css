@@ -57,7 +57,11 @@
     }
 
     .storefront-mobile-nav a {
-        @apply flex min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 text-xs font-medium text-slate-600;
+        @apply flex min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 text-[0.625rem] font-medium text-slate-600 min-[360px]:text-[0.6875rem] min-[420px]:text-xs;
+    }
+
+    .storefront-mobile-nav .storefront-mobile-showrooms {
+        flex: 1.4;
     }
 
     .storefront-mobile-nav a[aria-current='page'] {

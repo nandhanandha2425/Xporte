@@ -79,6 +79,19 @@ final class RenditionPublisher
             && in_array($media->mime_type, ['image/jpeg', 'image/png', 'image/webp'], true);
     }
 
+    /** @return list<string> */
+    public function publishShowroomPhotos(Vendor $vendor): array
+    {
+        $photos = [];
+        foreach ($vendor->media()->where('collection_name', 'showroom_photo')->orderBy('id')->get() as $photo) {
+            if ($photo instanceof Media && $this->isPublishableImage($photo)) {
+                $photos[] = '/storage/'.$this->publisher->publish($photo, 'vendors/'.$vendor->id.'/showroom');
+            }
+        }
+
+        return $photos;
+    }
+
     /**
      * Copies the supplier's approved showroom clip to the public disk and returns its URL path.
      *

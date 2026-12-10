@@ -120,6 +120,7 @@ final class CatalogProjector
             'year_established' => $vendor->year_established,
             'country_code' => $vendor->country_code,
             'category_ids' => json_encode($categoryIds, JSON_THROW_ON_ERROR),
+            'showroom_images' => json_encode($this->renditions->publishShowroomPhotos($vendor), JSON_THROW_ON_ERROR),
             'product_count' => $productCount,
             'published_at' => $vendor->approved_at ?? now(),
             'updated_at' => now(),

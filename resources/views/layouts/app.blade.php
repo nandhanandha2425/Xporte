@@ -35,7 +35,8 @@
         'Buyers' => [
             [route('storefront.products.index'), 'All products'],
             [route('storefront.categories.index'), 'Categories'],
-            [route('storefront.suppliers.index'), 'Suppliers'],
+            [route('storefront.suppliers.index'), 'Showrooms'],
+            [route('home').'#how-it-works', 'How sourcing works'],
             [route('storefront.quote'), 'Request a quote'],
             ...($hasWishlist ? [[route('storefront.wishlist'), 'Wishlist']] : []),
         ],
@@ -144,7 +145,7 @@
 
         @unless ($isPreview)
             <nav aria-label="Main navigation" class="hidden border-t border-slate-100 lg:block">
-                <div class="mx-auto flex h-11 max-w-7xl items-center gap-7 px-8 text-sm font-medium text-slate-700">
+                <div class="mx-auto flex h-11 max-w-7xl items-center gap-4 px-8 text-sm font-medium text-slate-700 xl:gap-7">
                     @if ($menuCategories !== [])
                         <details class="storefront-mega-menu" data-mega-menu>
                             <summary @class(['storefront-nav-link cursor-pointer list-none gap-1.5', 'font-semibold text-brand-800' => request()->routeIs('storefront.categories.*')])>
@@ -176,11 +177,12 @@
                             </div>
                         </details>
                     @endif
-                    <a href="{{ route('storefront.products.index') }}" @if (request()->routeIs('storefront.products.index')) aria-current="page" @endif class="storefront-nav-link" wire:navigate.hover>All products</a>
-                    <a href="{{ route('storefront.suppliers.index') }}" @if (request()->routeIs('storefront.suppliers.*')) aria-current="page" @endif class="storefront-nav-link" wire:navigate.hover>Suppliers</a>
+                    <a href="{{ route('storefront.suppliers.index') }}" @if (request()->routeIs('storefront.suppliers.*')) aria-current="page" @endif class="storefront-nav-link" wire:navigate.hover>Showrooms</a>
+                    <a href="{{ route('storefront.products.index') }}" @if (request()->routeIs('storefront.products.index')) aria-current="page" @endif class="storefront-nav-link" wire:navigate.hover>Products</a>
                     @foreach (\App\Enums\OfferingType::cases() as $sourcingType)
                         <a href="{{ route('storefront.offerings.show', ['offering' => $sourcingType->slug()]) }}" @if ($offeringSlug === $sourcingType->slug()) aria-current="page" @endif class="storefront-nav-link" wire:navigate.hover>{{ $sourcingType->getLabel() }}</a>
                     @endforeach
+                    <a href="{{ route('home') }}#how-it-works" class="storefront-nav-link hidden xl:inline-flex">How it works</a>
                     <a href="{{ route('storefront.become-supplier') }}" @if (request()->routeIs('storefront.become-supplier')) aria-current="page" @endif class="storefront-nav-link ml-auto text-slate-600 aria-[current=page]:text-brand-800" wire:navigate.hover>Become a supplier</a>
                 </div>
             </nav>
@@ -241,13 +243,17 @@
                 @svg('heroicon-o-home', 'size-5', ['aria-hidden' => 'true'])
                 <span>Home</span>
             </a>
-            <a href="{{ route('storefront.categories.index') }}" @if (request()->routeIs('storefront.categories.*', 'storefront.products.*', 'storefront.offerings.show')) aria-current="page" @endif wire:navigate>
+            <a href="{{ route('storefront.suppliers.index') }}" @if (request()->routeIs('storefront.suppliers.*')) aria-current="page" @endif class="storefront-mobile-showrooms" wire:navigate>
+                @svg('heroicon-o-building-storefront', 'size-5', ['aria-hidden' => 'true'])
+                <span>Showrooms</span>
+            </a>
+            <a href="{{ route('storefront.categories.index') }}" aria-label="Browse categories" @if (request()->routeIs('storefront.categories.*', 'storefront.products.*', 'storefront.offerings.show')) aria-current="page" @endif wire:navigate>
                 @svg('heroicon-o-squares-2x2', 'size-5', ['aria-hidden' => 'true'])
-                <span>Categories</span>
+                <span>Browse</span>
             </a>
             <a href="{{ route('storefront.quote') }}" data-quote-trigger @if (request()->routeIs('storefront.quote')) aria-current="page" @endif>
                 @svg('heroicon-o-document-text', 'size-5', ['aria-hidden' => 'true'])
-                <span>Get Quote</span>
+                <span>Quote</span>
             </a>
             @if ($hasWishlist)
                 <a href="{{ route('storefront.wishlist') }}" @if (request()->routeIs('storefront.wishlist')) aria-current="page" @endif>

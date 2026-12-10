@@ -5,16 +5,21 @@ namespace App\Http\Controllers\Storefront;
 use App\Domain\Catalog\ProductSearch;
 use App\Domain\Catalog\PublicCategoryData;
 use App\Domain\Catalog\PublicProductData;
+use App\Domain\Catalog\PublicVendorData;
+use App\Enums\OfferingType;
 use App\Models\Catalog\CatalogBanner;
 use App\Models\Catalog\CatalogCategory;
 use App\Models\Catalog\CatalogProduct;
+use App\Models\Catalog\CatalogVendor;
 use App\Settings\CatalogSettings;
+use App\Support\Database\SearchDialect;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\Request;
 
 /** Reads published home content from the catalog connection (docs/plan.md §5). */
 final class HomeController
 {
-    public function __invoke(ProductSearch $search, CatalogSettings $settings): View
+    public function __invoke(Request $request, ProductSearch $search, CatalogSettings $settings): View
     {
         // The same category list the header menu uses, loaded once for the request.
         $categories = collect($search->categoryTree())->map(
@@ -24,10 +29,17 @@ final class HomeController
             )),
         );
 
-        $products = CatalogProduct::query()
-            ->forPublicPages()
-            ->orderByDesc('is_featured')
-            ->orderByDesc('published_at')
+        $sortOptions = ['recommended' => 'Recommended', 'newest' => 'New arrivals'];
+        if ($settings->show_indicative_prices_publicly) {
+            $sortOptions['price_asc'] = 'Lowest prices';
+        }
+        $requestedSort = $request->query('products');
+        $sort = is_string($requestedSort) && isset($sortOptions[$requestedSort]) ? $requestedSort : 'recommended';
+
+        $products = CatalogProduct::query()->forPublicPages()
+            ->when($sort === 'recommended', fn ($query) => $query->orderByDesc('is_featured'))
+            ->when($sort === 'price_asc', fn ($query) => $query->orderByRaw(SearchDialect::orderNullsLast('price_min')))
+            ->orderByRaw(SearchDialect::orderNullsLast('published_at', 'desc'))
             ->orderBy('slug')
             ->limit(4)
             ->get()
@@ -36,8 +48,71 @@ final class HomeController
         return view('storefront.home', [
             'categories' => $categories,
             'products' => $products,
+            'productSort' => $sort,
+            'productSortOptions' => $sortOptions,
+            'showrooms' => $this->showrooms(),
+            'collections' => $this->collections(),
             'banner' => $this->homeBanner(),
         ]);
+    }
+
+    /** @return list<array{supplier: PublicVendorData, cover: ?string}> */
+    private function showrooms(): array
+    {
+        $coverImages = CatalogProduct::query()
+            ->select('images')
+            ->whereColumn('vendor_id', 'catalog_vendors.vendor_id')
+            ->whereJsonLength('images', '>', 0)
+            ->orderByDesc('is_featured')
+            ->orderByRaw(SearchDialect::orderNullsLast('published_at', 'desc'))
+            ->orderBy('product_id')
+            ->limit(1);
+
+        return array_values(CatalogVendor::query()
+            ->select(CatalogVendor::COLUMNS)
+            ->addSelect(['cover_images' => $coverImages])
+            ->withCasts(['cover_images' => 'array'])
+            ->where('is_verified', true)
+            ->orderByRaw('CASE WHEN video_url IS NOT NULL OR youtube_video_id IS NOT NULL THEN 0 ELSE 1 END')
+            ->orderByDesc('product_count')
+            ->orderBy('display_name')
+            ->orderBy('vendor_id')
+            ->limit(6)
+            ->get()
+            ->map(fn (CatalogVendor $vendor): array => [
+                'supplier' => PublicVendorData::fromModel($vendor),
+                'cover' => $this->imageUrl((array) $vendor->getAttribute('cover_images')),
+            ])->all());
+    }
+
+    /** @return array<string, list<array{slug: string, name: string, image: ?string}>> */
+    private function collections(): array
+    {
+        $collections = [];
+        foreach (OfferingType::cases() as $offering) {
+            $collections[$offering->value] = array_values(CatalogProduct::query()
+                ->whereJsonContains('offering_types', $offering->value)
+                ->orderByDesc('is_featured')
+                ->orderByRaw(SearchDialect::orderNullsLast('published_at', 'desc'))
+                ->orderBy('product_id')
+                ->limit(3)
+                ->get(['slug', 'name', 'images'])
+                ->map(fn (CatalogProduct $product): array => [
+                    'slug' => $product->slug,
+                    'name' => $product->name,
+                    'image' => $this->imageUrl($product->images),
+                ])->all());
+        }
+
+        return $collections;
+    }
+
+    /** @param array<int|string, mixed> $images */
+    private function imageUrl(array $images): ?string
+    {
+        $url = $images[0]['url'] ?? null;
+
+        return is_string($url) ? $url : null;
     }
 
     /** @return array{title: string, subtitle: ?string, image: string, mobileImage: ?string, href: ?string, label: ?string}|null */

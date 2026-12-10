@@ -2,10 +2,12 @@
 
 use App\Enums\BlocklistKind;
 use App\Enums\EnquiryStatus;
+use App\Models\Category;
 use App\Models\CmsPage;
 use App\Models\ContactEnquiry;
 use App\Models\Faq;
 use App\Models\SpamBlocklistEntry;
+use App\Models\Vendor;
 use App\Settings\GeneralSettings;
 use App\Support\Database\DatabaseContext;
 use Illuminate\Support\Facades\Crypt;
@@ -155,4 +157,51 @@ it('quietly drops automated and blocked messages and limits repeated ones', func
     $this->post('/contact', contactForm(['email' => 'fifth@example.test']))->assertSessionHasNoErrors();
     $this->post('/contact', contactForm(['email' => 'sixth@example.test']))->assertSessionHasErrors('message');
     expect(contactEnquiries())->toBe(4);
+});
+
+it('saves the homepage manufacturing brief in the contact inbox with the published showroom', function () {
+    $category = Category::factory()->create(['name' => 'Outerwear', 'slug' => 'outerwear-inquiry']);
+    $supplier = Vendor::factory()->create(['slug' => 'outerwear-showroom', 'company_name' => 'Outerwear Works']);
+    DB::table('catalog_vendors')->insert([
+        'vendor_id' => $supplier->id,
+        'slug' => $supplier->slug,
+        'display_name' => $supplier->company_name,
+    ]);
+
+    $this->get(route('home', ['supplier' => $supplier->slug, 'category' => $category->slug]))
+        ->assertOk()
+        ->assertSee(['Send a manufacturing inquiry', 'Outerwear Works'])
+        ->assertSee('name="supplier" value="outerwear-showroom"', false);
+
+    $this->post('/contact', contactForm([
+        'intent' => 'manufacturing',
+        'category' => $category->slug,
+        'supplier' => $supplier->slug,
+        'quantity' => '500 pieces',
+        'target_price' => 'USD 8–12 per unit',
+        'interests' => ['sample', 'private-label'],
+    ]))->assertRedirect(route('home').'#inquiry')->assertSessionHas('showroom_inquiry_status');
+
+    $enquiry = app(DatabaseContext::class)->asSystem(fn () => ContactEnquiry::query()->sole());
+    expect($enquiry->subject)->toBe('Manufacturing inquiry · Outerwear')
+        ->and($enquiry->message)->toContain(
+            'Requested showroom: Outerwear Works (outerwear-showroom)',
+            'Estimated quantity: 500 pieces',
+            'Target price range: USD 8–12 per unit',
+            'Interests: Request a sample, Private label manufacturing',
+            'Please contact me about 2,000 printed tote bags.',
+        );
+});
+
+it('validates the manufacturing inquiry without affecting the contact form error bag', function () {
+    $this->post('/contact', contactForm(['intent' => 'manufacturing', 'category' => 'unavailable', 'company' => '']))
+        ->assertRedirect(route('home').'#inquiry')->assertSessionHasErrorsIn('showroomInquiry', 'company');
+
+    $this->post('/contact', contactForm(['intent' => 'manufacturing', 'category' => '_unsure', 'supplier' => 'unpublished-showroom']))
+        ->assertRedirect(route('home').'#inquiry')->assertSessionHasErrorsIn('showroomInquiry', 'supplier');
+
+    $this->post('/contact', contactForm(['intent' => 'manufacturing', 'category' => '_unsure', 'website' => 'https://spam.example']))
+        ->assertRedirect(route('home').'#inquiry')->assertSessionHas('showroom_inquiry_status');
+
+    expect(contactEnquiries())->toBe(0);
 });

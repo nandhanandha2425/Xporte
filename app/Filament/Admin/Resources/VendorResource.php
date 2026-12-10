@@ -166,6 +166,9 @@ class VendorResource extends Resource
         if (isset($pending['logo_media_id'])) {
             $details['company_logo'] = 'Replacement submitted';
         }
+        if (isset($pending['showroom_photo_ids'])) {
+            $details['showroom_photos'] = count($pending['showroom_photo_ids']).' photos submitted. Review them in Moderation before approval.';
+        }
 
         return $details;
     }

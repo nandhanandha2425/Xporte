@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Storefront;
 
+use App\Domain\Catalog\ProductSearch;
 use App\Domain\Security\Blocklist;
 use App\Domain\Security\BlocklistValue;
 use App\Enums\BlocklistKind;
+use App\Models\Catalog\CatalogVendor;
 use App\Models\ContactEnquiry;
 use App\Settings\GeneralSettings;
 use App\Support\Database\DatabaseContext;
@@ -15,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -27,6 +30,17 @@ final class ContactController
 {
     /** The hidden field. Its name is one automated form fillers like to complete. */
     public const string TRAP_FIELD = 'website';
+
+    public const string MANUFACTURING_INTENT = 'manufacturing';
+
+    public const string UNSURE_CATEGORY = '_unsure';
+
+    public const array MANUFACTURING_INTERESTS = [
+        'sample' => 'Request a sample',
+        'private-label' => 'Private label manufacturing',
+        'product-development' => 'Product development support',
+        'ready-to-ship' => 'Ready-to-ship products',
+    ];
 
     private const int MIN_SECONDS = 3;
 
@@ -50,20 +64,96 @@ final class ContactController
         ]);
     }
 
-    public function store(Request $request, Blocklist $blocklist, BlocklistValue $values, DatabaseContext $context): RedirectResponse
+    public function store(Request $request, Blocklist $blocklist, BlocklistValue $values, DatabaseContext $context, ProductSearch $search): RedirectResponse
     {
-        $data = $request->validate([
+        $manufacturing = $request->input('intent') === self::MANUFACTURING_INTENT;
+        $requiredContact = $manufacturing ? 'required' : 'nullable';
+        $rules = [
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'string', 'email:rfc', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:20', 'regex:/^\+?[0-9\s().-]{7,20}$/'],
-            'company' => ['nullable', 'string', 'max:160'],
-            'subject' => ['required', 'string', 'max:200'],
+            'phone' => [$requiredContact, 'string', 'max:20', 'regex:/^\+?[0-9\s().-]{7,20}$/'],
+            'company' => [$requiredContact, 'string', 'max:160'],
             'message' => ['required', 'string', 'min:10', 'max:5000'],
-        ], [
-            'phone.regex' => 'Enter a phone number using digits, spaces and + ( ) - only.',
-        ]);
+        ];
+        $rules += $manufacturing ? [
+            'category' => ['required', 'string', 'max:140'],
+            'supplier' => ['nullable', 'string', 'max:140'],
+            'quantity' => ['nullable', 'string', 'max:80'],
+            'target_price' => ['nullable', 'string', 'max:100'],
+            'interests' => ['nullable', 'array', 'list', 'max:4'],
+            'interests.*' => ['required', 'string', 'distinct', Rule::in(array_keys(self::MANUFACTURING_INTERESTS))],
+        ] : ['subject' => ['required', 'string', 'max:200']];
 
-        $thanks = redirect()->route('storefront.contact')->with('status', self::THANKS);
+        $inquiryUrl = route('home').'#inquiry';
+        $thanks = $manufacturing
+            ? redirect()->to($inquiryUrl)->with('showroom_inquiry_status', 'Your manufacturing inquiry has been sent. Our team will reply by email.')
+            : redirect()->route('storefront.contact')->with('status', self::THANKS);
+
+        try {
+            $data = $request->validate($rules, [
+                'phone.regex' => 'Enter a phone number using digits, spaces and + ( ) - only.',
+            ], ['message' => $manufacturing ? 'manufacturing requirements' : 'message']);
+
+            if ($manufacturing) {
+                $data = $this->manufacturingBrief($data, $search);
+            }
+
+            return $this->record($request, $data, $thanks, $blocklist, $values, $context);
+        } catch (ValidationException $exception) {
+            if ($manufacturing) {
+                $exception->errorBag('showroomInquiry')->redirectTo($inquiryUrl);
+            }
+
+            throw $exception;
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function manufacturingBrief(array $data, ProductSearch $search): array
+    {
+        $category = $data['category'] === self::UNSURE_CATEGORY ? 'Not sure yet' : $search->category($data['category'])?->name;
+        if ($category === null) {
+            throw ValidationException::withMessages(['category' => 'Choose a category from the list.']);
+        }
+
+        $details = ["Category: $category"];
+        if (filled($data['supplier'] ?? null)) {
+            $supplier = self::manufacturingSupplier($data['supplier']);
+            if ($supplier === null) {
+                throw ValidationException::withMessages(['supplier' => 'That showroom is no longer available. You can still send a general inquiry.']);
+            }
+
+            $details[] = "Requested showroom: {$supplier->display_name} ({$supplier->slug})";
+        }
+        if (filled($data['quantity'] ?? null)) {
+            $details[] = 'Estimated quantity: '.$data['quantity'];
+        }
+        if (filled($data['target_price'] ?? null)) {
+            $details[] = 'Target price range: '.$data['target_price'];
+        }
+        if (filled($data['interests'] ?? null)) {
+            $details[] = 'Interests: '.implode(', ', array_map(fn (string $interest): string => self::MANUFACTURING_INTERESTS[$interest], $data['interests']));
+        }
+
+        $data['subject'] = 'Manufacturing inquiry · '.$category;
+        $data['message'] = implode("\n", $details)."\n\nManufacturing requirements\n".$data['message'];
+
+        return $data;
+    }
+
+    public static function manufacturingSupplier(mixed $slug): ?CatalogVendor
+    {
+        return is_string($slug) && $slug !== '' && mb_strlen($slug) <= 140
+            ? CatalogVendor::query()->where('slug', $slug)->first(['slug', 'display_name'])
+            : null;
+    }
+
+    /** @param array<string, mixed> $data */
+    private function record(Request $request, array $data, RedirectResponse $thanks, Blocklist $blocklist, BlocklistValue $values, DatabaseContext $context): RedirectResponse
+    {
         $age = $this->secondsSinceStart($request->input('started_at'));
         if (filled($request->input(self::TRAP_FIELD)) || $age === null || $age < self::MIN_SECONDS) {
             return $thanks;

@@ -45,6 +45,12 @@
     <div class="border-b border-slate-200 bg-white">
         <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
             <x-storefront.breadcrumbs :items="$breadcrumbs" class="mb-4" />
+            @if ($landingCategory === null && $landingOffering === null)
+                <nav aria-label="Browse marketplace" class="mb-5 flex w-fit items-center rounded-xl border border-slate-200 bg-slate-50 p-1 text-sm font-semibold">
+                    <a href="{{ $pageUrl($filters) }}" aria-current="page" class="rounded-lg bg-white px-4 py-2 text-brand-800 shadow-sm">Products</a>
+                    <a href="{{ route('storefront.suppliers.index', array_intersect_key($filters, array_flip(['q', 'category', 'verified', 'certification']))) }}" class="rounded-lg px-4 py-2 text-slate-600 hover:text-brand-800" wire:navigate>Suppliers</a>
+                </nav>
+            @endif
             <div class="min-w-0">
                 @if ($landingOffering !== null && ! $hasSearch)
                     <p class="mb-2 text-xs font-bold tracking-[0.14em] text-brand-700 uppercase">Sourcing type</p>

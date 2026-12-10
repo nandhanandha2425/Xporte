@@ -20,199 +20,131 @@
                 'url' => route('home'),
             ],
         ];
+
+        $process = [
+            ['heroicon-o-building-storefront', 'Explore a showroom', 'Meet verified suppliers, watch their tours, and compare the products they make.'],
+            ['heroicon-o-document-text', 'Send your brief', 'Tell us the quantities, specifications and timing you need.'],
+            ['heroicon-o-chat-bubble-left-right', 'Review your quote', 'We coordinate supplier responses so you can compare pricing, samples, and lead times.'],
+            ['heroicon-o-clipboard-document-check', 'Confirm your requirements', 'Use your quotation to agree on the details for your order or production run.'],
+        ];
     @endphp
+
     <x-slot:meta>
         <x-storefront.seo
-            :title="$siteName.' · B2B sourcing made simple'"
-            description="Source wholesale, white label and pre-order products from suppliers. Get one marketplace team to manage your business quotation."
+            :title="$siteName.' · Virtual supplier showrooms'"
+            description="Explore verified supplier showrooms, discover ready to ship, pre-order and private label collections, and send a bulk inquiry."
             :canonical="route('home')"
             :structured-data="$structuredData"
         />
     </x-slot:meta>
 
-    @php
-        $offeringOptions = [
-            [
-                'type' => \App\Enums\OfferingType::ReadyToShip,
-                'icon' => 'heroicon-o-cube',
-                'description' => 'In-stock products for quicker dispatch.',
-            ],
-            [
-                'type' => \App\Enums\OfferingType::WhiteLabeling,
-                'icon' => 'heroicon-o-tag',
-                'description' => 'Products made or packaged for your brand.',
-            ],
-            [
-                'type' => \App\Enums\OfferingType::PreOrder,
-                'icon' => 'heroicon-o-calendar-days',
-                'description' => 'Reserve quantities ahead of production.',
-            ],
-        ];
+    <section aria-labelledby="home-heading" class="relative isolate overflow-hidden bg-[#09192d] text-white">
+        <picture class="absolute inset-0 -z-20">
+            @if ($banner && $banner['mobileImage'])
+                <source media="(max-width: 639px)" srcset="{{ $banner['mobileImage'] }}">
+            @endif
+            <img
+                src="{{ $banner['image'] ?? asset('images/storefront/showroom-hero.webp') }}"
+                @unless ($banner) srcset="{{ asset('images/storefront/showroom-hero-800.webp') }} 800w, {{ asset('images/storefront/showroom-hero.webp') }} 1536w" sizes="100vw" @endunless
+                alt=""
+                width="1536"
+                height="1024"
+                fetchpriority="high"
+                loading="eager"
+                decoding="async"
+                class="h-full w-full object-cover object-[65%_center]"
+            >
+        </picture>
+        <div aria-hidden="true" class="absolute inset-0 -z-10 bg-linear-to-r from-[#071728] via-[#071728]/90 to-[#071728]/20 sm:via-[#071728]/73 sm:to-[#071728]/10"></div>
 
-        $trustPoints = [
-            [
-                'icon' => 'heroicon-o-shield-check',
-                'title' => 'Supplier screening',
-                'description' => 'Look for the verified badge when comparing suppliers.',
-            ],
-            [
-                'icon' => 'heroicon-o-chat-bubble-left-right',
-                'title' => 'Marketplace-managed quotes',
-                'description' => 'One team coordinates your requirements and supplier responses.',
-            ],
-            [
-                'icon' => 'heroicon-o-clipboard-document-check',
-                'title' => 'Clear sourcing terms',
-                'description' => 'Check minimum quantities and lead times before requesting a quote.',
-            ],
-        ];
-
-        $featuredOnly = $products->isNotEmpty() && $products->every(fn ($product) => $product->isFeatured);
-    @endphp
-
-    <section aria-labelledby="home-heading" class="border-b border-slate-200/80 bg-[#f5f7fa]">
-        <div class="mx-auto grid max-w-7xl items-center gap-8 px-4 py-9 sm:px-6 sm:py-12 lg:grid-cols-[0.95fr_1.05fr] lg:gap-14 lg:px-8 lg:py-16">
-            <div class="max-w-xl">
-                <p class="mb-3.5 text-xs font-bold uppercase tracking-[0.14em] text-brand-700 sm:mb-4">B2B sourcing marketplace</p>
-                <h1 id="home-heading" class="text-[2.65rem] leading-[1.05] font-semibold tracking-[-0.055em] text-slate-950 sm:text-5xl lg:text-[3.75rem]">
+        <div class="mx-auto flex min-h-[29rem] max-w-7xl items-center px-4 py-11 sm:min-h-[33rem] sm:px-6 sm:py-18 lg:min-h-[36rem] lg:px-8">
+            <div class="w-full max-w-[38rem]">
+                <p class="mb-5 text-[0.7rem] font-bold tracking-[0.18em] text-brand-200 uppercase sm:text-xs">Virtual supplier showrooms</p>
+                <h1 id="home-heading" @class(['text-[clamp(2.65rem,7vw,5.3rem)] leading-[0.99] font-bold tracking-[-0.06em]', 'max-w-[11ch]' => ! $banner, 'text-balance' => $banner])>
                     @if ($banner)
                         {{ $banner['title'] }}
                     @else
-                        Source in bulk.<br class="hidden sm:block"> Build with confidence.
+                        Step inside the <span class="text-brand-200">showroom.</span>
                     @endif
                 </h1>
-                <p class="mt-4 max-w-lg text-base leading-relaxed text-slate-600 sm:mt-5 sm:text-lg">
-                    {{ $banner['subtitle'] ?? 'Find stock, plan a production run, or develop a product for your brand. Our marketplace team handles the quotation.' }}
+                <p class="mt-5 max-w-md text-base leading-relaxed text-slate-100 sm:text-lg">
+                    {{ $banner['subtitle'] ?? 'Meet the businesses behind the products. Tour verified showrooms, browse their collections, and send your bulk sourcing brief.' }}
                 </p>
-                <div class="mt-6 flex flex-wrap items-center gap-2.5 sm:mt-8 sm:gap-3">
-                    <a href="{{ $banner['href'] ?? route('storefront.products.index') }}" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 py-3 text-sm font-semibold text-white transition hover:bg-brand-800 motion-reduce:transition-none sm:px-5">
-                        {{ $banner && $banner['href'] && $banner['label'] ? $banner['label'] : 'Browse products' }}
+                <div class="mt-7 flex flex-wrap gap-2 sm:mt-8 sm:gap-3">
+                    <a href="{{ $banner['href'] ?? '#showrooms' }}" class="inline-flex min-h-12 items-center gap-2 rounded-lg bg-brand-700 px-3 text-[0.8125rem] font-semibold text-white shadow-sm hover:bg-brand-800 sm:gap-2.5 sm:px-5 sm:text-sm">
+                        {{ $banner && $banner['href'] && $banner['label'] ? $banner['label'] : 'Explore showrooms' }}
                         @svg('heroicon-o-arrow-right', 'size-4 shrink-0', ['aria-hidden' => 'true'])
                     </a>
-                    <a href="{{ route('storefront.quote') }}" data-quote-trigger class="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-900 transition hover:border-slate-500 motion-reduce:transition-none sm:px-5">
-                        Request a quote
-                    </a>
+                    <a href="#inquiry" class="inline-flex min-h-12 items-center rounded-lg border border-white/70 bg-slate-950/30 px-3 text-[0.8125rem] font-semibold text-white hover:bg-slate-950/60 sm:px-5 sm:text-sm">Send a bulk inquiry</a>
                 </div>
+                <form method="get" action="{{ route('storefront.suppliers.index') }}" role="search" aria-label="Showroom search" class="mt-7 flex max-w-md items-center rounded-lg bg-white p-1 text-slate-950 shadow-sm">
+                    <label for="home-showroom-search" class="sr-only">Find a supplier showroom</label>
+                    @svg('heroicon-o-magnifying-glass', 'ml-2.5 size-5 shrink-0 text-slate-600', ['aria-hidden' => 'true'])
+                    <input id="home-showroom-search" name="q" placeholder="Find a supplier showroom" type="search" maxlength="120" class="min-h-11 min-w-0 flex-1 rounded-md px-2.5 text-base placeholder:text-slate-600 sm:text-sm">
+                    <button type="submit" class="min-h-11 shrink-0 cursor-pointer rounded-md bg-slate-950 px-3.5 text-sm font-semibold text-white hover:bg-slate-800 sm:px-4">Search</button>
+                </form>
             </div>
-
-            <picture class="block overflow-hidden rounded-2xl bg-slate-200 shadow-sm">
-                @if ($banner && $banner['mobileImage'])
-                    <source media="(max-width: 639px)" srcset="{{ $banner['mobileImage'] }}">
-                @endif
-                <img
-                    src="{{ $banner['image'] ?? asset('images/storefront/sourcing-warehouse.webp') }}"
-                    @unless ($banner)
-                        srcset="{{ asset('images/storefront/sourcing-warehouse-800.webp') }} 800w, {{ asset('images/storefront/sourcing-warehouse.webp') }} 1200w"
-                        sizes="(min-width: 1280px) 640px, (min-width: 1024px) 52vw, 100vw"
-                    @endunless
-                    alt="{{ $banner ? '' : 'Pallets and packed goods inside a wholesale distribution warehouse' }}"
-                    width="1200"
-                    height="800"
-                    fetchpriority="high"
-                    decoding="async"
-                    class="aspect-[16/10] w-full object-cover sm:aspect-[16/9] lg:aspect-[3/2]"
-                >
-            </picture>
         </div>
     </section>
 
-    <section aria-labelledby="offerings-heading" class="mx-auto max-w-7xl px-4 pt-9 sm:px-6 sm:pt-12 lg:px-8">
-        <h2 id="offerings-heading" class="text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">Shop by sourcing type</h2>
-        <ul class="mt-4 grid gap-2.5 sm:mt-5 sm:grid-cols-3 sm:gap-4">
-            @foreach ($offeringOptions as $option)
-                <li>
-                    <a href="{{ route('storefront.offerings.show', ['offering' => $option['type']->slug()]) }}" wire:navigate.hover
-                        class="group flex h-full items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm transition hover:border-brand-200 hover:shadow-md motion-reduce:transition-none sm:gap-3.5 sm:p-4">
-                        <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700 sm:size-12">
-                            @svg($option['icon'], 'size-5 sm:size-6', ['aria-hidden' => 'true'])
-                        </span>
-                        <span class="min-w-0 flex-1">
-                            <span class="block font-semibold leading-snug text-slate-900">{{ $option['type']->getLabel() }}</span>
-                            <span class="mt-1 block text-sm leading-snug text-slate-600">{{ $option['description'] }}</span>
-                        </span>
-                        @svg('heroicon-o-arrow-right', 'size-4 shrink-0 text-slate-500 group-hover:text-brand-700', ['aria-hidden' => 'true'])
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    </section>
+    @include('storefront.partials.home-showrooms')
+    @include('storefront.partials.home-collections')
 
     @if ($products->isNotEmpty())
-        <section aria-labelledby="products-heading" class="mx-auto max-w-7xl px-4 pt-9 sm:px-6 sm:pt-12 lg:px-8">
+        @php($featuredOnly = $products->every(fn ($product) => $product->isFeatured))
+        <section id="home-products" aria-labelledby="products-heading" class="mx-auto max-w-7xl scroll-mt-16 px-4 pt-12 sm:px-6 sm:pt-16 lg:px-8">
             <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                <h2 id="products-heading" class="text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">{{ $featuredOnly ? 'Featured products' : 'Products to explore' }}</h2>
-                <a href="{{ route('storefront.products.index') }}" wire:navigate.hover class="inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-semibold text-brand-700 hover:text-brand-800 hover:underline">
+                <h2 id="products-heading" class="text-3xl font-bold tracking-[-0.04em] text-slate-950 sm:text-4xl">{{ $featuredOnly ? 'Featured products' : 'Products to explore' }}</h2>
+                <a href="{{ route('storefront.products.index') }}" wire:navigate.hover class="inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-semibold text-brand-700 hover:underline">
                     View all products
                     @svg('heroicon-o-arrow-right', 'size-4', ['aria-hidden' => 'true'])
                 </a>
             </div>
-            <ul class="mt-3 grid grid-cols-2 gap-2.5 sm:mt-4 sm:gap-4 lg:grid-cols-4">
+            <nav aria-label="Sort products on the homepage" class="mt-3 flex flex-wrap gap-1 border-b border-slate-200">
+                @foreach ($productSortOptions as $sort => $label)
+                    <a href="{{ route('home', $sort === 'recommended' ? [] : ['products' => $sort]) }}#home-products"
+                        @if ($productSort === $sort) aria-current="true" @endif
+                        @class(['inline-flex min-h-11 items-center rounded-t-md border-b-2 px-3 text-sm font-semibold transition-colors', 'border-brand-700 text-brand-800' => $productSort === $sort, 'border-transparent text-slate-600 hover:text-brand-800' => $productSort !== $sort])>
+                        {{ $label }}
+                    </a>
+                @endforeach
+            </nav>
+            <ul class="mt-5 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
                 @foreach ($products as $product)
-                    <li>
-                        <x-storefront.product-card :product="$product" />
-                    </li>
+                    <li class="min-w-0"><x-storefront.product-card :product="$product" /></li>
                 @endforeach
             </ul>
         </section>
     @endif
 
-    <section id="categories" aria-labelledby="categories-heading" class="mx-auto max-w-7xl scroll-mt-6 px-4 py-9 sm:px-6 sm:py-12 lg:px-8">
-        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <h2 id="categories-heading" class="text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">Browse categories</h2>
-            @if ($categories->isNotEmpty())
-                <a href="{{ route('storefront.categories.index') }}" wire:navigate.hover class="inline-flex min-h-11 items-center gap-2 rounded-md text-sm font-semibold text-brand-700 hover:text-brand-800 hover:underline">
-                    All categories
-                    @svg('heroicon-o-arrow-right', 'size-4', ['aria-hidden' => 'true'])
-                </a>
-            @endif
-        </div>
-        @if ($categories->isEmpty())
-            <p class="mt-3 text-sm text-slate-600">Categories will appear here as the catalog grows.</p>
-        @else
-            <ul class="mt-4 grid gap-2.5 sm:mt-5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
-                @foreach ($categories as $category)
-                    <li>
-                        <a href="{{ route('storefront.categories.show', ['slug' => $category->slug]) }}" wire:navigate.hover
-                            class="group flex h-full items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-brand-200 hover:shadow-sm motion-reduce:transition-none">
-                            <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-slate-100 text-slate-600">
-                                @svg('heroicon-o-squares-2x2', 'size-5', ['aria-hidden' => 'true'])
-                            </span>
-                            <span class="min-w-0 flex-1">
-                                <span class="block font-semibold leading-snug text-slate-900">{{ $category->name }}</span>
-                                @if ($category->children !== [])
-                                    <span class="mt-1 block text-xs leading-normal text-slate-600">{{ collect($category->children)->take(3)->pluck('name')->join(', ') }}</span>
-                                @endif
-                            </span>
-                            @svg('heroicon-o-arrow-right', 'size-4 shrink-0 text-slate-500 group-hover:text-brand-700', ['aria-hidden' => 'true'])
-                        </a>
+    @include('storefront.partials.home-categories')
+
+    <section id="how-it-works" aria-labelledby="sourcing-steps-heading" class="scroll-mt-6 border-y border-slate-200 bg-white">
+        <div class="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+            <h2 id="sourcing-steps-heading" class="text-3xl font-bold tracking-[-0.04em] text-slate-950 sm:text-4xl">How XPORTE works</h2>
+            <ol class="mt-6 grid gap-3 sm:mt-8 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+                @foreach ($process as [$icon, $title, $description])
+                    <li class="rounded-xl border border-slate-200 bg-slate-50 p-5 sm:p-6">
+                        <span class="inline-grid size-11 place-items-center rounded-full bg-brand-100 text-brand-800">
+                            @svg($icon, 'size-5', ['aria-hidden' => 'true'])
+                        </span>
+                        <h3 class="mt-4 font-bold text-slate-950">{{ $title }}</h3>
+                        <p class="mt-2 text-sm leading-relaxed text-slate-600">{{ $description }}</p>
                     </li>
                 @endforeach
-            </ul>
-        @endif
+            </ol>
+        </div>
     </section>
 
-    <section aria-label="How sourcing works" class="border-y border-slate-200/80 bg-[#f5f7fa]">
-        <ul class="mx-auto grid max-w-7xl gap-5 px-4 py-7 sm:grid-cols-3 sm:px-6 sm:py-9 lg:gap-8 lg:px-8">
-            @foreach ($trustPoints as $point)
-                <li class="flex items-start gap-3">
-                    @svg($point['icon'], 'mt-0.5 size-5 shrink-0 text-brand-700', ['aria-hidden' => 'true'])
-                    <div>
-                        <p class="text-sm font-semibold text-slate-900">{{ $point['title'] }}</p>
-                        <p class="mt-1 text-sm leading-relaxed text-slate-600">{{ $point['description'] }}</p>
-                    </div>
-                </li>
-            @endforeach
-        </ul>
-    </section>
+    @include('storefront.partials.showroom-inquiry')
 
-    <section aria-labelledby="supplier-band-heading" class="mx-auto max-w-7xl px-4 py-9 sm:px-6 sm:py-12 lg:px-8">
-        <div class="flex flex-col gap-5 rounded-2xl bg-slate-900 p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8">
-            <div class="max-w-2xl">
-                <p class="text-xs font-bold tracking-[0.14em] text-brand-200 uppercase">For suppliers</p>
-                <h2 id="supplier-band-heading" class="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">Sell to business buyers</h2>
-                <p class="mt-2 text-sm leading-relaxed text-slate-300 sm:text-base">List Ready to Ship, Pre-Order and White Labeling products. Our team brings you quotation requests and handles every buyer conversation.</p>
+    <section aria-labelledby="supplier-band-heading" class="bg-[#0b2542] text-white">
+        <div class="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-9 sm:px-6 sm:py-11 lg:flex-row lg:items-center lg:justify-between lg:px-8">
+            <div class="max-w-xl">
+                <h2 id="supplier-band-heading" class="text-2xl font-bold tracking-tight sm:text-3xl">Bring your showroom to business buyers</h2>
+                <p class="mt-2 text-sm leading-relaxed text-slate-200 sm:text-base">Show your products and capabilities. XPORTE screens suppliers and coordinates buyer inquiries.</p>
             </div>
-            <a href="{{ route('storefront.become-supplier') }}" wire:navigate.hover class="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-5 text-sm font-semibold text-slate-950 transition hover:bg-slate-100 motion-reduce:transition-none">
+            <a href="{{ route('storefront.become-supplier') }}" wire:navigate.hover class="inline-flex min-h-12 w-fit shrink-0 items-center justify-center gap-2.5 rounded-lg bg-white px-5 text-sm font-semibold text-slate-950 hover:bg-slate-100">
                 Become a supplier
                 @svg('heroicon-o-arrow-right', 'size-4 shrink-0', ['aria-hidden' => 'true'])
             </a>

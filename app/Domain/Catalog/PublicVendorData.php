@@ -12,6 +12,7 @@ use App\Models\Catalog\CatalogVendor;
  */
 final readonly class PublicVendorData
 {
+    /** @param list<string> $showroomImages */
     public function __construct(
         public string $slug,
         public string $name,
@@ -26,6 +27,7 @@ final readonly class PublicVendorData
         public ?int $yearsInBusiness,
         public int $productCount,
         public ?string $countryCode = null,
+        public array $showroomImages = [],
     ) {}
 
     public static function fromModel(CatalogVendor $vendor): self
@@ -46,6 +48,7 @@ final readonly class PublicVendorData
             yearsInBusiness: $established === null ? null : max(0, now()->year - $established),
             productCount: (int) $vendor->product_count,
             countryCode: $vendor->country_code,
+            showroomImages: $vendor->showroom_images ?? [],
         );
     }
 

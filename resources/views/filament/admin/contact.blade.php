@@ -3,7 +3,7 @@
         @if (is_scalar($value) && $value !== '')
             <div>
                 <dt class="font-medium">{{ str($field)->headline() }}</dt>
-                <dd class="break-words">{{ $value }}</dd>
+                <dd class="whitespace-pre-wrap break-words">{{ $value }}</dd>
             </div>
         @endif
     @endforeach

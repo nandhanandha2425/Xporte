@@ -55,6 +55,9 @@ return [
 
     'youtube_key' => env('YOUTUBE_API_KEY'),
 
+    // International number for the marketplace team's public WhatsApp inbox.
+    'support_whatsapp' => env('MARKETPLACE_SUPPORT_WHATSAPP'),
+
     'turnstile' => [
         'site_key' => env('TURNSTILE_SITE_KEY'),
         'secret' => env('TURNSTILE_SECRET_KEY'),

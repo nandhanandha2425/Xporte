@@ -95,6 +95,7 @@ class CompanyProfile extends Page
             'gstin' => $vendor->gstin,
             'logo' => null,
             'video' => null,
+            'showroom_photos' => [],
             'documents' => [],
         ]);
     }
@@ -148,6 +149,14 @@ class CompanyProfile extends Page
                             ->storeFiles(false)
                             ->acceptedFileTypes(['video/mp4', 'video/webm'])
                             ->maxSize(51200),
+                        FileUpload::make('showroom_photos')
+                            ->label('Showroom and factory photos')
+                            ->helperText('Upload up to six JPEG, PNG or WebP photos, 5 MB each. Approved photos replace your current gallery.')
+                            ->multiple()
+                            ->storeFiles(false)
+                            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                            ->maxFiles(VendorLifecycle::SHOWROOM_PHOTO_LIMIT)
+                            ->maxSize(5120),
                         FileUpload::make('documents')->label('Add KYC / certificate documents')->multiple()->storeFiles(false)->maxFiles(5)->maxSize(10240),
                     ]),
             ]);
@@ -213,6 +222,7 @@ class CompanyProfile extends Page
             $changes,
             $logo instanceof UploadedFile ? $logo : null,
             $video instanceof UploadedFile ? $video : null,
+            array_values(array_filter((array) ($data['showroom_photos'] ?? []), fn (mixed $file): bool => $file instanceof UploadedFile)),
         );
         $vendor = $this->vendorRecord();
 

@@ -27,7 +27,7 @@ final class SearchDialect
     {
         return Dialect::isPgsql()
             ? "{$column} ilike {$placeholder} escape '!'"
-            : "{$column} like {$placeholder}";
+            : "{$column} like {$placeholder} escape '!'";
     }
 
     /**
@@ -57,9 +57,10 @@ final class SearchDialect
     /**
      * Put NULLs last without the `NULLS LAST` keyword, which MySQL does not accept.
      *
+     * @param  literal-string  $expression
      * @param  'asc'|'desc'  $direction
      *
-     * @phpstan-return non-empty-string
+     * @phpstan-return literal-string&non-empty-string
      */
     public static function orderNullsLast(string $expression, string $direction = 'asc'): string
     {
