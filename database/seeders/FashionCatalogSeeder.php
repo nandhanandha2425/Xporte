@@ -11,9 +11,11 @@ use App\Enums\DbActor;
 use App\Enums\OfferingType;
 use App\Enums\ProductStatus;
 use App\Enums\VendorStatus;
+use App\Enums\YoutubeVideoStatus;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Vendor;
+use App\Models\YoutubeVideo;
 use App\Support\Database\DatabaseContext;
 
 /**
@@ -31,6 +33,9 @@ use App\Support\Database\DatabaseContext;
 class FashionCatalogSeeder extends DemoCatalogSeeder
 {
     /** @var list<string> the older sample suppliers */
+    /** A public, embeddable video used as a stand-in until suppliers add their own. */
+    private const string PLACEHOLDER_VIDEO = 'jNQXAC9IVRw';
+
     private const array CLASSIC_SUPPLIERS = ['coastal-weaves', 'greenfold-packaging', 'orbit-precision-components', 'sundial-housewares'];
 
     public function run(
@@ -50,6 +55,27 @@ class FashionCatalogSeeder extends DemoCatalogSeeder
     protected function alreadySeeded(DatabaseContext $context): bool
     {
         return $context->asSystem(fn () => Vendor::query()->where('slug', 'agra-heritage-leathers')->exists());
+    }
+
+    /**
+     * Gives every supplier an approved company video, so the supplier cards and profiles show video. Demo only: all
+     * suppliers share YouTube's first public video as a stand-in, and real suppliers add their own link in the
+     * supplier panel (Company Profile), after which it goes through the usual review.
+     */
+    protected function vendor(array $profile, Category $category): Vendor
+    {
+        $vendor = parent::vendor($profile, $category);
+        YoutubeVideo::query()->firstOrCreate(['video_id' => self::PLACEHOLDER_VIDEO], [
+            'title' => 'Placeholder company video',
+            'channel_title' => 'Demo',
+            'status' => YoutubeVideoStatus::Approved,
+            'is_public' => true,
+            'is_embeddable' => true,
+            'last_checked_at' => now(),
+        ]);
+        $vendor->forceFill(['youtube_video_id' => self::PLACEHOLDER_VIDEO])->save();
+
+        return $vendor;
     }
 
     protected function photoDirectory(): string

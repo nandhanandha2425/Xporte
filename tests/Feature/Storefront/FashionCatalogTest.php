@@ -150,6 +150,11 @@ it('is safe to run twice, and retires the older sample catalog', function () {
     $this->get('/categories/packaging')->assertNotFound();
     $this->get('/categories')->assertOk()->assertDontSee('Industrial Supplies');
 
+    // Every fashion supplier has an approved company video: its card plays it, and its profile embeds it.
+    $suppliers = (string) $this->get('/suppliers')->assertOk()->getContent();
+    expect(substr_count($suppliers, 'data-card-video="jNQXAC9IVRw"'))->toBe(6);
+    $this->get('/suppliers/agra-heritage-leathers')->assertOk()->assertSee('youtube-nocookie.com/embed/jNQXAC9IVRw', false);
+
     // Suppliers with several products show all of them on one profile.
     $this->get('/suppliers/agra-heritage-leathers')->assertOk()->assertSee([F_BIKER, F_TRENCH, 'Leather Garments']);
 });

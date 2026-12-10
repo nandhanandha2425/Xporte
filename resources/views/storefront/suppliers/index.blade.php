@@ -57,7 +57,12 @@
                                         @svg('heroicon-o-building-storefront', 'size-12', ['aria-hidden' => 'true'])
                                     </div>
                                 @endif
-                                <div aria-hidden="true" class="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-slate-950/80 to-transparent"></div>
+                                {{-- The supplier's video plays here, muted and looping, while the card is on screen (see app.js). The
+                                     photo shows until it starts, and for suppliers without a video. --}}
+                                @if ($supplier->youtubeVideoId)
+                                    <div data-card-video="{{ $supplier->youtubeVideoId }}" aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden"></div>
+                                @endif
+                                <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-slate-950/80 to-transparent"></div>
 
                                 @if ($supplier->isVerified)
                                     <p class="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-emerald-800 shadow-sm">

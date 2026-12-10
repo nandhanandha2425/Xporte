@@ -557,3 +557,49 @@ document.addEventListener('click', (event) => {
         play.focus();
     }, {once: true});
 });
+
+// Supplier cards play their video while they are on screen: muted, looping, no controls, and removed again when the
+// card scrolls away, so a long list never holds many players. Visitors who prefer reduced motion or a data saver get
+// the photo and the play button only.
+function cardVideos() {
+    const holders = document.querySelectorAll('[data-card-video]:not([data-card-video-ready])');
+    if (holders.length === 0 || !('IntersectionObserver' in window)) {
+        return;
+    }
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData) {
+        return;
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+            const holder = entry.target;
+            const id = holder.dataset.cardVideo;
+            if (!entry.isIntersecting || !/^[\w-]{6,20}$/.test(id ?? '')) {
+                holder.replaceChildren();
+                return;
+            }
+            if (holder.firstChild) {
+                return;
+            }
+
+            const frame = document.createElement('iframe');
+            frame.src = `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=1&controls=0&loop=1&playlist=${id}&playsinline=1&rel=0&disablekb=1&iv_load_policy=3&modestbranding=1`;
+            frame.title = '';
+            frame.tabIndex = -1;
+            frame.allow = 'autoplay';
+            frame.referrerPolicy = 'strict-origin-when-cross-origin';
+            // The player is 16:9; sized by the card's height it fills the 16:10 card and the sides are cropped.
+            frame.className = 'absolute top-0 left-1/2 aspect-video h-full max-w-none -translate-x-1/2 border-0 opacity-0 transition-opacity duration-500';
+            frame.addEventListener('load', () => frame.classList.replace('opacity-0', 'opacity-100'), {once: true});
+            holder.append(frame);
+        });
+    }, {rootMargin: '120px 0px'});
+
+    holders.forEach((holder) => {
+        holder.dataset.cardVideoReady = '1';
+        observer.observe(holder);
+    });
+}
+
+document.addEventListener('livewire:navigated', cardVideos);
+cardVideos();

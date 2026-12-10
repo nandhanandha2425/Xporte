@@ -120,7 +120,10 @@ it('lists every supplier as a card that opens their products', function () {
     // The company video is not loaded until someone presses play.
     $withVideo = CatalogVendor::query()->firstOrFail();
     DB::table('catalog_vendors')->where('vendor_id', $withVideo->vendor_id)->update(['youtube_video_id' => 'AbCdEfGh123']);
-    $this->get('/suppliers')->assertSee('data-supplier-video="AbCdEfGh123"', false)->assertDontSee('youtube-nocookie.com/embed/AbCdEfGh123', false);
+    // The card is marked to play it while on screen (by script), and the page itself contains no player or YouTube address.
+    $cards = (string) $this->get('/suppliers')->assertSee(['data-supplier-video="AbCdEfGh123"', 'data-card-video="AbCdEfGh123"'], false)
+        ->assertDontSee('youtube-nocookie.com/embed/AbCdEfGh123', false)->getContent();
+    expect(substr_count($cards, 'data-card-video='))->toBe(1)->and(preg_match('~<iframe[^>]*\ssrc=~', $cards))->toBe(0); // the popup player has no address until play is pressed
 
     $this->get('/suppliers?page=9')->assertOk()->assertSee('No suppliers yet');
 });
