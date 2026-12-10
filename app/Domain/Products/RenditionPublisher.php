@@ -79,6 +79,59 @@ final class RenditionPublisher
             && in_array($media->mime_type, ['image/jpeg', 'image/png', 'image/webp'], true);
     }
 
+    /**
+     * Copies the supplier's approved showroom clip to the public disk and returns its URL path.
+     *
+     * A video cannot be re-encoded here the way an image is, so it is streamed through unchanged. That is safe
+     * because it only becomes publishable once ClamAV has scanned it and staff have watched and cleared it; the
+     * pipeline never auto-approves a clip.
+     */
+    public function publishVendorVideo(Vendor $vendor): ?string
+    {
+        $video = $vendor->media()
+            ->where('collection_name', 'video')
+            ->latest('id')
+            ->first();
+
+        if (! $video instanceof Media
+            || $video->disk !== 'local'
+            || $video->getCustomProperty('retired', false) === true
+            || ! in_array($video->moderation_status, [ModerationStatus::Clean, ModerationStatus::Cleared], true)
+            || ! in_array($video->mime_type, ['video/mp4', 'video/webm'], true)) {
+            return null;
+        }
+
+        $extension = $video->mime_type === 'video/webm' ? 'webm' : 'mp4';
+        $relative = 'vendors/'.$vendor->id.'/showroom-'.$video->uuid.'.'.$extension;
+        $source = Storage::disk('local')->path($video->getPathRelativeToRoot());
+        $destination = Storage::disk('public')->path($relative);
+
+        if (! is_file($source)) {
+            return null;
+        }
+
+        $targetDirectory = dirname($destination);
+        if (! is_dir($targetDirectory) && ! @mkdir($targetDirectory, 0755, true) && ! is_dir($targetDirectory)) {
+            return null;
+        }
+
+        // Skip the copy when an earlier projection already published this exact file.
+        if (! is_file($destination) || filesize($destination) !== filesize($source)) {
+            $temporary = $targetDirectory.'/.'.bin2hex(random_bytes(16)).'.tmp';
+            try {
+                if (! @copy($source, $temporary) || ! @rename($temporary, $destination)) {
+                    return null;
+                }
+            } finally {
+                if (is_file($temporary)) {
+                    @unlink($temporary);
+                }
+            }
+        }
+
+        return '/storage/'.$relative;
+    }
+
     /** @return array{0: ?int, 1: ?int} */
     private function dimensions(string $relativePath): array
     {

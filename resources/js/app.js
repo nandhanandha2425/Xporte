@@ -542,18 +542,45 @@ window.addEventListener('pageshow', () => {
 document.addEventListener('click', (event) => {
     const play = event.target instanceof Element ? event.target.closest('[data-supplier-video]') : null;
     const dialog = document.getElementById('supplier-video-dialog');
-    if (!play || !(dialog instanceof HTMLDialogElement) || !/^[\w-]{6,20}$/.test(play.dataset.supplierVideo ?? '')) {
+    if (!play || !(dialog instanceof HTMLDialogElement)) {
+        return;
+    }
+
+    const file = play.dataset.supplierVideoFile ?? '';
+    const id = play.dataset.supplierVideo ?? '';
+    const frame = dialog.querySelector('iframe');
+    const video = dialog.querySelector('video');
+    if (!(frame instanceof HTMLIFrameElement) || !(video instanceof HTMLVideoElement)) {
+        return;
+    }
+
+    // An uploaded clip is played from our own storage; the YouTube id is the fallback.
+    const useFile = file !== '';
+    if (!useFile && !/^[\w-]{6,20}$/.test(id)) {
         return;
     }
 
     event.preventDefault();
-    const frame = dialog.querySelector('iframe');
-    frame.title = play.dataset.videoTitle ?? 'Company video';
-    dialog.querySelector('h2').textContent = frame.title;
-    frame.src = `https://www.youtube-nocookie.com/embed/${play.dataset.supplierVideo}?rel=0&autoplay=1`;
+    const title = play.dataset.videoTitle ?? 'Company video';
+    dialog.querySelector('h2').textContent = title;
+
+    if (useFile) {
+        frame.hidden = true;
+        video.hidden = false;
+        video.src = file;
+        video.play().catch(() => {});
+    } else {
+        video.hidden = true;
+        frame.hidden = false;
+        frame.src = `https://www.youtube-nocookie.com/embed/${id}?rel=0&autoplay=1`;
+    }
+
     dialog.showModal();
     dialog.addEventListener('close', () => {
         frame.removeAttribute('src');
+        video.pause();
+        video.removeAttribute('src');
+        video.load();
         play.focus();
     }, {once: true});
 });
@@ -574,11 +601,30 @@ function cardVideos() {
         entries.forEach((entry) => {
             const holder = entry.target;
             const id = holder.dataset.cardVideo;
-            if (!entry.isIntersecting || !/^[\w-]{6,20}$/.test(id ?? '')) {
+            const file = holder.dataset.cardVideoFile ?? '';
+            if (!entry.isIntersecting || (file === '' && !/^[\w-]{6,20}$/.test(id ?? ''))) {
                 holder.replaceChildren();
                 return;
             }
             if (holder.firstChild) {
+                return;
+            }
+
+            // An uploaded clip plays straight from our storage: no third party, and no autoplay restrictions beyond
+            // the muted attribute.
+            if (file !== '') {
+                const video = document.createElement('video');
+                video.src = file;
+                video.muted = true;
+                video.loop = true;
+                video.autoplay = true;
+                video.playsInline = true;
+                video.tabIndex = -1;
+                video.setAttribute('aria-hidden', 'true');
+                video.className = 'absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-500';
+                video.addEventListener('loadeddata', () => video.classList.replace('opacity-0', 'opacity-100'), {once: true});
+                holder.append(video);
+                video.play().catch(() => {});
                 return;
             }
 

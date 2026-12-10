@@ -102,6 +102,7 @@ final class CatalogProjector
     {
         $logo = $this->renditions->publishVendorLogo($vendor);
         $videoId = $this->visibleYoutubeId($vendor->youtube_video_id);
+        $videoUrl = $this->renditions->publishVendorVideo($vendor);
         $categoryIds = $vendor->categories()->orderBy('categories.id')->pluck('categories.id')->map(fn ($id): int => (int) $id)->values()->all();
         $productCount = Product::query()->where('vendor_id', $vendor->id)->where('status', ProductStatus::Published)->whereNotNull('live_revision_id')->count();
 
@@ -113,6 +114,7 @@ final class CatalogProjector
             'logo_placeholder' => $logo['placeholder'],
             'description' => $vendor->description,
             'youtube_video_id' => $videoId,
+            'video_url' => $videoUrl,
             'is_verified' => $vendor->isVerified(),
             'business_type' => $vendor->business_type?->value,
             'year_established' => $vendor->year_established,

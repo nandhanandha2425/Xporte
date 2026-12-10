@@ -94,6 +94,7 @@ class CompanyProfile extends Page
             'pincode' => $vendor->pincode,
             'gstin' => $vendor->gstin,
             'logo' => null,
+            'video' => null,
             'documents' => [],
         ]);
     }
@@ -141,6 +142,12 @@ class CompanyProfile extends Page
                     ->description('Uploaded files go through security scanning before publishing or staff verification.')
                     ->schema([
                         FileUpload::make('logo')->label('Replace logo')->image()->storeFiles(false)->maxSize(5120),
+                        FileUpload::make('video')
+                            ->label('Upload a showroom video (or use the link above)')
+                            ->helperText('MP4 or WebM, up to 50 MB. Our team watches the clip before it appears on your profile. Uploading here replaces the profile video.')
+                            ->storeFiles(false)
+                            ->acceptedFileTypes(['video/mp4', 'video/webm'])
+                            ->maxSize(51200),
                         FileUpload::make('documents')->label('Add KYC / certificate documents')->multiple()->storeFiles(false)->maxFiles(5)->maxSize(10240),
                     ]),
             ]);
@@ -199,7 +206,14 @@ class CompanyProfile extends Page
         ];
 
         $logo = $data['logo'] ?? null;
-        $vendors->editCompany($user, $vendor, $changes, $logo instanceof UploadedFile ? $logo : null);
+        $video = $data['video'] ?? null;
+        $vendors->editCompany(
+            $user,
+            $vendor,
+            $changes,
+            $logo instanceof UploadedFile ? $logo : null,
+            $video instanceof UploadedFile ? $video : null,
+        );
         $vendor = $this->vendorRecord();
 
         foreach ((array) ($data['documents'] ?? []) as $file) {

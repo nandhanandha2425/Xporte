@@ -146,6 +146,8 @@ final class PreviewProductBuilder
             logoPlaceholder: null,
             description: $vendor->description,
             youtubeVideoId: $this->previewYoutubeId($vendor->youtube_video_id),
+            // Previews render the live data, which has no projected video file yet.
+            videoUrl: null,
             isVerified: $vendor->isVerified(),
             businessType: $vendor->business_type,
             yearEstablished: $vendor->year_established,

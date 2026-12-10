@@ -106,7 +106,12 @@
                 @endif
             </section>
 
-            @if ($supplier->youtubeVideoId !== null)
+            @if ($supplier->videoUrl !== null)
+                <section aria-labelledby="supplier-video" class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+                    <h2 id="supplier-video" class="mb-3 font-bold text-slate-950">Company video</h2>
+                    <video src="{{ $supplier->videoUrl }}" title="{{ $supplier->name }} video" class="aspect-video w-full rounded-xl bg-slate-950" controls playsinline preload="metadata"></video>
+                </section>
+            @elseif ($supplier->youtubeVideoId !== null)
                 <section aria-labelledby="supplier-video" class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
                     <h2 id="supplier-video" class="mb-3 font-bold text-slate-950">Company video</h2>
                     <iframe

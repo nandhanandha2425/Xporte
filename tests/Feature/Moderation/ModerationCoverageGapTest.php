@@ -204,8 +204,10 @@ it('rejects unreachable, oversized, or invalid ClamAV scan responses', function 
             ->toThrow(RejectedUpload::class, 'complete scan result');
         expect(fn () => app(ClamAv::class)->requireClean($largeFile))
             ->toThrow(RejectedUpload::class, 'complete file');
-        expect(fn () => app(ClamAv::class)->requireClean($largeFile))
-            ->toThrow(RejectedUpload::class, '10 MB');
+        // The stream backstop: verify() enforces the real per-format limit, so shrink the cap to prove it fires
+        // without pushing fifty megabytes through the socket.
+        expect(fn () => app(ClamAv::class)->requireClean($largeFile, 1024))
+            ->toThrow(RejectedUpload::class, 'size limit');
     } finally {
         fclose($pipes[1]);
         fclose($pipes[2]);

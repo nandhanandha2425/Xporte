@@ -40,6 +40,26 @@ final class ModerationPipeline
 
         $this->malware->requireClean($source);
 
+        // A showroom clip. Nothing here can decode video frames, so the file is scanned for malware and its container
+        // is verified, but its contents are never inspected. It is always handed to staff rather than auto-approved.
+        if ($type->isVideo()) {
+            $path = $directory.'/checked.'.$type->value;
+            if (! copy($source, $path)) {
+                throw new RejectedUpload('The video could not be stored.');
+            }
+            UploadType::verify($path, 'checked.'.$type->value);
+
+            return [
+                'path' => $path,
+                'extension' => $type->value,
+                'findings' => [[
+                    'kind' => 'unreviewed_video',
+                    'match' => 'Video content was not inspected; watch the clip before approving it.',
+                    'requires_review' => true,
+                ]],
+            ];
+        }
+
         if (in_array($type, self::IMAGE_TYPES, true)) {
             $path = $directory.'/checked.'.$type->value;
             $this->images->sanitise($source, $path, $type);

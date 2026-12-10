@@ -59,8 +59,9 @@
                                 @endif
                                 {{-- The supplier's video plays here, muted and looping, while the card is on screen (see app.js). The
                                      photo shows until it starts, and for suppliers without a video. --}}
-                                @if ($supplier->youtubeVideoId)
-                                    <div data-card-video="{{ $supplier->youtubeVideoId }}" aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden"></div>
+                                @if ($supplier->videoUrl !== null || $supplier->youtubeVideoId)
+                                    {{-- An uploaded clip is played directly; the YouTube id is the fallback. --}}
+                                    <div data-card-video="{{ $supplier->youtubeVideoId }}" data-card-video-file="{{ $supplier->videoUrl }}" aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden"></div>
                                 @endif
                                 <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-slate-950/80 to-transparent"></div>
 
@@ -83,8 +84,8 @@
                                             </p>
                                         @endif
                                     </div>
-                                    @if ($supplier->youtubeVideoId)
-                                        <button type="button" data-supplier-video="{{ $supplier->youtubeVideoId }}" data-video-title="{{ $supplier->name }} company video"
+                                    @if ($supplier->videoUrl !== null || $supplier->youtubeVideoId)
+                                        <button type="button" data-supplier-video="{{ $supplier->youtubeVideoId }}" data-supplier-video-file="{{ $supplier->videoUrl }}" data-video-title="{{ $supplier->name }} company video"
                                             class="relative z-10 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-white/95 text-slate-900 shadow-md ring-1 ring-slate-900/10 transition hover:bg-white motion-reduce:transition-none" aria-haspopup="dialog">
                                             @svg('heroicon-s-play', 'size-5 translate-x-px', ['aria-hidden' => 'true'])
                                             <span class="sr-only">Play {{ $supplier->name }} company video</span>
@@ -129,5 +130,6 @@
             </button>
         </div>
         <iframe id="supplier-video-frame" title="Company video" class="aspect-video w-full bg-black" referrerpolicy="strict-origin-when-cross-origin" allow="fullscreen" allowfullscreen></iframe>
+        <video id="supplier-video-file" class="aspect-video w-full bg-black" controls playsinline hidden></video>
     </dialog>
 </x-layouts::app>

@@ -8,7 +8,12 @@ use App\Domain\Moderation\UploadType;
 /** Streams a quarantined file over the private ClamAV connection. */
 final class ClamAv
 {
-    public function requireClean(string $path): void
+    /**
+     * @param  int  $maxBytes  backstop for a stream that never ends; the per-format limit is enforced earlier by
+     *                         UploadType::verify(). Injectable so the backstop can be exercised without moving
+     *                         fifty megabytes through a test socket.
+     */
+    public function requireClean(string $path, int $maxBytes = UploadType::MAX_VIDEO_BYTES): void
     {
         $file = @fopen($path, 'rb');
         if ($file === false) {
@@ -39,8 +44,10 @@ final class ClamAv
                 }
 
                 $size += strlen($chunk);
-                if ($size > UploadType::MAX_BYTES) {
-                    throw new RejectedUpload('Files must be no larger than 10 MB.');
+                // UploadType::verify() has already enforced the per-format limit (10 MB documents, 50 MB video), so
+                // this is only a backstop against a stream that never ends.
+                if ($size > $maxBytes) {
+                    throw new RejectedUpload('The file exceeded the size limit for its type.');
                 }
                 $this->write($socket, pack('N', strlen($chunk)).$chunk);
             }

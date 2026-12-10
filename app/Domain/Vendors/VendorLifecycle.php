@@ -187,11 +187,11 @@ final class VendorLifecycle
     }
 
     /** @param array<string, mixed> $changes */
-    public function editCompany(User $owner, Vendor $vendor, array $changes, ?UploadedFile $logo = null): void
+    public function editCompany(User $owner, Vendor $vendor, array $changes, ?UploadedFile $logo = null, ?UploadedFile $video = null): void
     {
         abort_unless($owner->isActive() && $owner->isVendor() && $owner->vendor_id === $vendor->id, 403);
 
-        DB::transaction(function () use ($owner, $vendor, $changes, $logo): void {
+        DB::transaction(function () use ($owner, $vendor, $changes, $logo, $video): void {
             $vendor = $this->lock($vendor, [VendorStatus::Approved]);
             $private = array_intersect_key($changes, array_flip(Vendor::CONTACT_FIELDS));
             $public = array_intersect_key($changes, array_flip(['company_name', 'description', 'business_type', 'year_established', 'youtube_video_id', 'category_ids']));
@@ -212,6 +212,10 @@ final class VendorLifecycle
             }
             if ($logo !== null) {
                 $pending['logo_media_id'] = app(QuarantineUploads::class)->store($vendor, $logo, 'pending_logo')->id;
+            }
+            if ($video !== null) {
+                // Replaces any earlier upload: a supplier shows one clip, and the newest one wins.
+                $pending['video_media_id'] = app(QuarantineUploads::class)->store($vendor, $video, 'pending_video')->id;
             }
             if ($pending !== $previous) {
                 $private['pending_changes'] = $pending ?: null;
@@ -258,6 +262,15 @@ final class VendorLifecycle
                         throw ValidationException::withMessages(['vendor' => 'Wait for the replacement logo to clear moderation.']);
                     }
                     $logo->forceFill(['collection_name' => 'logo'])->save();
+                }
+                if (isset($pending['video_media_id'])) {
+                    $video = $vendor->media()->where('collection_name', 'pending_video')->whereKey($pending['video_media_id'])->first();
+                    if (! $video instanceof Media || $video->disk !== 'local'
+                        || ! in_array($video->moderation_status, [ModerationStatus::Clean, ModerationStatus::Cleared], true)
+                        || ! in_array($video->mime_type, ['video/mp4', 'video/webm'], true)) {
+                        throw ValidationException::withMessages(['vendor' => 'Watch and clear the uploaded video before approving the profile.']);
+                    }
+                    $video->forceFill(['collection_name' => 'video'])->save();
                 }
             }
             $this->save($vendor, $staff, $approve ? 'profile_approved' : 'profile_rejected', [

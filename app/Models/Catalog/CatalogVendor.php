@@ -22,7 +22,7 @@ class CatalogVendor extends CatalogModel
 
     /** @var list<string> */
     public const array COLUMNS = [
-        'vendor_id', 'slug', 'display_name', 'logo_url', 'logo_placeholder', 'description', 'youtube_video_id', 'is_verified',
+        'vendor_id', 'slug', 'display_name', 'logo_url', 'logo_placeholder', 'description', 'youtube_video_id', 'video_url', 'is_verified',
         'business_type', 'year_established', 'country_code', 'category_ids', 'product_count', 'published_at', 'updated_at',
     ];
 
