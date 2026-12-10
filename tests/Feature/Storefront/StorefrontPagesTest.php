@@ -88,6 +88,14 @@ it('shows the published catalog on the home, listing and product pages', functio
         ->assertSeeInOrder(['Step inside the', 'Browse categories', 'Verified virtual showrooms', 'Shop by sourcing type', 'Products to explore'])
         ->assertSee([TOTE, BEARING, BOTTLE, MAILER, 'Bags &amp; Textiles', 'Industrial Supplies'], false);
 
+    // The banner: a showroom video that only starts by script (no src in the page), a featured showroom card, and a
+    // stats bar with real counts.
+    $banner = (string) $home->getContent();
+    expect($banner)->toContain('data-hero', 'data-src="'.asset('videos/showroom-hero.mp4').'"', 'Featured showroom', 'Source your way', 'Verified showrooms')
+        ->and(preg_match('~<video\b[^>]*\ssrc=~', $banner))->toBe(0)
+        ->and(preg_match('~data-count="4"[^>]*>4<~', $banner))->toBeGreaterThanOrEqual(1);
+    expect(file_exists(public_path('videos/showroom-hero.mp4')))->toBeTrue();
+
     // Without an offering filter a card summarises the product: every offering type, the full price range and the
     // lowest minimum order. Filtered by an offering, it shows only that offering's terms.
     expect(productCard((string) $home->getContent(), TOTE))

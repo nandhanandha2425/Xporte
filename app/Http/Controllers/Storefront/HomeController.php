@@ -15,6 +15,7 @@ use App\Settings\CatalogSettings;
 use App\Support\Database\SearchDialect;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /** Reads published home content from the catalog connection (docs/plan.md §5). */
 final class HomeController
@@ -54,7 +55,27 @@ final class HomeController
             'showrooms' => $this->showrooms(),
             'collections' => $this->collections(),
             'banner' => $this->homeBanner(),
+            'heroStats' => [
+                ...$this->catalogCounts(),
+                'categories' => $categories->count(),
+                'collections' => $categories->sum(fn (PublicCategoryData $category): int => count($category->children)),
+            ],
         ]);
+    }
+
+    /**
+     * The numbers on the banner, from a single query: verified showrooms and published products.
+     *
+     * @return array{showrooms: int, products: int}
+     */
+    private function catalogCounts(): array
+    {
+        $row = DB::connection('catalog')->query()
+            ->selectSub(CatalogVendor::query()->where('is_verified', true)->selectRaw('count(vendor_id)'), 'showrooms')
+            ->selectSub(CatalogProduct::query()->selectRaw('count(product_id)'), 'products')
+            ->first();
+
+        return ['showrooms' => (int) ($row->showrooms ?? 0), 'products' => (int) ($row->products ?? 0)];
     }
 
     /** @return list<array{supplier: PublicVendorData, cover: ?string}> */
@@ -89,15 +110,19 @@ final class HomeController
     /** @return array<string, list<array{slug: string, name: string, image: ?string}>> */
     private function collections(): array
     {
+        // One query for all three strips: the newest and featured products, sorted into each sourcing type (three each).
+        $products = CatalogProduct::query()
+            ->orderByDesc('is_featured')
+            ->orderByRaw(SearchDialect::orderNullsLast('published_at', 'desc'))
+            ->orderBy('product_id')
+            ->limit(90)
+            ->get(['slug', 'name', 'images', 'offering_types']);
+
         $collections = [];
         foreach (OfferingType::cases() as $offering) {
-            $collections[$offering->value] = array_values(CatalogProduct::query()
-                ->whereJsonContains('offering_types', $offering->value)
-                ->orderByDesc('is_featured')
-                ->orderByRaw(SearchDialect::orderNullsLast('published_at', 'desc'))
-                ->orderBy('product_id')
-                ->limit(3)
-                ->get(['slug', 'name', 'images'])
+            $collections[$offering->value] = array_values($products
+                ->filter(fn (CatalogProduct $product): bool => in_array($offering->value, (array) $product->offering_types, true))
+                ->take(3)
                 ->map(fn (CatalogProduct $product): array => [
                     'slug' => $product->slug,
                     'name' => $product->name,

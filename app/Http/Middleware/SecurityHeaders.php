@@ -80,6 +80,7 @@ class SecurityHeaders
         $connections = ["'self'"];
         $frames = ["'none'"];
         $images = ["'self'"];
+        $media = ["'self'"];
         $workers = ["'none'"];
         $styleAttributes = ["'none'"];
 
@@ -89,6 +90,7 @@ class SecurityHeaders
             $styles[] = "'unsafe-inline'";
             $styleAttributes = ["'unsafe-inline'"];
             $images = [...$images, 'data:', 'blob:'];
+            $media = [...$media, 'blob:'];
             $workers = ["'self'", 'blob:'];
         } else {
             $scripts[] = self::TURNSTILE;
@@ -116,6 +118,7 @@ class SecurityHeaders
             'connect-src '.implode(' ', $connections),
             'frame-src '.implode(' ', $frames),
             'img-src '.implode(' ', $images),
+            'media-src '.implode(' ', $media),
             'worker-src '.implode(' ', $workers),
         ]);
     }

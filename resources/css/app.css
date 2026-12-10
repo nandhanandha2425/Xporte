@@ -99,6 +99,36 @@
         transition: padding 250ms cubic-bezier(0.2, 0.8, 0.2, 1);
     }
 
+    /* The home banner: the video fades in over the still image, both drift opposite the pointer, and the floating
+       cards tilt toward it. The pointer values (--hx, --hy, -1 to 1) are set by app.js. */
+    .storefront-hero-layer {
+        transform: translate3d(calc(var(--hx, 0) * -16px), calc(var(--hy, 0) * -9px), 0) scale(1.07);
+        transition: transform 700ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .storefront-hero-video {
+        opacity: 0;
+        transition: opacity 900ms ease, transform 700ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .storefront-hero[data-playing] .storefront-hero-video {
+        opacity: 1;
+    }
+
+    .storefront-hero-stage {
+        perspective: 1100px;
+    }
+
+    .storefront-hero-card {
+        transform-style: preserve-3d;
+        transform: rotateY(calc(-9deg + var(--hx, 0) * -7deg)) rotateX(calc(3deg + var(--hy, 0) * 5deg));
+        transition: transform 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .storefront-hero-card-small {
+        transform: translateZ(60px) rotateY(calc(-9deg + var(--hx, 0) * -10deg)) rotateX(calc(3deg + var(--hy, 0) * 7deg));
+    }
+
     /* The category picker in the search bar: a button that opens a panel of categories with their pictures. */
     .storefront-scope[data-enhanced] .storefront-scope-select {
         position: absolute;
@@ -531,6 +561,50 @@
         opacity: 0;
         animation: storefront-ticker 12s ease-in-out infinite;
         animation-delay: calc(var(--i) * 4s);
+    }
+
+    .storefront-hero-in {
+        animation: storefront-hero-in 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+
+    .storefront-float {
+        animation: storefront-float 7s ease-in-out infinite;
+    }
+
+    .storefront-hero-ping {
+        animation: storefront-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+    }
+
+    .storefront-hero-glow {
+        animation: storefront-glow 9s ease-in-out infinite;
+    }
+
+    @keyframes storefront-hero-in {
+        from {
+            opacity: 0;
+            translate: 0 22px;
+        }
+    }
+
+    @keyframes storefront-float {
+        50% {
+            translate: 0 -12px;
+        }
+    }
+
+    @keyframes storefront-ping {
+        75%,
+        100% {
+            transform: scale(2.4);
+            opacity: 0;
+        }
+    }
+
+    @keyframes storefront-glow {
+        50% {
+            translate: 40px 30px;
+            opacity: 0.6;
+        }
     }
 
     .storefront-scope-panel:not([hidden]) {

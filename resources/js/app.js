@@ -843,3 +843,97 @@ function initCategoryScopes() {
 
 document.addEventListener('livewire:navigated', initCategoryScopes);
 initCategoryScopes();
+
+
+// The home banner: plays the showroom video where that is welcome, tilts the floating cards toward the pointer and
+// counts the stats up. Skipped for reduced motion; the video is also skipped on small screens and data savers, and it
+// pauses while off screen. A visible button lets anyone pause it.
+function initHero() {
+    const hero = document.querySelector('[data-hero]:not([data-hero-ready])');
+    if (!hero) {
+        return;
+    }
+    hero.dataset.heroReady = '1';
+
+    const motionOk = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!motionOk) {
+        return;
+    }
+
+    const video = hero.querySelector('[data-hero-video]');
+    const toggle = hero.querySelector('[data-hero-toggle]');
+    if (video && window.innerWidth >= 640 && !navigator.connection?.saveData) {
+        let userPaused = false;
+        video.src = video.dataset.src;
+        video.addEventListener('playing', () => hero.setAttribute('data-playing', ''), {once: true});
+        video.play?.().catch(() => {});
+
+        if (toggle) {
+            toggle.hidden = false;
+            toggle.addEventListener('click', () => {
+                userPaused = !video.paused;
+                if (userPaused) {
+                    video.pause();
+                } else {
+                    video.play().catch(() => {});
+                }
+                toggle.setAttribute('aria-pressed', userPaused ? 'true' : 'false');
+                toggle.querySelector('[data-hero-toggle-label]').textContent = userPaused ? 'Play video' : 'Pause video';
+                toggle.querySelector('[data-icon-pause]').classList.toggle('hidden', userPaused);
+                toggle.querySelector('[data-icon-play]').classList.toggle('hidden', !userPaused);
+            });
+        }
+
+        new IntersectionObserver(([entry]) => {
+            if (entry.isIntersecting) {
+                if (!userPaused) {
+                    video.play().catch(() => {});
+                }
+            } else {
+                video.pause();
+            }
+        }).observe(hero);
+    }
+
+    // Counts up from zero to the real number (the page already contains the final number).
+    hero.querySelectorAll('[data-count]').forEach((element) => {
+        const target = Number(element.dataset.count);
+        const final = element.textContent;
+        if (!Number.isFinite(target) || target <= 0) {
+            return;
+        }
+        const start = performance.now();
+        const step = (now) => {
+            const progress = Math.min(1, (now - start) / 1100);
+            element.textContent = progress < 1
+                ? Math.round(target * (1 - Math.pow(1 - progress, 3))).toLocaleString('en-IN')
+                : final;
+            if (progress < 1) {
+                requestAnimationFrame(step);
+            }
+        };
+        requestAnimationFrame(step);
+    });
+
+    if (window.matchMedia('(pointer: fine)').matches) {
+        let frame = 0;
+        hero.addEventListener('pointermove', (event) => {
+            if (frame) {
+                return;
+            }
+            frame = requestAnimationFrame(() => {
+                frame = 0;
+                const box = hero.getBoundingClientRect();
+                hero.style.setProperty('--hx', (((event.clientX - box.left) / box.width) * 2 - 1).toFixed(3));
+                hero.style.setProperty('--hy', (((event.clientY - box.top) / box.height) * 2 - 1).toFixed(3));
+            });
+        });
+        hero.addEventListener('pointerleave', () => {
+            hero.style.setProperty('--hx', '0');
+            hero.style.setProperty('--hy', '0');
+        });
+    }
+}
+
+document.addEventListener('livewire:navigated', initHero);
+initHero();

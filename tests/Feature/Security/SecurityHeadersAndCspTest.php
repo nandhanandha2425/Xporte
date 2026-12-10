@@ -44,6 +44,8 @@ it('enforces a nonce-based policy on storefront and customer auth pages', functi
         "style-src 'self' 'nonce-{$nonce}'",
         "style-src-attr 'none'",
         "img-src 'self' data:",
+        // Showroom videos are played from this site only: the home banner clip and suppliers' uploaded clips.
+        "media-src 'self'",
         "connect-src 'self'",
         "font-src 'self'",
         'frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com',
@@ -153,6 +155,7 @@ it('limits Filament compatibility allowances to the panel responses', function (
         "script-src 'nonce-{$matches[1]}' 'strict-dynamic' 'self' 'unsafe-eval'",
         "style-src 'self' 'unsafe-inline'",
         "img-src 'self' data: blob:",
+        "media-src 'self' blob:",
         "frame-ancestors 'none'",
         "frame-src 'none'",
     );

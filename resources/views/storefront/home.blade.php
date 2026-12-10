@@ -38,54 +38,7 @@
         />
     </x-slot:meta>
 
-    <section aria-labelledby="home-heading" class="relative isolate overflow-hidden bg-[#09192d] text-white">
-        <picture class="absolute inset-0 -z-20">
-            @if ($banner && $banner['mobileImage'])
-                <source media="(max-width: 639px)" srcset="{{ $banner['mobileImage'] }}">
-            @endif
-            <img
-                src="{{ $banner['image'] ?? asset('images/storefront/showroom-hero.webp') }}"
-                @unless ($banner) srcset="{{ asset('images/storefront/showroom-hero-800.webp') }} 800w, {{ asset('images/storefront/showroom-hero.webp') }} 1536w" sizes="100vw" @endunless
-                alt=""
-                width="1536"
-                height="1024"
-                fetchpriority="high"
-                loading="eager"
-                decoding="async"
-                class="h-full w-full object-cover object-[65%_center]"
-            >
-        </picture>
-        <div aria-hidden="true" class="absolute inset-0 -z-10 bg-linear-to-r from-[#071728] via-[#071728]/90 to-[#071728]/20 sm:via-[#071728]/73 sm:to-[#071728]/10"></div>
-
-        <div class="mx-auto flex min-h-[29rem] max-w-7xl items-center px-4 py-11 sm:min-h-[33rem] sm:px-6 sm:py-18 lg:min-h-[36rem] lg:px-8">
-            <div class="w-full max-w-[38rem]">
-                <p class="mb-5 text-[0.7rem] font-bold tracking-[0.18em] text-brand-200 uppercase sm:text-xs">Virtual supplier showrooms</p>
-                <h1 id="home-heading" @class(['text-[clamp(2.65rem,7vw,5.3rem)] leading-[0.99] font-bold tracking-[-0.06em]', 'max-w-[11ch]' => ! $banner, 'text-balance' => $banner])>
-                    @if ($banner)
-                        {{ $banner['title'] }}
-                    @else
-                        Step inside the <span class="text-brand-200">showroom.</span>
-                    @endif
-                </h1>
-                <p class="mt-5 max-w-md text-base leading-relaxed text-slate-100 sm:text-lg">
-                    {{ $banner['subtitle'] ?? 'Meet the businesses behind the products. Tour verified showrooms, browse their collections, and send your bulk sourcing brief.' }}
-                </p>
-                <div class="mt-7 flex flex-wrap gap-2 sm:mt-8 sm:gap-3">
-                    <a href="{{ $banner['href'] ?? '#showrooms' }}" class="inline-flex min-h-12 items-center gap-2 rounded-lg bg-brand-700 px-3 text-[0.8125rem] font-semibold text-white shadow-sm hover:bg-brand-800 sm:gap-2.5 sm:px-5 sm:text-sm">
-                        {{ $banner && $banner['href'] && $banner['label'] ? $banner['label'] : 'Explore showrooms' }}
-                        @svg('heroicon-o-arrow-right', 'size-4 shrink-0', ['aria-hidden' => 'true'])
-                    </a>
-                    <a href="#inquiry" class="inline-flex min-h-12 items-center rounded-lg border border-white/70 bg-slate-950/30 px-3 text-[0.8125rem] font-semibold text-white hover:bg-slate-950/60 sm:px-5 sm:text-sm">Send a bulk inquiry</a>
-                </div>
-                <form method="get" action="{{ route('storefront.suppliers.index') }}" role="search" aria-label="Showroom search" class="mt-7 flex max-w-md items-center rounded-lg bg-white p-1 text-slate-950 shadow-sm">
-                    <label for="home-showroom-search" class="sr-only">Find a supplier showroom</label>
-                    @svg('heroicon-o-magnifying-glass', 'ml-2.5 size-5 shrink-0 text-slate-600', ['aria-hidden' => 'true'])
-                    <input id="home-showroom-search" name="q" placeholder="Find a supplier showroom" type="search" maxlength="120" class="min-h-11 min-w-0 flex-1 rounded-md px-2.5 text-base placeholder:text-slate-600 sm:text-sm">
-                    <button type="submit" class="min-h-11 shrink-0 cursor-pointer rounded-md bg-slate-950 px-3.5 text-sm font-semibold text-white hover:bg-slate-800 sm:px-4">Search</button>
-                </form>
-            </div>
-        </div>
-    </section>
+    @include('storefront.partials.home-hero')
 
     @include('storefront.partials.home-categories')
     @include('storefront.partials.home-showrooms')

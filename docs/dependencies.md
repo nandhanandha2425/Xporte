@@ -193,6 +193,12 @@ fictional suppliers and eleven products. Its images (`database/seeders/fashion/*
 artwork, no photographs, logos, text or people, and no third-party assets. Replace them with product photography
 before launch. No package was added.
 
+The home banner video (`public/videos/showroom-hero.mp4`, about 1.8 MB, 16 s) was made with the system ffmpeg from the
+home hero image (`public/images/storefront/showroom-hero.webp`, itself AI-generated for this project): a slow
+push-in with a gentle light shift, played forward and then in reverse so it loops without a jump. It is a placeholder,
+not a 3D render or real footage; replace it with licensed showroom footage (H.264 MP4, ideally under 3 MB) before launch.
+The page only starts it for visitors who have no reduced-motion or data-saver preference, on screens 640 px or wider.
+
 ## Phase 4 site pages (2026-12-07)
 
 The storefront pages and API use the existing application dependencies.
