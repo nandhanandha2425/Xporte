@@ -45,6 +45,8 @@ final class RouteAccessMatrix
             'storefront.categories.index' => self::everyone('200'),
             'storefront.categories.show' => self::everyone('404'),
             'storefront.offerings.show' => self::everyone('200'),
+            'storefront.currency' => self::everyone('302 /'), // an unknown currency goes back with an error
+            'storefront.offerings.legacy' => self::everyone('301 /custom-manufacturing'),
             'storefront.suppliers.index' => self::everyone('200'),
             'storefront.suppliers.show' => self::everyone('404'),
             'storefront.quote' => self::everyone('200'),
@@ -322,7 +324,7 @@ final class RouteAccessMatrix
             'media' => '00000000-0000-4000-8000-000000000000',
             'export', 'import', 'revision', 'record' => '999999',
             'component' => 'missing-component',
-            'offering' => 'white-labeling',
+            'offering' => 'custom-manufacturing',
             'filename' => 'missing.png',
             default => 'sample-'.$match[1],
         }, $route->uri()), '/');

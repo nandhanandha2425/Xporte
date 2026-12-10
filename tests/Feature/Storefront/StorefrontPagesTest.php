@@ -51,7 +51,7 @@ function demoCatalogPages(array $slugs): array
 {
     $pages = [
         '/', '/products', '/products?q=tote&verified=1&sort=moq', '/request-quote', '/categories', '/suppliers',
-        '/white-labeling', '/pre-order', '/ready-to-ship', '/become-a-supplier', '/about', '/terms', '/privacy', '/faqs',
+        '/custom-manufacturing', '/pre-order', '/ready-to-ship', '/become-a-supplier', '/about', '/terms', '/privacy', '/faqs',
         '/contact', '/sitemap.xml', '/robots.txt',
         '/api/v1/categories', '/api/v1/products', '/api/v1/products?offering=pre_order&sort=price_asc', '/api/v1/search/suggest?q=bag',
     ];
@@ -91,17 +91,17 @@ it('shows the published catalog on the home, listing and product pages', functio
     // Without an offering filter a card summarises the product: every offering type, the full price range and the
     // lowest minimum order. Filtered by an offering, it shows only that offering's terms.
     expect(productCard((string) $home->getContent(), TOTE))
-        ->toContain('White Labeling', 'Ready to Ship', '₹132 – ₹185', 'Min. order from 100 pieces');
+        ->toContain('Custom Manufacturing', 'Ready to Ship', '₹132 – ₹185', 'Min. order from 100 pieces');
 
     $listing = $this->get('/products')->assertOk()
         ->assertSee(['4 products', 'Indicative prices per unit, excluding GST', TOTE, BEARING, BOTTLE, MAILER]);
     expect(productCard((string) $listing->getContent(), TOTE))
-        ->toContain('White Labeling', 'Ready to Ship', '₹132 – ₹185', 'Min. order from 100 pieces');
+        ->toContain('Custom Manufacturing', 'Ready to Ship', '₹132 – ₹185', 'Min. order from 100 pieces');
 
     $readyToShip = (string) $this->get('/products?offering=ready_to_ship')->assertOk()->getContent();
     expect(productCard($readyToShip, TOTE))
         ->toContain('Ready to Ship', '₹151 – ₹167', 'Min. order 100 pieces')
-        ->not->toContain('White Labeling');
+        ->not->toContain('Custom Manufacturing');
 
     $tote = $this->slugs[TOTE];
     $this->get("/products/{$tote}")->assertOk()
@@ -155,7 +155,7 @@ it('shows price on request for a selected unpriced offering', function () {
         ->not->toContain('₹132');
 
     $otherOffering = (string) $this->get('/products?offering=white_labeling')->assertOk()->getContent();
-    expect(productCard($otherOffering, TOTE))->toContain('White Labeling', '₹132 – ₹185');
+    expect(productCard($otherOffering, TOTE))->toContain('Custom Manufacturing', '₹132 – ₹185');
 });
 
 it('shows the Get Quote form as a page and as a dialog fragment', function () {
@@ -166,7 +166,7 @@ it('shows the Get Quote form as a page and as a dialog fragment', function () {
 
     $fragment = $this->get("/request-quote?product={$tote}&offering=white_labeling&dialog=1")->assertOk();
     expect($fragment->getContent())->not->toContain('<html')->toContain('data-quote-fragment');
-    $fragment->assertSee([TOTE, 'Sourcing type', 'Ready to Ship', 'White Labeling', 'Minimum order 500 pieces', 'Colour', 'Size', 'Natural']);
+    $fragment->assertSee([TOTE, 'Sourcing type', 'Ready to Ship', 'Custom Manufacturing', 'Minimum order 500 pieces', 'Colour', 'Size', 'Natural']);
 
     $this->get('/request-quote?product=not-a-product')->assertNotFound();
 });

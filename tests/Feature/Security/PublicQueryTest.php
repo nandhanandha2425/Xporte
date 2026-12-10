@@ -52,7 +52,7 @@ it('serves public pages from the public catalog tables only', function (bool $si
         '/products?q=tote&category=packaging&offering=ready_to_ship&max_moq=500&verified=1&origin=IN&min_price=1&max_price=9999&sort=price_asc',
         '/products?sort=moq',
         '/categories',
-        '/white-labeling',
+        '/custom-manufacturing',
         '/ready-to-ship?verified=1&sort=newest',
         '/request-quote',
         '/become-a-supplier',

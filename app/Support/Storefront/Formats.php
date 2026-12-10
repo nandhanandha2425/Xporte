@@ -25,14 +25,20 @@ final class Formats
         return (string) Number::currency($value, in: 'INR', locale: 'en_IN', precision: fmod($value, 1.0) === 0.0 ? 0 : 2);
     }
 
-    /** "₹132 – ₹185", "₹132", or null when there is no price to show. */
+    /** A catalog price in the visitor's display currency (rupees unless they chose another): "₹132", "$1.57". */
+    public static function price(string|int|float $rupees): string
+    {
+        return app(DisplayCurrency::class)->format((float) $rupees);
+    }
+
+    /** "₹132 – ₹185", "₹132", or null when there is no price to show. Shown in the visitor's display currency. */
     public static function priceRange(?string $min, ?string $max): ?string
     {
         if ($min === null) {
-            return $max === null ? null : self::money($max);
+            return $max === null ? null : self::price($max);
         }
 
-        return $max !== null && (float) $max !== (float) $min ? self::money($min).' – '.self::money($max) : self::money($min);
+        return $max !== null && (float) $max !== (float) $min ? self::price($min).' – '.self::price($max) : self::price($min);
     }
 
     public static function number(int $value): string

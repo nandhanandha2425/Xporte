@@ -37,7 +37,7 @@ final class ContactController
 
     public const array MANUFACTURING_INTERESTS = [
         'sample' => 'Request a sample',
-        'private-label' => 'Private label manufacturing',
+        'custom-manufacturing' => 'Custom manufacturing',
         'product-development' => 'Product development support',
         'ready-to-ship' => 'Ready-to-ship products',
     ];

@@ -2,7 +2,7 @@
     $offeringOptions = [
         [\App\Enums\OfferingType::ReadyToShip, 'Ready to ship', 'Available products for faster dispatch.', 'heroicon-o-cube', 'from-[#0f4160] to-[#071728]'],
         [\App\Enums\OfferingType::PreOrder, 'Pre-order collections', 'Plan ahead and reserve a future production run.', 'heroicon-o-calendar-days', 'from-[#373e72] to-[#1a2546]'],
-        [\App\Enums\OfferingType::WhiteLabeling, 'Private label manufacturing', 'Source products made or packaged for your brand.', 'heroicon-o-tag', 'from-[#26554f] to-[#122f33]'],
+        [\App\Enums\OfferingType::WhiteLabeling, 'Custom manufacturing', 'Source products made or packaged for your brand.', 'heroicon-o-tag', 'from-[#26554f] to-[#122f33]'],
     ];
 @endphp
 <section id="collections" aria-labelledby="offerings-heading" class="scroll-mt-6 bg-[#edf2f6]">

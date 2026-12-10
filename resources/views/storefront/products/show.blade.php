@@ -17,7 +17,7 @@
     ]));
     $minimum = $offering === null ? $product->priceMin : $offering->priceMin;
     $maximum = $offering === null ? $product->priceMax : $offering->priceMax;
-    $money = fn (string $amount): string => \App\Support\Storefront\Formats::money($amount);
+    $money = fn (string $amount): string => \App\Support\Storefront\Formats::price($amount);
     $price = $showPrices ? \App\Support\Storefront\Formats::priceRange($minimum, $maximum) : null;
     $supplier = $product->vendor;
     $siteName = app(\App\Settings\GeneralSettings::class)->site_name ?: config('app.name');
@@ -133,6 +133,7 @@
                                 <p class="mt-1 text-xl font-extrabold tracking-tight text-slate-950 sm:text-2xl">
                                     {{ $price }} <span class="text-sm font-medium text-slate-600">/ {{ $product->unit }}</span>
                                 </p>
+                                <x-storefront.currency-note class="mt-1 max-w-xs" />
                             @else
                                 <p class="text-lg font-bold text-slate-950">Price on request</p>
                             @endif

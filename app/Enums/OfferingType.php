@@ -14,7 +14,7 @@ enum OfferingType: string implements HasLabel
     public function getLabel(): string
     {
         return match ($this) {
-            self::WhiteLabeling => 'White Labeling',
+            self::WhiteLabeling => 'Custom Manufacturing',
             self::PreOrder => 'Pre-Order',
             self::ReadyToShip => 'Ready to Ship',
         };
@@ -24,21 +24,30 @@ enum OfferingType: string implements HasLabel
     public function summary(): string
     {
         return match ($this) {
-            self::WhiteLabeling => 'Products made or packaged for your brand.',
+            self::WhiteLabeling => 'Products made to your design, or packaged for your brand.',
             self::PreOrder => 'Reserve quantities ahead of production.',
             self::ReadyToShip => 'In-stock products for quicker dispatch.',
         };
     }
 
-    /** The path of the sourcing-type page: /white-labeling, /pre-order or /ready-to-ship. */
+    /**
+     * The path of the sourcing-type page: /custom-manufacturing, /pre-order or /ready-to-ship. The stored value stays
+     * `white_labeling`, so existing products, quotations and offers are unaffected by the buyer-facing name.
+     */
     public function slug(): string
     {
-        return str_replace('_', '-', $this->value);
+        return $this === self::WhiteLabeling ? 'custom-manufacturing' : str_replace('_', '-', $this->value);
     }
 
     public static function fromSlug(string $slug): ?self
     {
-        return self::tryFrom(str_replace('-', '_', $slug));
+        foreach (self::cases() as $type) {
+            if ($type->slug() === $slug) {
+                return $type;
+            }
+        }
+
+        return null;
     }
 
     /** @return list<string> */

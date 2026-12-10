@@ -107,7 +107,7 @@ it('never shows private supplier details, vendor prices, markup or stock locatio
 
     // The crawl reached every kind of public page, including the signed-in customer's wishlist and account.
     $paths = array_keys($responses);
-    foreach (['/categories', '/white-labeling', '/pre-order', '/ready-to-ship', '/become-a-supplier', '/about', '/faqs', '/contact', '/terms', '/privacy'] as $page) {
+    foreach (['/categories', '/custom-manufacturing', '/pre-order', '/ready-to-ship', '/become-a-supplier', '/about', '/faqs', '/contact', '/terms', '/privacy'] as $page) {
         expect($paths)->toContain($page);
     }
     expect(count(array_filter($paths, fn (string $path): bool => str_starts_with($path, '/products/'))))->toBeGreaterThanOrEqual(count($this->slugs))

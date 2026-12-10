@@ -9,6 +9,7 @@ use App\Http\Controllers\Storefront\BecomeSupplierController;
 use App\Http\Controllers\Storefront\CategoryIndexController;
 use App\Http\Controllers\Storefront\ContactController;
 use App\Http\Controllers\Storefront\ContentPageController;
+use App\Http\Controllers\Storefront\CurrencyController;
 use App\Http\Controllers\Storefront\CustomerQuotationController;
 use App\Http\Controllers\Storefront\FaqController;
 use App\Http\Controllers\Storefront\HomeController;
@@ -43,7 +44,8 @@ Route::get('/categories', CategoryIndexController::class)->name('storefront.cate
 Route::get('/categories/{slug}', ProductIndexController::class)->name('storefront.categories.show');
 Route::get('/suppliers', SupplierIndexController::class)->name('storefront.suppliers.index');
 Route::get('/suppliers/{slug}', SupplierShowController::class)->name('storefront.suppliers.show');
-// The sourcing-type pages: /white-labeling, /pre-order and /ready-to-ship.
+// The sourcing-type pages: /custom-manufacturing, /pre-order and /ready-to-ship. The old address still works.
+Route::redirect('/white-labeling', '/custom-manufacturing', 301)->name('storefront.offerings.legacy');
 Route::get('/{offering}', ProductIndexController::class)
     ->whereIn('offering', OfferingType::slugs())
     ->name('storefront.offerings.show');
@@ -76,6 +78,7 @@ Route::get('/faqs', FaqController::class)->name('storefront.faqs');
 Route::get('/contact', [ContactController::class, 'show'])->name('storefront.contact');
 Route::post('/contact', [ContactController::class, 'store'])->name('storefront.contact.store');
 
+Route::post('/currency', CurrencyController::class)->middleware('throttle:60,1')->name('storefront.currency');
 Route::get('/sitemap.xml', SitemapController::class)->name('sitemap');
 Route::get('/robots.txt', RobotsController::class)->name('robots');
 

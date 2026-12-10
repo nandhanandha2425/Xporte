@@ -8,7 +8,7 @@ use App\Models\Catalog\CatalogProductOffering;
 use Carbon\CarbonInterface;
 
 /**
- * One offering (White Labeling, Pre-Order or Ready to Ship) with customer prices only (docs/plan.md §4, §7).
+ * One offering (Custom Manufacturing, Pre-Order or Ready to Ship) with customer prices only (docs/plan.md §4, §7).
  *
  * The JSON lists in the catalog copy are re-built key by key, so a stray key written by the projector can never
  * reach a page. With "Show indicative prices publicly" switched off (v2.1 #1) every price is null and the price

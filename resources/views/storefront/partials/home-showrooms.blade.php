@@ -40,7 +40,7 @@
                     <article class="flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
                         <div class="relative isolate aspect-[16/10] overflow-hidden bg-linear-to-br from-slate-950 via-[#134069] to-brand-700">
                             @if ($cover)
-                                <img src="{{ $cover }}" alt="" loading="lazy" decoding="async" width="640" height="400" class="h-full w-full object-cover">
+                                <img src="{{ $cover }}" alt="" loading="{{ $loop->index < 3 ? 'eager' : 'lazy' }}" decoding="async" width="640" height="400" class="h-full w-full object-cover">
                             @else
                                 <div class="grid h-full place-items-center text-brand-200/80">
                                     @svg('heroicon-o-building-storefront', 'size-16', ['aria-hidden' => 'true'])

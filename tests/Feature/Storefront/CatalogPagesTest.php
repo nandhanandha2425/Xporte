@@ -82,7 +82,7 @@ it('shows a page for each category, including its subcategories and filters', fu
 
 it('shows each sourcing type on its own page', function () {
     $pages = [
-        '/white-labeling' => [CATALOG_TOTE, CATALOG_BOTTLE, CATALOG_MAILER],
+        '/custom-manufacturing' => [CATALOG_TOTE, CATALOG_BOTTLE, CATALOG_MAILER],
         '/pre-order' => [CATALOG_BEARING, CATALOG_BOTTLE],
         '/ready-to-ship' => [CATALOG_TOTE, CATALOG_BEARING, CATALOG_MAILER],
         '/ready-to-ship?max_moq=150' => [CATALOG_TOTE, CATALOG_BEARING],
@@ -91,14 +91,16 @@ it('shows each sourcing type on its own page', function () {
         expectProducts((string) $this->get($page)->assertOk()->getContent(), $shown, $page);
     }
 
-    $landing = (string) $this->get('/white-labeling')
-        ->assertSee(['Sourcing type', 'White Labeling', 'Choose a base product', 'One quotation, one team'])
+    $landing = (string) $this->get('/custom-manufacturing')
+        ->assertSee(['Sourcing type', 'Custom Manufacturing', 'Choose a base product', 'One quotation, one team'])
         ->getContent();
-    expect(preg_match('~href="'.preg_quote(url('/white-labeling'), '~').'"\s+aria-current="page"~', $landing))->toBe(1);
+    expect(preg_match('~href="'.preg_quote(url('/custom-manufacturing'), '~').'"\s+aria-current="page"~', $landing))->toBe(1);
     // The sourcing type is fixed by the page, so it is not offered as a filter there.
     $this->get('/pre-order')->assertDontSee('name="offering"', false);
 
     $this->get('/white_labeling')->assertNotFound();
+    // The old address keeps working for links already shared.
+    $this->get('/white-labeling')->assertStatus(301)->assertRedirect('/custom-manufacturing');
     $this->get('/products?offering=pre_order')->assertOk(); // the listing filter still works
 });
 
@@ -200,7 +202,7 @@ it('lists only published products, suppliers and pages in the sitemap (UX-01)', 
         route('home'), route('storefront.products.index'), route('storefront.categories.index'), route('storefront.suppliers.index'), route('storefront.become-supplier'),
         route('storefront.about'), route('storefront.faqs'), route('storefront.contact'),
         route('storefront.terms'), route('storefront.privacy'), // the demo catalog publishes sample versions
-        url('/white-labeling'), url('/pre-order'), url('/ready-to-ship'),
+        url('/custom-manufacturing'), url('/pre-order'), url('/ready-to-ship'),
         ...CatalogCategory::query()->pluck('slug')->map(fn (string $slug) => route('storefront.categories.show', ['slug' => $slug]))->all(),
         ...CatalogVendor::query()->pluck('slug')->map(fn (string $slug) => route('storefront.suppliers.show', ['slug' => $slug]))->all(),
         ...array_map(fn (string $slug) => route('storefront.products.show', ['slug' => $slug]), array_values($this->slugs)),

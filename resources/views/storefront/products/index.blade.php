@@ -114,6 +114,7 @@
                     <h2 id="listing-results" class="text-sm font-semibold text-slate-800 sm:text-base">{{ \App\Support\Storefront\Formats::number($products->total()) }} {{ Str::plural('product', $products->total()) }}</h2>
                     @if ($showPrices && $products->isNotEmpty())
                         <p class="mt-0.5 text-xs text-slate-600">Indicative prices per unit, excluding GST</p>
+                        <x-storefront.currency-note class="mt-0.5" />
                     @endif
                 </div>
 

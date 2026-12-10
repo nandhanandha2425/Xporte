@@ -43,7 +43,7 @@ function contactEnquiries(): int
 
 it('answers About, terms and privacy before an admin publishes them', function () {
     $this->get('/about')->assertOk()
-        ->assertSee(['About us', 'How quotations work', 'White Labeling', 'Your contact details are not passed to suppliers'])
+        ->assertSee(['About us', 'How quotations work', 'Custom Manufacturing', 'Your contact details are not passed to suppliers'])
         ->assertDontSee('<meta name="robots"', false);
     $this->get('/terms')->assertOk()
         ->assertSee(['Terms of use', 'We are preparing our terms of use'])
@@ -179,7 +179,7 @@ it('saves the homepage manufacturing brief in the contact inbox with the publish
         'supplier' => $supplier->slug,
         'quantity' => '500 pieces',
         'target_price' => 'USD 8–12 per unit',
-        'interests' => ['sample', 'private-label'],
+        'interests' => ['sample', 'custom-manufacturing'],
     ]))->assertRedirect(route('home').'#inquiry')->assertSessionHas('showroom_inquiry_status');
 
     $enquiry = app(DatabaseContext::class)->asSystem(fn () => ContactEnquiry::query()->sole());
@@ -188,7 +188,7 @@ it('saves the homepage manufacturing brief in the contact inbox with the publish
             'Requested showroom: Outerwear Works (outerwear-showroom)',
             'Estimated quantity: 500 pieces',
             'Target price range: USD 8–12 per unit',
-            'Interests: Request a sample, Private label manufacturing',
+            'Interests: Request a sample, Custom manufacturing',
             'Please contact me about 2,000 printed tote bags.',
         );
 });

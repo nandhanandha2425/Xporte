@@ -43,7 +43,7 @@ beforeEach(function (): void {
 it('finds no serious or critical accessibility issues on public storefront pages (UX-04)', function (int $width, int $height): void {
     $paths = [
         '/products', BROWSER_PRODUCT_PATH, '/request-quote', '/categories', '/categories/textiles',
-        '/white-labeling', '/pre-order', '/ready-to-ship', '/suppliers/canvas-supply', '/become-a-supplier',
+        '/custom-manufacturing', '/pre-order', '/ready-to-ship', '/suppliers/canvas-supply', '/become-a-supplier',
         '/about', '/terms', '/privacy', '/faqs', '/contact', '/login', '/register',
     ];
 

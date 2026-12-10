@@ -19,7 +19,7 @@ use Locale;
 
 /**
  * The product listing (/products), each category page (/categories/{slug}) and each sourcing-type page
- * (/white-labeling, /pre-order, /ready-to-ship). Category and sourcing-type pages fix one filter; customers can still
+ * (/custom-manufacturing, /pre-order, /ready-to-ship). Category and sourcing-type pages fix one filter; customers can still
  * add the others. Filtered and searched pages are not indexed, and point search engines to the unfiltered page.
  */
 final class ProductIndexController

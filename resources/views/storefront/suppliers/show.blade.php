@@ -156,7 +156,7 @@
                         @foreach ($capabilities as $capability)
                             <li class="flex items-start gap-2">
                                 @svg('heroicon-o-check-circle', 'size-5 shrink-0 text-brand-800', ['aria-hidden' => 'true'])
-                                {{ $capability === \App\Enums\OfferingType::WhiteLabeling ? 'Private label manufacturing' : $capability->getLabel() }}
+                                {{ $capability->getLabel() }}
                             </li>
                         @endforeach
                     </ul>

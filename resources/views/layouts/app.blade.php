@@ -124,6 +124,9 @@
             @endunless
 
             <div class="ml-auto flex shrink-0 items-center gap-1 sm:gap-3">
+                @unless ($isPreview)
+                    <x-storefront.currency-switcher id="currency-header" class="hidden lg:flex" />
+                @endunless
                 @if ($hasWishlist && ! $isPreview)
                     <a href="{{ route('storefront.wishlist') }}" @if (request()->routeIs('storefront.wishlist')) aria-current="page" @endif class="hidden min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-slate-700 hover:text-brand-800 aria-[current=page]:text-brand-800 sm:inline-flex">
                         @svg('heroicon-o-heart', 'size-5 shrink-0', ['aria-hidden' => 'true'])
@@ -223,7 +226,12 @@
             </div>
         @endunless
         <div class="mx-auto flex max-w-7xl flex-col gap-3 border-t border-slate-100 px-4 py-5 text-sm text-slate-600 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-            <p>&copy; {{ now()->year }} {{ $siteName }}.</p>
+            <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+                <p>&copy; {{ now()->year }} {{ $siteName }}.</p>
+                @unless ($isPreview)
+                    <x-storefront.currency-switcher id="currency-footer" />
+                @endunless
+            </div>
             <nav aria-label="Legal" class="flex flex-wrap items-center gap-x-5 gap-y-2">
                 <a href="{{ route('storefront.terms') }}" class="hover:text-brand-800">Terms of use</a>
                 <a href="{{ route('storefront.privacy') }}" class="hover:text-brand-800">Privacy policy</a>

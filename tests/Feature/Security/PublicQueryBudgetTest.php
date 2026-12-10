@@ -47,7 +47,7 @@ it('keeps populated public storefront pages within the fifteen query budget', fu
         '/categories',
         '/categories/budget-catalog',
         '/suppliers/budget-supplier',
-        '/white-labeling',
+        '/custom-manufacturing',
         '/pre-order',
         '/ready-to-ship',
         '/request-quote',

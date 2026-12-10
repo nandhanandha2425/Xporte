@@ -8,7 +8,7 @@
         : [route('filament.vendor.auth.register'), 'Register as a supplier'];
 
     $benefits = [
-        ['heroicon-o-squares-plus', 'Three ways to sell', 'Offer Ready to Ship stock, Pre-Order production and White Labeling, each with its own price, minimum order and lead time.'],
+        ['heroicon-o-squares-plus', 'Three ways to sell', 'Offer Ready to Ship stock, Pre-Order production and Custom Manufacturing, each with its own price, minimum order and lead time.'],
         ['heroicon-o-inbox-arrow-down', 'Qualified quotation requests', 'Our team reviews each buyer request and sends you a clear brief with a response deadline.'],
         ['heroicon-o-banknotes', 'You set your prices', 'Respond with your own prices and terms. We prepare the offer for the buyer and handle the follow-up.'],
         ['heroicon-o-check-badge', 'A verified badge', 'Verified suppliers carry a badge on their profile and products, so buyers can compare with confidence.'],
@@ -27,7 +27,7 @@
     <x-slot:meta>
         <x-storefront.seo
             title="Become a supplier"
-            :description="'Sell to business buyers on '.$siteName.'. List Ready to Ship, Pre-Order and White Labeling products and receive qualified quotation requests.'"
+            :description="'Sell to business buyers on '.$siteName.'. List Ready to Ship, Pre-Order and Custom Manufacturing products and receive qualified quotation requests.'"
             :canonical="route('storefront.become-supplier')"
             :breadcrumbs="$breadcrumbs"
         />

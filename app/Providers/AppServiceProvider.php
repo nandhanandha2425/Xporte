@@ -11,6 +11,7 @@ use App\Models;
 use App\Models\User;
 use App\Policies\ContentPolicy;
 use App\Support\Database\DatabaseContext;
+use App\Support\Storefront\DisplayCurrency;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Auth\Middleware\RedirectIfAuthenticated;
@@ -49,6 +50,7 @@ class AppServiceProvider extends ServiceProvider
         // One per request (or queued job), so every part of a page shares the category list and wishlist lookup.
         $this->app->scoped(ProductSearch::class);
         $this->app->scoped(SavedProducts::class);
+        $this->app->scoped(DisplayCurrency::class);
     }
 
     public function boot(): void
