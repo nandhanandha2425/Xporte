@@ -937,3 +937,28 @@ function initHero() {
 
 document.addEventListener('livewire:navigated', initHero);
 initHero();
+
+
+// Groups marked data-reveal rise in (tile by tile) as they scroll into view. With reduced motion they are just shown.
+function initReveal() {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
+        return;
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+                entry.target.setAttribute('data-in', '');
+                observer.unobserve(entry.target);
+            }
+        });
+    }, {threshold: 0.12});
+
+    document.querySelectorAll('[data-reveal]:not([data-reveal-ready])').forEach((group) => {
+        group.setAttribute('data-reveal-ready', '');
+        observer.observe(group);
+    });
+}
+
+document.addEventListener('livewire:navigated', initReveal);
+initReveal();

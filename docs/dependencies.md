@@ -199,6 +199,12 @@ push-in with a gentle light shift, played forward and then in reverse so it loop
 not a 3D render or real footage; replace it with licensed showroom footage (H.264 MP4, ideally under 3 MB) before launch.
 The page only starts it for visitors who have no reduced-motion or data-saver preference, on screens 640 px or wider.
 
+The five "Browse categories" covers (`public/images/storefront/categories/*.webp`, 11–20 KB each) are original
+artwork composed by `database/seeders/fashion/generate-categories.py`: it reuses the garment drawings from
+`generate-images.py`, places them on lit backdrops with a floor reflection and light beams, renders with Chromium and
+converts with ImageMagick. They are illustrations, not photographs, and use no third-party assets. Replace them with
+real category photography before launch. No package was added.
+
 ## Phase 4 site pages (2026-12-07)
 
 The storefront pages and API use the existing application dependencies.
