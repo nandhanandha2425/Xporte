@@ -22,6 +22,9 @@ final class ProductSearch
     /** @var Collection<int, CatalogCategory>|null */
     private ?Collection $categories = null;
 
+    /** @var array<string, array{url: string, width: ?int, height: ?int}>|null */
+    private ?array $covers = null;
+
     /** @return Collection<int, CatalogCategory> every active category, in display order */
     public function categories(): Collection
     {
@@ -55,6 +58,50 @@ final class ProductSearch
         arsort($counts);
 
         return array_slice(array_map('strval', array_keys($counts)), 0, 30);
+    }
+
+    /**
+     * One photo for each top-level category, from its own products (featured first, then newest), so every category
+     * tile and menu entry shows its own products. Loaded once per request.
+     *
+     * @return array<string, array{url: string, width: ?int, height: ?int}> keyed by category slug
+     */
+    public function categoryCovers(): array
+    {
+        if ($this->covers !== null) {
+            return $this->covers;
+        }
+
+        $rootOf = [];
+        $slugs = [];
+        foreach ($this->categoryTree() as $group) {
+            $slugs[$group['category']->id] = $group['category']->slug;
+            $rootOf[$group['category']->id] = $group['category']->id;
+            foreach ($group['children'] as $child) {
+                $rootOf[$child->id] = $group['category']->id;
+            }
+        }
+
+        $covers = [];
+        $products = CatalogProduct::query()->select(['product_id', 'category_id', 'subcategory_id', 'images'])
+            ->orderByDesc('is_featured')
+            ->orderByRaw(SearchDialect::orderNullsLast('published_at', 'desc'))
+            ->orderBy('product_id')
+            ->limit(300)
+            ->get();
+        foreach ($products as $product) {
+            $root = $rootOf[(int) $product->category_id] ?? $rootOf[(int) $product->subcategory_id] ?? null;
+            $image = ((array) $product->images)[0] ?? null;
+            if ($root !== null && ! isset($covers[$slugs[$root]]) && is_array($image) && is_string($image['url'] ?? null)) {
+                $covers[$slugs[$root]] = [
+                    'url' => $image['url'],
+                    'width' => isset($image['width']) ? (int) $image['width'] : null,
+                    'height' => isset($image['height']) ? (int) $image['height'] : null,
+                ];
+            }
+        }
+
+        return $this->covers = $covers;
     }
 
     public function category(string $slug): ?CatalogCategory

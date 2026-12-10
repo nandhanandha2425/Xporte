@@ -324,7 +324,8 @@ function closeMegaMenus(except = null) {
 
 document.addEventListener('click', (event) => {
     const menu = event.target instanceof Element ? event.target.closest('details[data-mega-menu]') : null;
-    closeMegaMenus(menu);
+    // The backdrop is part of the panel itself, so a click on it (not on its content) closes the menu.
+    closeMegaMenus(event.target instanceof Element && event.target.classList.contains('storefront-mega-menu-panel') ? null : menu);
 });
 document.addEventListener('livewire:navigate', () => closeMegaMenus());
 

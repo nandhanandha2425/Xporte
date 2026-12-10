@@ -19,6 +19,7 @@
     // Categories for the search scope and the menu. The search service is shared across the request, so listing pages
     // reuse the same query.
     $menuCategories = $isPreview ? [] : app(\App\Domain\Catalog\ProductSearch::class)->categoryTree();
+    $menuCovers = $menuCategories === [] ? [] : app(\App\Domain\Catalog\ProductSearch::class)->categoryCovers();
     $accountHref = match (true) {
         $user === null => route('login'),
         $user->isVendor() => url('/vendor'),
@@ -164,25 +165,55 @@
                                 @svg('heroicon-o-chevron-down', 'storefront-mega-menu-chevron size-4 shrink-0', ['aria-hidden' => 'true'])
                             </summary>
                             <div class="storefront-mega-menu-panel">
-                                <div class="mx-auto max-w-7xl px-8 py-6">
-                                    <ul class="grid grid-cols-4 gap-x-8 gap-y-6">
+                                <div class="mx-auto grid max-w-7xl gap-8 px-8 py-8 xl:grid-cols-[17rem_minmax(0,1fr)] xl:gap-10">
+                                    <div class="storefront-menu-intro hidden xl:block">
+                                        <p class="text-xs font-bold tracking-[0.16em] text-brand-700 uppercase">Shop by category</p>
+                                        <p class="mt-3 text-2xl leading-tight font-bold tracking-[-0.03em] text-slate-950">Find your next collection</p>
+                                        <p class="mt-3 text-sm leading-relaxed text-slate-600">Browse every category, then step inside the showrooms of the suppliers who make them.</p>
+                                        <a href="{{ route('storefront.suppliers.index') }}" class="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-slate-950 px-4 text-sm font-semibold text-white transition hover:bg-slate-800 motion-reduce:transition-none" wire:navigate.hover>
+                                            @svg('heroicon-o-building-storefront', 'size-4 shrink-0', ['aria-hidden' => 'true'])
+                                            Explore showrooms
+                                        </a>
+                                    </div>
+                                    <ul class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                                         @foreach ($menuCategories as $group)
-                                            <li class="min-w-0">
-                                                <a href="{{ route('storefront.categories.show', ['slug' => $group['category']->slug]) }}" class="font-semibold text-slate-950 hover:text-brand-800 hover:underline" wire:navigate.hover>{{ $group['category']->name }}</a>
+                                            @php($cover = $menuCovers[$group['category']->slug] ?? null)
+                                            <li class="storefront-menu-card group/card min-w-0 rounded-2xl border border-slate-200 bg-white p-3 transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0" style="--i: {{ $loop->index }}">
+                                                <a href="{{ route('storefront.categories.show', ['slug' => $group['category']->slug]) }}" class="flex items-center gap-3.5 rounded-xl" wire:navigate.hover>
+                                                    <span class="relative grid size-16 shrink-0 place-items-center overflow-hidden rounded-xl bg-slate-100 ring-1 ring-slate-900/5">
+                                                        @if ($cover)
+                                                            <img src="{{ $cover['url'] }}" alt="" loading="lazy" decoding="async" width="64" height="64" class="size-full object-cover transition-transform duration-500 group-hover/card:scale-110 motion-reduce:transition-none motion-reduce:group-hover/card:scale-100">
+                                                        @else
+                                                            @svg('heroicon-o-squares-2x2', 'size-6 text-slate-400', ['aria-hidden' => 'true'])
+                                                        @endif
+                                                    </span>
+                                                    <span class="min-w-0 flex-1">
+                                                        <span class="block text-base leading-tight font-bold text-slate-950 group-hover/card:text-brand-800">{{ $group['category']->name }}</span>
+                                                        <span class="mt-0.5 block text-xs text-slate-600">{{ count($group['children']) }} {{ \Illuminate\Support\Str::plural('collection', count($group['children'])) }}</span>
+                                                    </span>
+                                                    @svg('heroicon-o-arrow-up-right', 'size-4 shrink-0 -translate-x-1 text-slate-400 opacity-0 transition duration-200 group-hover/card:translate-x-0 group-hover/card:text-brand-700 group-hover/card:opacity-100 motion-reduce:transition-none', ['aria-hidden' => 'true'])
+                                                </a>
                                                 @if ($group['children'] !== [])
-                                                    <ul class="mt-2 grid gap-1.5">
-                                                        @foreach ($group['children'] as $child)
-                                                            <li><a href="{{ route('storefront.categories.show', ['slug' => $child->slug]) }}" class="text-sm font-normal text-slate-600 hover:text-brand-800 hover:underline" wire:navigate.hover>{{ $child->name }}</a></li>
+                                                    <ul class="mt-3 flex flex-wrap gap-1.5">
+                                                        @foreach (array_slice($group['children'], 0, 4) as $child)
+                                                            <li><a href="{{ route('storefront.categories.show', ['slug' => $child->slug]) }}" class="inline-flex min-h-8 items-center rounded-full bg-slate-100 px-3 text-xs font-medium text-slate-700 transition-colors hover:bg-brand-50 hover:text-brand-800 motion-reduce:transition-none" wire:navigate.hover>{{ $child->name }}</a></li>
                                                         @endforeach
                                                     </ul>
                                                 @endif
                                             </li>
                                         @endforeach
+                                        <li class="storefront-menu-card min-w-0" style="--i: {{ count($menuCategories) }}">
+                                            <a href="{{ route('storefront.categories.index') }}" class="group/all flex h-full min-h-24 items-center justify-between gap-3 rounded-2xl bg-linear-to-br from-brand-600 to-brand-800 p-4 text-white shadow-sm transition hover:shadow-lg motion-reduce:transition-none" wire:navigate.hover>
+                                                <span>
+                                                    <span class="block text-base font-bold">Browse all categories</span>
+                                                    <span class="mt-0.5 block text-xs text-brand-100">See every collection</span>
+                                                </span>
+                                                <span class="grid size-10 shrink-0 place-items-center rounded-full bg-white/15 transition-transform duration-200 group-hover/all:translate-x-1 motion-reduce:transition-none">
+                                                    @svg('heroicon-o-arrow-right', 'size-5', ['aria-hidden' => 'true'])
+                                                </span>
+                                            </a>
+                                        </li>
                                     </ul>
-                                    <a href="{{ route('storefront.categories.index') }}" class="mt-6 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-brand-700 hover:text-brand-800 hover:underline" wire:navigate.hover>
-                                        Browse all categories
-                                        @svg('heroicon-o-arrow-right', 'size-4 shrink-0', ['aria-hidden' => 'true'])
-                                    </a>
                                 </div>
                             </div>
                         </details>
