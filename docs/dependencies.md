@@ -199,11 +199,14 @@ push-in with a gentle light shift, played forward and then in reverse so it loop
 not a 3D render or real footage; replace it with licensed showroom footage (H.264 MP4, ideally under 3 MB) before launch.
 The page only starts it for visitors who have no reduced-motion or data-saver preference, on screens 640 px or wider.
 
-The five "Browse categories" covers (`public/images/storefront/categories/*.webp`, 11–20 KB each) are original
-artwork composed by `database/seeders/fashion/generate-categories.py`: it reuses the garment drawings from
-`generate-images.py`, places them on lit backdrops with a floor reflection and light beams, renders with Chromium and
-converts with ImageMagick. They are illustrations, not photographs, and use no third-party assets. Replace them with
-real category photography before launch. No package was added.
+The five "Browse categories" covers (`public/images/storefront/categories/*.webp`, 1200 px wide, 30-170 KB each) are
+photographs from Unsplash, used under the Unsplash License (free for commercial use, no attribution required, but
+photos may not be resold unmodified as a collection). They were downloaded on 2026-12-10, cropped to landscape,
+re-encoded to WebP and stripped of metadata. Sources (photo ids on unsplash.com/photos/): leather-garments
+`3OFBcQQTN64` (Derick McKinney), knitwear `3FQBV3LvrDM` (Katya Azimova), outerwear `my5cwTzhmNI` (Priscilla Du Preez),
+apparel `pkOSF1frs1g` (Samuel Sng), bags-accessories `MmauxxZGg4A` (photographer not recorded). None shows a
+recognisable person, logo or brand. Replace them with the company's own category photography before launch if the
+brand wants a consistent look. No package was added.
 
 ## Phase 4 site pages (2026-12-07)
 
