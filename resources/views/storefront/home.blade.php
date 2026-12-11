@@ -157,19 +157,54 @@
 
     @include('storefront.partials.showroom-inquiry')
 
-    <section aria-labelledby="supplier-band-heading" class="relative isolate overflow-hidden bg-gradient-to-r from-brand-700 via-brand-600 to-brand-500 text-white">
-        <div aria-hidden="true" class="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_1px_1px,rgb(255_255_255/0.14)_1px,transparent_0)] [background-size:22px_22px] [mask-image:linear-gradient(to_left,black,transparent_65%)]"></div>
-        <div aria-hidden="true" class="absolute -right-24 -bottom-32 -z-10 size-96 rounded-full bg-white/15 blur-3xl"></div>
-        <div class="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-12 sm:px-6 sm:py-14 lg:flex-row lg:items-center lg:justify-between lg:px-8">
-            <div class="max-w-2xl">
-                <p class="text-xs font-semibold uppercase tracking-[0.18em] text-white/80">For suppliers</p>
-                <h2 id="supplier-band-heading" class="mt-2 text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">Bring your showroom to business buyers</h2>
-                <p class="mt-3 text-sm leading-relaxed text-white/90 sm:text-base">Show your products and capabilities. XPORTE screens suppliers and coordinates buyer inquiries.</p>
+    <section aria-labelledby="supplier-band-heading" class="relative isolate overflow-hidden bg-[#f6efe6] text-slate-950">
+        <div aria-hidden="true" class="absolute -top-32 -left-24 -z-10 size-96 rounded-full bg-brand-100 blur-3xl"></div>
+        <div aria-hidden="true" class="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand-500/50 to-transparent"></div>
+        <div class="mx-auto grid max-w-7xl items-center gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:px-8">
+            <div class="storefront-reveal">
+                <p class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-brand-700">
+                    <span class="h-px w-8 bg-brand-600" aria-hidden="true"></span>
+                    For suppliers
+                </p>
+                <h2 id="supplier-band-heading" class="mt-4 text-3xl leading-tight font-bold tracking-tight text-[#0b2542] sm:text-4xl lg:text-5xl">Bring your showroom to business buyers</h2>
+                <p class="mt-4 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">Show your products and capabilities to international fashion buyers. XPORTE screens every supplier and coordinates the inquiries, so you spend your time making.</p>
+                <ul class="mt-6 grid gap-2.5 text-sm font-medium text-slate-700 sm:grid-cols-2">
+                    @foreach (['Verified supplier badge', 'Your own virtual showroom', 'Qualified buyer inquiries', 'One team handles quotations'] as $point)
+                        <li class="flex items-center gap-2.5">
+                            @svg('heroicon-s-check-circle', 'size-5 shrink-0 text-brand-600', ['aria-hidden' => 'true'])
+                            {{ $point }}
+                        </li>
+                    @endforeach
+                </ul>
+                <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+                    <a href="{{ route('storefront.become-supplier') }}" wire:navigate.hover class="inline-flex min-h-12 items-center justify-center gap-2.5 rounded-xl bg-[#0b2542] px-6 text-sm font-semibold text-white shadow-lg shadow-[#0b2542]/25 transition hover:-translate-y-0.5 hover:bg-[#071a2e] motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+                        Become a supplier
+                        @svg('heroicon-o-arrow-right', 'size-4 shrink-0', ['aria-hidden' => 'true'])
+                    </a>
+                    <a href="{{ url('/vendor/login') }}" class="text-sm font-semibold text-[#0b2542] underline decoration-brand-500 decoration-2 underline-offset-4 hover:text-brand-700">Supplier sign in</a>
+                </div>
             </div>
-            <a href="{{ route('storefront.become-supplier') }}" wire:navigate.hover class="inline-flex min-h-12 w-fit shrink-0 items-center justify-center gap-2.5 rounded-xl bg-[#0b2542] px-6 text-sm font-semibold text-white shadow-xl shadow-black/25 transition hover:-translate-y-0.5 hover:bg-[#071a2e] motion-reduce:transition-none motion-reduce:hover:translate-y-0">
-                Become a supplier
-                @svg('heroicon-o-arrow-right', 'size-4 shrink-0', ['aria-hidden' => 'true'])
-            </a>
+
+            <div class="storefront-reveal relative mx-auto grid w-full max-w-lg grid-cols-5 grid-rows-2 gap-3 sm:gap-4" aria-hidden="true">
+                <div class="col-span-3 row-span-2 overflow-hidden rounded-3xl shadow-2xl shadow-[#0b2542]/25 ring-1 ring-black/5">
+                    <img src="{{ asset('images/storefront/categories/leather-garments.webp') }}" alt="" width="640" height="800" loading="lazy" decoding="async" class="aspect-[4/5] size-full object-cover">
+                </div>
+                <div class="col-span-2 overflow-hidden rounded-3xl shadow-xl shadow-[#0b2542]/20 ring-1 ring-black/5">
+                    <img src="{{ asset('images/storefront/categories/knitwear.webp') }}" alt="" width="400" height="400" loading="lazy" decoding="async" class="aspect-square size-full object-cover">
+                </div>
+                <div class="col-span-2 overflow-hidden rounded-3xl shadow-xl shadow-[#0b2542]/20 ring-1 ring-black/5">
+                    <img src="{{ asset('images/storefront/categories/apparel.webp') }}" alt="" width="400" height="400" loading="lazy" decoding="async" class="aspect-square size-full object-cover">
+                </div>
+                <div class="absolute -bottom-4 left-4 flex items-center gap-3 rounded-2xl bg-white px-4 py-3 shadow-xl shadow-[#0b2542]/15 ring-1 ring-black/5 sm:-left-6">
+                    <span class="grid size-10 place-items-center rounded-xl bg-brand-100 text-brand-700">
+                        @svg('heroicon-o-shield-check', 'size-5', ['aria-hidden' => 'true'])
+                    </span>
+                    <span class="text-sm leading-tight">
+                        <strong class="block font-semibold text-[#0b2542]">Reviewed before live</strong>
+                        <span class="text-slate-500">Every showroom is verified</span>
+                    </span>
+                </div>
+            </div>
         </div>
     </section>
 </x-layouts::app>
