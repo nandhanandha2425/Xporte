@@ -156,4 +156,20 @@
     </section>
 
     @include('storefront.partials.showroom-inquiry')
+
+    <section aria-labelledby="supplier-band-heading" class="relative isolate overflow-hidden bg-gradient-to-r from-brand-700 via-brand-600 to-brand-500 text-white">
+        <div aria-hidden="true" class="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_1px_1px,rgb(255_255_255/0.14)_1px,transparent_0)] [background-size:22px_22px] [mask-image:linear-gradient(to_left,black,transparent_65%)]"></div>
+        <div aria-hidden="true" class="absolute -right-24 -bottom-32 -z-10 size-96 rounded-full bg-white/15 blur-3xl"></div>
+        <div class="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-12 sm:px-6 sm:py-14 lg:flex-row lg:items-center lg:justify-between lg:px-8">
+            <div class="max-w-2xl">
+                <p class="text-xs font-semibold uppercase tracking-[0.18em] text-white/80">For suppliers</p>
+                <h2 id="supplier-band-heading" class="mt-2 text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">Bring your showroom to business buyers</h2>
+                <p class="mt-3 text-sm leading-relaxed text-white/90 sm:text-base">Show your products and capabilities. XPORTE screens suppliers and coordinates buyer inquiries.</p>
+            </div>
+            <a href="{{ route('storefront.become-supplier') }}" wire:navigate.hover class="inline-flex min-h-12 w-fit shrink-0 items-center justify-center gap-2.5 rounded-xl bg-[#0b2542] px-6 text-sm font-semibold text-white shadow-xl shadow-black/25 transition hover:-translate-y-0.5 hover:bg-[#071a2e] motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+                Become a supplier
+                @svg('heroicon-o-arrow-right', 'size-4 shrink-0', ['aria-hidden' => 'true'])
+            </a>
+        </div>
+    </section>
 </x-layouts::app>
