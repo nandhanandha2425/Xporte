@@ -148,6 +148,7 @@ COPY --from=prod-vendor --chown=root:root /app /app
 COPY --from=prod-assets --chown=root:root /app/public/build /app/public/build
 COPY NOTICE /app/NOTICE
 COPY --chmod=0755 docker/php/render-start.sh /usr/local/bin/render-start
+COPY docker/php/render-router.php /usr/local/share/render-router.php
 COPY docs/lgpl-source-offer.md /app/docs/lgpl-source-offer.md
 RUN set -eux; \
     ln -snf ../storage/app/public /app/public/storage; \

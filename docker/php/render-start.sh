@@ -7,4 +7,4 @@ php artisan migrate --force --no-interaction || echo 'MIGRATION FAILED - see the
 echo '[2/3] permissions'
 php artisan app:sync-permissions --no-interaction || echo 'PERMISSIONS FAILED - see the lines above'
 echo "[3/3] serve on port ${PORT:-10000}"
-exec php -S "0.0.0.0:${PORT:-10000}" -t public public/index.php
+exec php -S "0.0.0.0:${PORT:-10000}" -t public /usr/local/share/render-router.php
