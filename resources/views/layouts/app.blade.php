@@ -323,7 +323,7 @@
         <div aria-hidden="true" class="absolute inset-0 -z-10 bg-[linear-gradient(rgb(255_255_255/0.035)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255/0.035)_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]"></div>
 
         @unless ($isPreview)
-            <div class="mx-auto max-w-7xl px-4 pt-14 sm:px-6 sm:pt-20 lg:px-8">
+            <div class="mx-auto max-w-7xl px-4 pt-12 sm:px-6 sm:pt-14 lg:px-8">
                 @unless (request()->routeIs('home'))
                     <div class="flex flex-col gap-6 rounded-2xl border border-white/10 bg-white/5 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
                         <div class="max-w-2xl">
@@ -377,8 +377,6 @@
                         @endforeach
                     </div>
                 </div>
-
-                <p aria-hidden="true" class="pointer-events-none -mb-[0.12em] overflow-hidden text-center text-[clamp(4.5rem,19vw,17rem)] leading-[0.82] font-black tracking-tighter text-transparent select-none bg-gradient-to-b from-white/[0.09] to-transparent bg-clip-text">{{ strtoupper($siteName) }}</p>
             </div>
         @endunless
 
