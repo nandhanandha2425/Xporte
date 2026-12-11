@@ -8,6 +8,7 @@ use App\Domain\Moderation\QuarantineUploads;
 use App\Domain\Products\RevisionService;
 use App\Enums\BusinessType;
 use App\Enums\DbActor;
+use App\Enums\ModerationStatus;
 use App\Enums\OfferingType;
 use App\Enums\ProductStatus;
 use App\Enums\VendorStatus;
@@ -16,7 +17,9 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\Vendor;
 use App\Models\YoutubeVideo;
+use App\Settings\CatalogSettings;
 use App\Support\Database\DatabaseContext;
+use Illuminate\Support\Str;
 
 /**
  * Fashion demo catalog for local development and design reviews: `./dev artisan db:seed --class=FashionCatalogSeeder`.
@@ -51,6 +54,7 @@ class FashionCatalogSeeder extends DemoCatalogSeeder
             $this->retireClassicSamples($context, $revisions);
             app(CatalogProjector::class)->rebuildAll();
         });
+        $this->seedDisplayRates();
     }
 
     protected function alreadySeeded(DatabaseContext $context): bool
@@ -75,8 +79,39 @@ class FashionCatalogSeeder extends DemoCatalogSeeder
             'last_checked_at' => now(),
         ]);
         $vendor->forceFill(['youtube_video_id' => self::PLACEHOLDER_VIDEO])->save();
+        $this->attachShowroomClip($vendor);
 
         return $vendor;
+    }
+
+    /**
+     * Gives a supplier its own uploaded showroom clip when database/seeders/fashion/videos/{slug}.mp4 exists, stored the
+     * way an approved upload is (private disk, cleared by staff) so the catalog projection publishes it to the card
+     * and profile. The clips are demo footage; suppliers replace them from Company Profile.
+     */
+    private function attachShowroomClip(Vendor $vendor): void
+    {
+        $clip = database_path('seeders/fashion/videos/'.$vendor->slug.'.mp4');
+        if (! is_file($clip)) {
+            return;
+        }
+
+        $media = $vendor->addMedia($clip)
+            ->preservingOriginal()
+            ->usingName('Uploaded file')
+            ->usingFileName(Str::uuid().'.mp4')
+            ->toMediaCollection('video', 'local');
+        $media->forceFill(['moderation_status' => ModerationStatus::Cleared])->save();
+    }
+
+    /** Display-currency rates for the price switcher (INR is the base). Real rates are set in Admin → Settings. */
+    private function seedDisplayRates(): void
+    {
+        $settings = app(CatalogSettings::class);
+        if ($settings->display_rates === []) {
+            $settings->display_rates = ['USD' => '84.00', 'EUR' => '91.00', 'GBP' => '107.00', 'AED' => '22.90'];
+            $settings->save();
+        }
     }
 
     protected function photoDirectory(): string

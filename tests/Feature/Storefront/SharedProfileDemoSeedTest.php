@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\Catalog\CatalogProduct;
+use App\Models\Catalog\CatalogVendor;
+use App\Support\Storefront\DisplayCurrency;
 use Database\Seeders\FashionCatalogSeeder;
 use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\RefreshDatabaseWithCatalog;
@@ -25,4 +27,12 @@ it('publishes the demo catalog when there is no ClamAV daemon', function (): voi
     $this->seed(FashionCatalogSeeder::class);
 
     expect(CatalogProduct::query()->count())->toBeGreaterThanOrEqual(11);
+
+    // Five suppliers carry their own showroom clip, published to the public disk; the currency switcher has rates.
+    $withClip = CatalogVendor::query()->whereNotNull('video_url')->pluck('video_url');
+    expect($withClip)->toHaveCount(5);
+    foreach ($withClip as $url) {
+        expect(Storage::disk('public')->exists(ltrim(str_replace('/storage/', '', $url), '/')))->toBeTrue();
+    }
+    expect(app(DisplayCurrency::class)->options())->toBe(['INR', 'AED', 'EUR', 'GBP', 'USD']);
 });
