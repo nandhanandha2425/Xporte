@@ -115,8 +115,8 @@ RUN set -eux; \
     composer dump-autoload --no-dev --optimize --classmap-authoritative --no-scripts; \
     mkdir -p storage/app/private storage/app/public storage/framework/cache/data \
         storage/framework/sessions storage/framework/testing storage/framework/views storage/logs bootstrap/cache; \
-    php artisan package:discover --ansi; \
-    php artisan filament:assets; \
+    DB_CONNECTION=mariadb php artisan package:discover --ansi; \
+    DB_CONNECTION=mariadb php artisan filament:assets; \
     rm -rf /root/.composer /tmp/*
 
 FROM ${NODE_IMAGE} AS prod-assets
