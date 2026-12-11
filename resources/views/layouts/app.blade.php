@@ -227,7 +227,7 @@
 
         @unless ($isPreview)
             <nav aria-label="Main navigation" class="hidden border-t border-slate-100 lg:block">
-                <div class="mx-auto flex h-12 max-w-7xl items-center gap-1 px-5 text-sm font-medium text-slate-700 xl:gap-2">
+                <div class="mx-auto flex h-14 max-w-7xl items-center gap-2 px-8 text-sm font-medium text-slate-700 xl:gap-2.5">
                     @if ($menuCategories !== [])
                         <details class="storefront-mega-menu" data-mega-menu>
                             <summary @class(['storefront-nav-link cursor-pointer list-none gap-1.5', 'font-semibold text-brand-800' => request()->routeIs('storefront.categories.*')])>
@@ -295,7 +295,7 @@
                         <a href="{{ route('storefront.offerings.show', ['offering' => $sourcingType->slug()]) }}" @if ($offeringSlug === $sourcingType->slug()) aria-current="page" @endif class="storefront-nav-link" wire:navigate.hover>{{ $sourcingType->getLabel() }}</a>
                     @endforeach
                     <a href="{{ route('home') }}#how-it-works" class="storefront-nav-link hidden xl:inline-flex">How it works</a>
-                    <a href="{{ route('storefront.become-supplier') }}" @if (request()->routeIs('storefront.become-supplier')) aria-current="page" @endif class="storefront-nav-link ml-auto text-slate-600 aria-[current=page]:text-brand-800" wire:navigate.hover>Become a supplier</a>
+                    <a href="{{ route('storefront.become-supplier') }}" @if (request()->routeIs('storefront.become-supplier')) aria-current="page" @endif class="storefront-nav-link ml-auto" wire:navigate.hover>Become a supplier</a>
                 </div>
             </nav>
         @endunless

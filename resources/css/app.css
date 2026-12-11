@@ -45,33 +45,59 @@
 }
 
 @layer components {
+    /* Navigation pills: a soft shade at rest, a brand gradient that blooms in on hover, focus and while a menu is open. */
     .storefront-nav-link {
-        @apply relative inline-flex min-h-9 items-center rounded-lg px-3 whitespace-nowrap transition-[color,background-color] duration-200 hover:bg-brand-50 hover:text-brand-800 focus-visible:bg-brand-50;
+        @apply relative isolate inline-flex min-h-9 items-center gap-1.5 rounded-full bg-slate-100/80 px-4 whitespace-nowrap text-slate-700 ring-1 ring-slate-200/70 ring-inset;
+        transition: color 220ms ease, transform 260ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 260ms ease, background-color 220ms ease;
     }
 
-    .storefront-nav-link[aria-current='page'] {
-        @apply bg-brand-50/70 font-semibold text-brand-800;
-    }
-
-    /* An underline that grows from the left on hover and focus, and stays under the current page. */
-    .storefront-nav-link::after {
+    .storefront-nav-link::before {
         content: '';
         position: absolute;
-        inset-inline: 0.75rem;
-        bottom: 0.3rem;
-        height: 2px;
-        border-radius: 2px;
-        background: linear-gradient(90deg, var(--color-brand-500), var(--color-brand-700));
-        transform: scaleX(0);
-        transform-origin: left;
-        transition: transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+        inset: 0;
+        z-index: -1;
+        border-radius: inherit;
+        background: linear-gradient(135deg, var(--color-brand-500), var(--color-brand-700));
+        opacity: 0;
+        transform: scale(0.86);
+        transition: opacity 240ms ease, transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
-    .storefront-nav-link:hover::after,
-    .storefront-nav-link:focus-visible::after,
-    .storefront-nav-link[aria-current='page']::after,
-    .storefront-mega-menu[open] > summary::after {
-        transform: scaleX(1);
+    .storefront-nav-link:hover,
+    .storefront-nav-link:focus-visible,
+    .storefront-mega-menu[open] > summary.storefront-nav-link {
+        color: #fff;
+        transform: translateY(-1px);
+        box-shadow: 0 10px 20px -8px rgb(207 67 0 / 0.65), 0 0 0 1px rgb(254 88 2 / 0.35);
+    }
+
+    .storefront-nav-link:hover::before,
+    .storefront-nav-link:focus-visible::before,
+    .storefront-mega-menu[open] > summary.storefront-nav-link::before {
+        opacity: 1;
+        transform: scale(1);
+    }
+
+    /* The current page keeps a warm tint and a brand ring until it is hovered. */
+    .storefront-nav-link[aria-current='page'] {
+        @apply bg-brand-50 font-semibold text-brand-800 ring-brand-200;
+    }
+
+    .storefront-nav-link[aria-current='page']:hover,
+    .storefront-nav-link[aria-current='page']:focus-visible {
+        color: #fff;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .storefront-nav-link,
+        .storefront-nav-link::before {
+            transition: color 120ms ease;
+        }
+
+        .storefront-nav-link:hover,
+        .storefront-nav-link:focus-visible {
+            transform: none;
+        }
     }
 
     /* The header sticks to the top on wide screens, then shrinks and turns glassy once the page scrolls. */
