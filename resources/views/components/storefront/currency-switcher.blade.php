@@ -3,7 +3,25 @@
 @php
     $currency = app(\App\Support\Storefront\DisplayCurrency::class);
 @endphp
-@if (count($currency->options()) > 1)
+@if (count($currency->options()) > 1 && $dark && count($currency->options()) <= 6)
+    {{-- Footer: a segmented pill, one submit button per currency (works without JavaScript). --}}
+    <form method="POST" action="{{ route('storefront.currency') }}" {{ $attributes->class('flex flex-wrap items-center gap-x-3 gap-y-2') }}>
+        @csrf
+        <span id="{{ $id }}-label" class="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-slate-400 uppercase">
+            @svg('heroicon-o-globe-alt', 'size-4 text-brand-500', ['aria-hidden' => 'true'])
+            Currency
+        </span>
+        <div role="group" aria-labelledby="{{ $id }}-label" class="inline-flex items-center gap-0.5 rounded-full border border-white/15 bg-white/5 p-1 shadow-inner shadow-black/20">
+            @foreach ($currency->options() as $code)
+                <button type="submit" name="currency" value="{{ $code }}" @if ($currency->current() === $code) aria-pressed="true" @else aria-pressed="false" @endif @class([
+                    'min-h-8 min-w-12 cursor-pointer rounded-full px-3.5 text-xs font-semibold tracking-wide transition-colors duration-200 motion-reduce:transition-none',
+                    'bg-brand-600 text-white shadow-md shadow-black/30' => $currency->current() === $code,
+                    'text-slate-300 hover:bg-white/10 hover:text-white' => $currency->current() !== $code,
+                ])>{{ $code }}</button>
+            @endforeach
+        </div>
+    </form>
+@elseif (count($currency->options()) > 1)
     <form method="POST" action="{{ route('storefront.currency') }}" data-autosubmit {{ $attributes->class('flex items-center gap-1.5') }}>
         @csrf
         <label for="{{ $id }}" class="sr-only">Show prices in</label>
