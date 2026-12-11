@@ -1,5 +1,8 @@
 @php
     use App\Support\Storefront\Formats;
+
+    $control = 'filter-input h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-500 focus:bg-white focus:outline-none';
+    $label = 'flex items-center gap-2 text-[0.8rem] font-bold tracking-wide text-slate-800 uppercase';
 @endphp
 
 <form method="get" action="{{ route('storefront.suppliers.index') }}#showroom-results" class="space-y-4 p-4 sm:p-5">
@@ -13,12 +16,12 @@
             @endif
         </div>
     @endif
-    <label class="block text-sm font-medium text-slate-800" for="{{ $filterPrefix }}supplier-search">Search suppliers or products</label>
-    <input id="{{ $filterPrefix }}supplier-search" name="q" type="search" value="{{ $filters['q'] }}" maxlength="120" placeholder="Search showrooms" class="min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm text-slate-950 placeholder:text-slate-500">
+    <label class="{{ $label }}" for="{{ $filterPrefix }}supplier-search">Search suppliers or products</label>
+    <input id="{{ $filterPrefix }}supplier-search" name="q" type="search" value="{{ $filters['q'] }}" maxlength="120" placeholder="Search showrooms" class="mt-2 {{ $control }}">
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
         <div>
-            <label class="block text-sm font-medium text-slate-800" for="{{ $filterPrefix }}supplier-country">Country or region</label>
-            <select id="{{ $filterPrefix }}supplier-country" name="country" class="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-950">
+            <label class="{{ $label }}" for="{{ $filterPrefix }}supplier-country">Country or region</label>
+            <select id="{{ $filterPrefix }}supplier-country" name="country" data-picker data-picker-search="Search" class="mt-2 {{ $control }}">
                 <option value="">All countries</option>
                 @foreach ($countries as $country)
                     <option value="{{ $country }}" @selected($filters['country'] === $country)>{{ Formats::country($country) }}</option>
@@ -26,8 +29,8 @@
             </select>
         </div>
         <div>
-            <label class="block text-sm font-medium text-slate-800" for="{{ $filterPrefix }}supplier-type">Business type</label>
-            <select id="{{ $filterPrefix }}supplier-type" name="type" class="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-950">
+            <label class="{{ $label }}" for="{{ $filterPrefix }}supplier-type">Business type</label>
+            <select id="{{ $filterPrefix }}supplier-type" name="type" data-picker data-picker-search="Search" class="mt-2 {{ $control }}">
                 <option value="">All business types</option>
                 @foreach ($types as $type)
                     <option value="{{ $type->value }}" @selected($filters['type'] === $type->value)>{{ $type->getLabel() }}</option>
@@ -35,8 +38,8 @@
             </select>
         </div>
         <div>
-            <label class="block text-sm font-medium text-slate-800" for="{{ $filterPrefix }}supplier-category">Product category</label>
-            <select id="{{ $filterPrefix }}supplier-category" name="category" class="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-950">
+            <label class="{{ $label }}" for="{{ $filterPrefix }}supplier-category">Product category</label>
+            <select id="{{ $filterPrefix }}supplier-category" name="category" data-picker data-picker-search="Search" class="mt-2 {{ $control }}">
                 <option value="">All categories</option>
                 @foreach ($categories as $category)
                     <option value="{{ $category->slug }}" @selected($filters['category'] === $category->slug)>{{ $category->name }}</option>
@@ -45,8 +48,8 @@
         </div>
         @if ($certifications !== [] || $filters['certification'] !== '')
             <div>
-                <label class="block text-sm font-medium text-slate-800" for="{{ $filterPrefix }}supplier-certification">Product certification</label>
-                <select id="{{ $filterPrefix }}supplier-certification" name="certification" class="mt-1.5 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-950">
+                <label class="{{ $label }}" for="{{ $filterPrefix }}supplier-certification">Product certification</label>
+                <select id="{{ $filterPrefix }}supplier-certification" name="certification" data-picker data-picker-search="Search" class="mt-2 {{ $control }}">
                     <option value="">All certifications</option>
                     @foreach ($certifications as $certification)
                         <option value="{{ $certification }}" @selected($filters['certification'] === $certification)>{{ $certification }}</option>
