@@ -1002,3 +1002,112 @@
         transition: none;
     }
 }
+
+/* Header currency menu: a pill button and a floating list instead of the browser's native select. */
+.currency-menu-button {
+    display: inline-flex;
+    min-height: 2.75rem;
+    cursor: pointer;
+    list-style: none;
+    align-items: center;
+    gap: .5rem;
+    border: 1px solid var(--color-slate-300);
+    border-radius: .75rem;
+    background: #fff;
+    padding: 0 .75rem;
+    color: var(--color-slate-800);
+    font-size: .875rem;
+    font-weight: 600;
+    transition: border-color 200ms ease, box-shadow 200ms ease, background-color 200ms ease;
+}
+
+.currency-menu-button::-webkit-details-marker {
+    display: none;
+}
+
+.currency-menu-button:hover,
+.currency-menu[open] > .currency-menu-button {
+    border-color: var(--color-brand-500);
+    background: var(--color-brand-50);
+}
+
+.currency-menu[open] > .currency-menu-button {
+    box-shadow: 0 0 0 3px rgb(254 88 2 / .15);
+}
+
+.currency-menu-chevron {
+    transition: transform 220ms ease;
+}
+
+.currency-menu[open] .currency-menu-chevron {
+    transform: rotate(180deg);
+}
+
+.currency-menu-panel {
+    position: absolute;
+    z-index: 60;
+    top: calc(100% + .5rem);
+    right: 0;
+    width: 15rem;
+    padding: .375rem;
+    border: 1px solid var(--color-slate-200);
+    border-radius: 1rem;
+    background: #fff;
+    box-shadow: 0 24px 48px -12px rgb(15 23 42 / .28), 0 0 0 1px rgb(15 23 42 / .03);
+}
+
+.currency-menu-item {
+    display: flex;
+    width: 100%;
+    min-height: 3rem;
+    cursor: pointer;
+    align-items: center;
+    gap: .75rem;
+    border-radius: .65rem;
+    padding: .35rem .6rem;
+    color: var(--color-slate-900);
+    transition: background-color 150ms ease;
+}
+
+.currency-menu-item:hover,
+.currency-menu-item:focus-visible {
+    background: var(--color-brand-50);
+    outline: 0;
+}
+
+.currency-menu-item[aria-pressed='true'] {
+    background: var(--color-slate-50);
+}
+
+.currency-menu-symbol {
+    display: grid;
+    width: 2.1rem;
+    height: 2.1rem;
+    flex: none;
+    place-items: center;
+    border-radius: .6rem;
+    background: var(--color-slate-100);
+    color: var(--color-slate-700);
+    font-size: .95rem;
+    font-weight: 700;
+    transition: background-color 150ms ease, color 150ms ease;
+}
+
+.currency-menu-item:hover .currency-menu-symbol,
+.currency-menu-item:focus-visible .currency-menu-symbol,
+.currency-menu-item[aria-pressed='true'] .currency-menu-symbol {
+    background: var(--color-brand-600);
+    color: #fff;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .currency-menu[open] > .currency-menu-panel {
+        animation: currency-menu-in 180ms cubic-bezier(.22, 1, .36, 1);
+        transform-origin: top right;
+    }
+}
+
+@keyframes currency-menu-in {
+    from { opacity: 0; transform: translateY(-6px) scale(.97); }
+    to { opacity: 1; transform: none; }
+}

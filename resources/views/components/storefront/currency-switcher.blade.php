@@ -21,15 +21,37 @@
             @endforeach
         </div>
     </form>
-@elseif (count($currency->options()) > 1)
-    <form method="POST" action="{{ route('storefront.currency') }}" data-autosubmit {{ $attributes->class('flex items-center gap-1.5') }}>
+@elseif (count($currency->options()) > 1 && ! $dark)
+    {{-- Header: a popover list (closed by the shared menu handlers in app.js), one submit button per currency. --}}
+    @php
+        $names = ['INR' => ['Indian rupee', '₹'], 'USD' => ['US dollar', '$'], 'EUR' => ['Euro', '€'], 'GBP' => ['British pound', '£'], 'AED' => ['UAE dirham', 'Dh'], 'AUD' => ['Australian dollar', '$'], 'CAD' => ['Canadian dollar', '$'], 'SGD' => ['Singapore dollar', '$'], 'JPY' => ['Japanese yen', '¥']];
+    @endphp
+    <form method="POST" action="{{ route('storefront.currency') }}" {{ $attributes->class('relative items-center') }}>
         @csrf
-        <label for="{{ $id }}" class="sr-only">Show prices in</label>
-        <select id="{{ $id }}" name="currency" @class(['h-9 cursor-pointer rounded-lg border px-2 text-sm font-medium', 'border-slate-300 bg-white text-slate-800 hover:border-slate-400' => ! $dark, 'border-white/25 bg-white/5 text-white hover:border-white/50 [&>option]:text-slate-900' => $dark])>
-            @foreach ($currency->options() as $code)
-                <option value="{{ $code }}" @selected($currency->current() === $code)>{{ $code }}</option>
-            @endforeach
-        </select>
-        <button type="submit" data-autosubmit-button @class(['h-9 cursor-pointer rounded-lg border px-2.5 text-sm font-semibold', 'border-slate-300 bg-white hover:bg-slate-100' => ! $dark, 'border-white/25 text-white hover:bg-white/10' => $dark])>Apply</button>
+        <details data-mega-menu class="currency-menu group relative">
+            <summary id="{{ $id }}" aria-label="Show prices in {{ $currency->current() }}. Change currency" class="currency-menu-button">
+                @svg('heroicon-o-globe-alt', 'size-4 shrink-0 text-slate-500', ['aria-hidden' => 'true'])
+                <span>{{ $currency->current() }}</span>
+                @svg('heroicon-o-chevron-down', 'currency-menu-chevron size-4 shrink-0 text-slate-400', ['aria-hidden' => 'true'])
+            </summary>
+            <div class="currency-menu-panel" role="group" aria-label="Show prices in">
+                <p class="px-3 pt-2 pb-1.5 text-[0.68rem] font-bold tracking-[0.16em] text-slate-400 uppercase">Show prices in</p>
+                @foreach ($currency->options() as $code)
+                    @php($isCurrent = $currency->current() === $code)
+                    <button type="submit" name="currency" value="{{ $code }}" aria-pressed="{{ $isCurrent ? 'true' : 'false' }}" class="currency-menu-item">
+                        <span class="currency-menu-symbol">{{ $names[$code][1] ?? $code }}</span>
+                        <span class="min-w-0 flex-1 text-left">
+                            <span class="block text-sm font-semibold">{{ $code }}</span>
+                            @isset($names[$code])
+                                <span class="block text-xs text-slate-500">{{ $names[$code][0] }}</span>
+                            @endisset
+                        </span>
+                        @if ($isCurrent)
+                            @svg('heroicon-s-check-circle', 'size-5 shrink-0 text-brand-600', ['aria-hidden' => 'true'])
+                        @endif
+                    </button>
+                @endforeach
+            </div>
+        </details>
     </form>
 @endif
