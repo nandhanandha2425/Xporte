@@ -1,6 +1,7 @@
 #!/bin/sh
 # Start command for the free Render preview (see render.yaml). Kept as a file so the platform's command parsing
 # cannot mangle the quoting. A failed migration is logged but does not stop the boot, so the failure is visible.
+cd /app || exit 1
 echo '[1/3] migrate'
 php artisan migrate --force --no-interaction || echo 'MIGRATION FAILED - see the lines above'
 echo '[2/3] permissions'
