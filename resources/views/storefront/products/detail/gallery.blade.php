@@ -1,4 +1,4 @@
-<div data-product-gallery="{{ $product->slug }}" class="min-w-0 lg:sticky lg:top-6">
+<div data-product-gallery="{{ $product->slug }}" class="min-w-0 lg:sticky lg:top-36">
     @if ($activeImage !== null)
         <figure class="overflow-hidden rounded-2xl border border-slate-200 bg-white">
             <img

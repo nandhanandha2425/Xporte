@@ -5,10 +5,10 @@ cd /app || exit 1
 
 # Free Render instances have no persistent disk: every wake-up starts from the image with empty storage, while the
 # database keeps its rows. Product photos live in storage, so a database that still lists products would show broken
-# images. With SEED_DEMO=1 (preview only, never production) an empty storage folder therefore means "fresh container":
+# images. With SEED_DEMO=1 and PREVIEW_RESET_ON_BOOT=1 (preview only, never production) an empty storage folder therefore means "fresh container":
 # rebuild the database and reload the demo catalog so the photos exist again. Data entered on the preview is not kept.
 fresh=0
-if [ "${SEED_DEMO:-0}" = "1" ] && [ -z "$(find storage/app/public -type f ! -name .gitignore 2>/dev/null | head -n 1)" ]; then
+if [ "${SEED_DEMO:-0}" = "1" ] && [ "${PREVIEW_RESET_ON_BOOT:-0}" = "1" ] && [ -z "$(find storage/app/public -type f ! -name .gitignore 2>/dev/null | head -n 1)" ]; then
     fresh=1
 fi
 
@@ -36,4 +36,6 @@ if [ "$fresh" = "1" ]; then
 fi
 
 echo "[3/3] serve on port ${PORT:-10000}"
+# A few workers so one slow video download cannot freeze every other visitor.
+export PHP_CLI_SERVER_WORKERS="${PHP_CLI_SERVER_WORKERS:-4}"
 exec php -S "0.0.0.0:${PORT:-10000}" -t public /usr/local/share/render-router.php

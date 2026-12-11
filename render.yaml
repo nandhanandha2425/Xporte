@@ -59,9 +59,9 @@ services:
           type: web
           name: xporte
           envVarKey: RENDER_EXTERNAL_URL
-      # Generated for this Blueprint. Rotate with `php artisan key:generate` before any real use.
+      # Set in the Render dashboard (php artisan key:generate --show). A key committed here would be public.
       - key: APP_KEY
-        value: "base64:ugCPZqVHt8n8P7qlZOaQnKScx1/I89oYBql8cKcyAQM="
+        sync: false
 
       # Images only. Nothing on Render runs clamd, Tesseract or LibreOffice, and an unscannable PDF must be refused
       # rather than stored unverified.
@@ -105,6 +105,14 @@ services:
       # docker/php/render-start.sh. Never set this on a real deployment: it rebuilds the database.
       - key: SEED_DEMO
         value: "1"
+      # Also required before the start script rebuilds the database on a fresh container. Remove it, with SEED_DEMO,
+      # the moment this service holds real data.
+      - key: PREVIEW_RESET_ON_BOOT
+        value: "1"
+
+      # Render's load balancer is the only way into the container, so trust the connecting address for X-Forwarded-*.
+      - key: TRUSTED_PROXIES
+        value: REMOTE_ADDR
 
       - key: SESSION_DRIVER
         value: database

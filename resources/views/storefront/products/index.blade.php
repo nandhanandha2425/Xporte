@@ -206,7 +206,7 @@
                     </div>
                 </div>
             @else
-                <div data-product-grid class="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+                <div data-product-grid class="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2 sm:gap-4 xl:grid-cols-3 2xl:grid-cols-4">
                     @foreach ($products as $product)
                         <x-storefront.product-card :product="$product" :offering="$product->offerings[0] ?? null" :show-prices="$showPrices" :prioritize-image="$loop->first" />
                     @endforeach

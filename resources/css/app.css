@@ -16,6 +16,9 @@
 
 @theme {
     --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+    /* Page width. Every storefront section uses max-w-7xl; widening it here (default 80rem) keeps the side margins to
+       the gutter on laptops and desktops and only caps the line length on very large monitors. */
+    --container-7xl: 120rem;
     --color-brand-50: #fff7ed;
     --color-brand-100: #ffedd5;
     --color-brand-200: #fed7aa;
@@ -49,6 +52,14 @@
     .storefront-nav-link {
         @apply relative isolate inline-flex min-h-9 items-center gap-1.5 rounded-full bg-slate-100/80 px-4 whitespace-nowrap text-slate-700 ring-1 ring-slate-200/70 ring-inset;
         transition: color 220ms ease, transform 260ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 260ms ease, background-color 220ms ease;
+    }
+
+    /* Laptops around 1024 px: slightly tighter pills so the whole row fits without a horizontal scrollbar. */
+    @media (min-width: 1024px) and (max-width: 1279px) {
+        .storefront-nav-link {
+            padding-inline: 0.75rem;
+            font-size: 0.8125rem;
+        }
     }
 
     .storefront-nav-link::before {
@@ -392,6 +403,8 @@
     /* Text written by admins in content pages: headings, lists, links and tables with comfortable spacing. */
     .storefront-prose {
         @apply text-base leading-7 text-slate-700;
+        /* Keeps a paragraph readable now that the page container is wide (about 75 characters per line). */
+        max-width: 75ch;
     }
 
     .storefront-prose > * + * {

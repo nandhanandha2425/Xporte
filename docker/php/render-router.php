@@ -31,6 +31,10 @@ function serveByteRange(string $file, string $header): bool
         return true;
     }
 
+    // Browsers ask for the next piece as they need it. Capping each answer keeps one slow reader from holding a worker
+    // for a whole file.
+    $end = min($end, $start + 2 * 1024 * 1024 - 1);
+
     http_response_code(206);
     header('Content-Type: '.(str_ends_with(strtolower($file), '.webm') ? 'video/webm' : 'video/mp4'));
     header('Accept-Ranges: bytes');

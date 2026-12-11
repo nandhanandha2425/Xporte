@@ -61,7 +61,9 @@ final class Dialect
      */
     public static function hasModerationTooling(): bool
     {
-        return (string) config('marketplace.uploads.profile', 'container') === 'container';
+        // Only an explicit `shared` switches the scanners off. A typo keeps them required, so uploads fail visibly
+        // instead of silently skipping the malware scan.
+        return (string) config('marketplace.uploads.profile', 'container') !== 'shared';
     }
 
     /**

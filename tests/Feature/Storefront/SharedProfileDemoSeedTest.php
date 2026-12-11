@@ -2,6 +2,7 @@
 
 use App\Models\Catalog\CatalogProduct;
 use App\Models\Catalog\CatalogVendor;
+use App\Settings\CatalogSettings;
 use App\Support\Storefront\DisplayCurrency;
 use Database\Seeders\FashionCatalogSeeder;
 use Illuminate\Support\Facades\Storage;
@@ -13,6 +14,13 @@ use Tests\Concerns\RefreshDatabaseWithCatalog;
  */
 
 uses(RefreshDatabaseWithCatalog::class);
+
+// Settings rows survive the table truncation, so the display-currency rates the seeder writes would reach later tests.
+afterEach(function (): void {
+    $settings = app(CatalogSettings::class);
+    $settings->display_rates = [];
+    $settings->save();
+});
 
 it('publishes the demo catalog when there is no ClamAV daemon', function (): void {
     Storage::fake('local');

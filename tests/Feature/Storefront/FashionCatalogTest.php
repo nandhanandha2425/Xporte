@@ -3,6 +3,7 @@
 use App\Models\Catalog\CatalogCategory;
 use App\Models\Catalog\CatalogProduct;
 use App\Models\Category;
+use App\Settings\CatalogSettings;
 use Database\Seeders\DemoCatalogSeeder;
 use Database\Seeders\FashionCatalogSeeder;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +30,13 @@ const F_ROMPER = 'Organic cotton baby romper';
 const F_HANDBAG = 'Structured leather top-handle handbag';
 const F_BACKPACK = 'Waxed canvas everyday backpack';
 const F_ALL = [F_BIKER, F_TRENCH, F_SWEATER, F_CARDIGAN, F_PUFFER, F_PARKA, F_SHIRT, F_DRESS, F_ROMPER, F_HANDBAG, F_BACKPACK];
+
+// Settings rows survive the table truncation, so the display-currency rates the seeder writes would reach later tests.
+afterEach(function (): void {
+    $settings = app(CatalogSettings::class);
+    $settings->display_rates = [];
+    $settings->save();
+});
 
 beforeEach(function () {
     Storage::fake('local');

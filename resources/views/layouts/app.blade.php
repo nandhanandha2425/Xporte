@@ -121,7 +121,7 @@
     @endunless
 
     <header class="storefront-header relative z-30 border-b border-slate-200 lg:sticky lg:top-0" data-site-header>
-        <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2.5 px-4 py-2.5 sm:px-6 lg:flex-nowrap lg:gap-8 lg:px-8 lg:py-[var(--header-py)]">
+        <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2.5 px-4 py-2.5 sm:px-6 lg:flex-nowrap lg:gap-4 lg:px-8 xl:gap-8 lg:py-[var(--header-py)]">
             <a href="{{ route('home') }}" class="storefront-logo flex min-h-11 min-w-0 shrink-0 items-center" wire:navigate>
                 <img src="{{ asset('images/brand/xporte-logo.png') }}" alt="{{ $siteName }}" width="660" height="174" class="h-9 w-auto shrink-0 object-contain sm:h-11 lg:h-[var(--logo-h)]">
             </a>
@@ -145,9 +145,9 @@
                             }
                         ?>
                         {{-- Without JavaScript this is a plain select; with it, app.js swaps in the picture picker below. --}}
-                        <div class="storefront-scope relative hidden shrink-0 lg:block" data-scope>
+                        <div class="storefront-scope relative hidden shrink-0 xl:block" data-scope>
                             <label for="site-search-category" class="sr-only">Search in</label>
-                            <select id="site-search-category" name="category" class="storefront-scope-select h-11 w-44 cursor-pointer truncate rounded-l-xl border border-r-0 border-slate-300 bg-white pr-8 pl-3 text-sm text-slate-700">
+                            <select id="site-search-category" name="category" class="storefront-scope-select h-11 w-32 xl:w-44 cursor-pointer truncate rounded-l-xl border border-r-0 border-slate-300 bg-white pr-8 pl-3 text-sm text-slate-700">
                                 <option value="">All categories</option>
                                 @foreach ($menuCategories as $group)
                                     <option value="{{ $group['category']->slug }}" @selected($searchCategory === $group['category']->slug)>{{ $group['category']->name }}</option>
