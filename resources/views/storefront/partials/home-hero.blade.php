@@ -142,16 +142,21 @@
     </div>
 
     <div class="mx-auto max-w-7xl px-4 pb-7 sm:px-6 lg:px-8">
-        <dl class="storefront-hero-in grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/15 bg-white/15 shadow-2xl backdrop-blur-xl sm:grid-cols-4 [animation-delay:500ms]">
+        <dl class="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
             @foreach ($heroStat as [$key, $label, $icon])
-                <div class="flex items-center gap-3 bg-slate-950/60 px-4 py-4 sm:px-5">
-                    <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-600/20 text-brand-200 ring-1 ring-brand-500/30">
-                        @svg($icon, 'size-5', ['aria-hidden' => 'true'])
-                    </span>
-                    <div>
-                        <dd class="text-2xl leading-none font-bold tracking-tight tabular-nums" data-count="{{ $heroStats[$key] }}">{{ \App\Support\Storefront\Formats::number((int) $heroStats[$key]) }}</dd>
-                        <dt class="mt-1 text-xs text-slate-200">{{ $label }}</dt>
+                <div data-showroom-tilt class="hstat storefront-hero-in storefront-room storefront-spot storefront-glow group relative overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-br from-white/[0.12] to-white/[0.03] p-4 shadow-xl shadow-black/20 backdrop-blur-xl sm:p-5">
+                    <div aria-hidden="true" class="hstat-sheen"></div>
+                    <div class="relative flex items-center gap-3.5">
+                        <span class="hstat-icon relative grid size-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-lg shadow-brand-600/40">
+                            <span aria-hidden="true" class="hstat-ring"></span>
+                            @svg($icon, 'relative size-6', ['aria-hidden' => 'true'])
+                        </span>
+                        <div class="min-w-0">
+                            <dd class="hstat-number text-3xl leading-none font-extrabold tracking-tight tabular-nums sm:text-4xl" data-count="{{ $heroStats[$key] }}">{{ \App\Support\Storefront\Formats::number((int) $heroStats[$key]) }}</dd>
+                            <dt class="mt-1.5 text-xs font-medium text-slate-200 sm:text-sm">{{ $label }}</dt>
+                        </div>
                     </div>
+                    <div aria-hidden="true" class="hstat-bar mt-4"><span></span></div>
                 </div>
             @endforeach
         </dl>

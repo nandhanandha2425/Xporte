@@ -1244,3 +1244,90 @@
     0%, 100% { box-shadow: 0 0 0 0 rgb(254 88 2 / .2); }
     50% { box-shadow: 0 0 0 8px rgb(254 88 2 / 0); }
 }
+
+/* Home hero stat cards: glass tiles that rise in one by one, with a pulsing icon, a gradient number and a filling bar. */
+.hstat:nth-child(1) { --i: 0; }
+.hstat:nth-child(2) { --i: 1; }
+.hstat:nth-child(3) { --i: 2; }
+.hstat:nth-child(4) { --i: 3; }
+
+.hstat {
+    animation-delay: calc(500ms + var(--i, 0) * 120ms);
+    transition: border-color 300ms ease, box-shadow 300ms ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hstat:hover {
+    border-color: rgb(254 88 2 / .5);
+    box-shadow: 0 24px 40px -18px rgb(254 88 2 / .45), 0 10px 20px -10px rgb(0 0 0 / .5);
+}
+
+.hstat-number {
+    background: linear-gradient(180deg, #fff 30%, #fed7aa);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.hstat-icon {
+    transition: transform 420ms cubic-bezier(.34, 1.56, .64, 1);
+}
+
+.hstat:hover .hstat-icon {
+    transform: rotate(-8deg) scale(1.12);
+}
+
+.hstat-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: 0 0 0 0 rgb(254 88 2 / .55);
+}
+
+.hstat-sheen {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, transparent 35%, rgb(255 255 255 / .14) 50%, transparent 65%);
+    transform: translateX(-130%);
+    pointer-events: none;
+}
+
+.hstat:hover .hstat-sheen {
+    transition: transform 900ms ease;
+    transform: translateX(130%);
+}
+
+.hstat-bar {
+    position: relative;
+    height: 3px;
+    overflow: hidden;
+    border-radius: 9999px;
+    background: rgb(255 255 255 / .12);
+}
+
+.hstat-bar span {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--color-brand-500), #fdba74);
+    transform-origin: left;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .hstat-ring { animation: hstat-ring 3s ease-out infinite; animation-delay: calc(1.2s + var(--i, 0) * 450ms); }
+    .hstat-bar span { animation: hstat-fill 1.6s cubic-bezier(.22, 1, .36, 1) both, hstat-glint 3.4s ease-in-out 2s infinite; animation-delay: calc(900ms + var(--i, 0) * 120ms), calc(2s + var(--i, 0) * 450ms); }
+}
+
+@keyframes hstat-ring {
+    0% { box-shadow: 0 0 0 0 rgb(254 88 2 / .5); }
+    70%, 100% { box-shadow: 0 0 0 12px rgb(254 88 2 / 0); }
+}
+
+@keyframes hstat-fill {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(.82); }
+}
+
+@keyframes hstat-glint {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .55; }
+}
