@@ -156,17 +156,4 @@
     </section>
 
     @include('storefront.partials.showroom-inquiry')
-
-    <section aria-labelledby="supplier-band-heading" class="bg-[#0b2542] text-white">
-        <div class="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-9 sm:px-6 sm:py-11 lg:flex-row lg:items-center lg:justify-between lg:px-8">
-            <div class="max-w-xl">
-                <h2 id="supplier-band-heading" class="text-2xl font-bold tracking-tight sm:text-3xl">Bring your showroom to business buyers</h2>
-                <p class="mt-2 text-sm leading-relaxed text-slate-200 sm:text-base">Show your products and capabilities. XPORTE screens suppliers and coordinates buyer inquiries.</p>
-            </div>
-            <a href="{{ route('storefront.become-supplier') }}" wire:navigate.hover class="inline-flex min-h-12 w-fit shrink-0 items-center justify-center gap-2.5 rounded-lg bg-white px-5 text-sm font-semibold text-slate-950 hover:bg-slate-100">
-                Become a supplier
-                @svg('heroicon-o-arrow-right', 'size-4 shrink-0', ['aria-hidden' => 'true'])
-            </a>
-        </div>
-    </section>
 </x-layouts::app>

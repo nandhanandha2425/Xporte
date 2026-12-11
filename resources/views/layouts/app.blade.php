@@ -316,12 +316,29 @@
         {{ $slot }}
     </main>
 
-    <footer class="relative isolate overflow-hidden bg-[#071a2e] text-slate-300">
+    <footer class="relative isolate overflow-hidden border-t border-white/10 bg-[#071a2e] text-slate-300">
         <div aria-hidden="true" class="absolute -top-32 -right-24 -z-10 size-96 rounded-full bg-brand-600/20 blur-3xl"></div>
         <div aria-hidden="true" class="absolute bottom-0 -left-24 -z-10 size-80 rounded-full bg-sky-900/40 blur-3xl"></div>
 
         @unless ($isPreview)
             <div class="mx-auto max-w-7xl px-4 pt-12 sm:px-6 sm:pt-16 lg:px-8">
+                @if (request()->routeIs('home'))
+                    <div class="relative isolate overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-br from-[#14395f] via-[#0e2a4a] to-[#0a2038] p-7 shadow-2xl shadow-black/30 sm:p-10">
+                        <div aria-hidden="true" class="absolute -top-24 -right-16 -z-10 size-72 rounded-full bg-brand-600/30 blur-3xl"></div>
+                        <div aria-hidden="true" class="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_1px_1px,rgb(255_255_255/0.07)_1px,transparent_0)] [background-size:22px_22px] [mask-image:linear-gradient(to_left,black,transparent_70%)]"></div>
+                        <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+                            <div class="max-w-2xl">
+                                <p class="text-xs font-semibold uppercase tracking-[0.18em] text-brand-200">For suppliers</p>
+                                <h2 class="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">Bring your showroom to business buyers</h2>
+                                <p class="mt-2 text-sm leading-relaxed text-slate-300 sm:text-base">Show your products and capabilities. XPORTE screens suppliers and coordinates buyer inquiries.</p>
+                            </div>
+                            <a href="{{ route('storefront.become-supplier') }}" wire:navigate.hover class="inline-flex min-h-12 w-fit shrink-0 items-center justify-center gap-2.5 rounded-xl bg-white px-6 text-sm font-semibold text-slate-950 shadow-lg shadow-black/20 transition hover:-translate-y-0.5 hover:bg-slate-100 motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+                                Become a supplier
+                                @svg('heroicon-o-arrow-right', 'size-4 shrink-0', ['aria-hidden' => 'true'])
+                            </a>
+                        </div>
+                    </div>
+                @endif
                 @unless (request()->routeIs('home'))
                     <div class="flex flex-col gap-6 rounded-2xl border border-white/10 bg-white/5 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
                         <div class="max-w-2xl">
