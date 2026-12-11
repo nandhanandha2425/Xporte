@@ -316,12 +316,14 @@
         {{ $slot }}
     </main>
 
-    <footer class="relative isolate overflow-hidden border-t border-white/10 bg-[#071a2e] text-slate-300">
-        <div aria-hidden="true" class="absolute -top-32 -right-24 -z-10 size-96 rounded-full bg-brand-600/20 blur-3xl"></div>
-        <div aria-hidden="true" class="absolute bottom-0 -left-24 -z-10 size-80 rounded-full bg-sky-900/40 blur-3xl"></div>
+    <footer class="relative isolate overflow-hidden bg-gradient-to-b from-[#0a2038] via-[#071a2e] to-[#050f1c] text-slate-300">
+        <div aria-hidden="true" class="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand-500/70 to-transparent"></div>
+        <div aria-hidden="true" class="absolute -top-40 -right-24 -z-10 size-[28rem] rounded-full bg-brand-600/20 blur-3xl"></div>
+        <div aria-hidden="true" class="absolute bottom-0 -left-24 -z-10 size-96 rounded-full bg-sky-800/25 blur-3xl"></div>
+        <div aria-hidden="true" class="absolute inset-0 -z-10 bg-[linear-gradient(rgb(255_255_255/0.035)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255/0.035)_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]"></div>
 
         @unless ($isPreview)
-            <div class="mx-auto max-w-7xl px-4 pt-12 sm:px-6 sm:pt-16 lg:px-8">
+            <div class="mx-auto max-w-7xl px-4 pt-14 sm:px-6 sm:pt-20 lg:px-8">
                 @unless (request()->routeIs('home'))
                     <div class="flex flex-col gap-6 rounded-2xl border border-white/10 bg-white/5 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
                         <div class="max-w-2xl">
@@ -338,12 +340,12 @@
                     </div>
                 @endunless
 
-                <div @class(['grid gap-10 py-10 lg:grid-cols-[1.25fr_repeat(4,minmax(0,1fr))] lg:gap-8', 'mt-8 border-t border-white/10' => ! request()->routeIs('home')])>
-                    <div class="max-w-sm">
+                <div @class(['grid gap-10 py-10 lg:grid-cols-[1.25fr_repeat(4,minmax(0,1fr))] lg:gap-8', 'mt-10 border-t border-white/10' => ! request()->routeIs('home')])>
+                    <div class="storefront-reveal max-w-sm">
                         <a href="{{ route('home') }}" class="inline-flex min-h-11 items-center" wire:navigate>
                             <img src="{{ asset('images/brand/xporte-logo-dark.png') }}" alt="{{ $siteName }}" width="660" height="174" class="h-11 w-auto shrink-0 object-contain">
                         </a>
-                        <p class="mt-4 text-sm leading-relaxed text-slate-400">A curated B2B sourcing and manufacturing partner for fashion buyers. Discover verified showrooms, then let one team manage your quotation from request to offer.</p>
+                        <p class="mt-5 text-sm leading-relaxed text-slate-400">A curated B2B sourcing and manufacturing partner for fashion buyers. Discover verified showrooms, then let one team manage your quotation from request to offer.</p>
                         @if ($footerContact !== [])
                             <ul class="mt-5 grid gap-2.5 text-sm">
                                 @foreach ($footerContact as [$icon, $text, $href])
@@ -361,21 +363,26 @@
                     </div>
                     <div class="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-4 lg:contents">
                         @foreach ($footerLinks as $heading => $links)
-                            <nav aria-labelledby="footer-{{ Str::slug($heading) }}" class="min-w-0">
-                                <h2 id="footer-{{ Str::slug($heading) }}" class="text-xs font-bold tracking-[0.14em] text-brand-200 uppercase">{{ $heading }}</h2>
-                                <ul class="mt-4 grid gap-1 text-sm">
+                            <nav aria-labelledby="footer-{{ Str::slug($heading) }}" class="storefront-reveal min-w-0">
+                                <h2 id="footer-{{ Str::slug($heading) }}" class="flex items-center gap-2.5 text-xs font-bold tracking-[0.16em] text-white uppercase">
+                                    <span class="h-3.5 w-1 rounded-full bg-brand-500" aria-hidden="true"></span>
+                                    {{ $heading }}
+                                </h2>
+                                <ul class="mt-5 grid gap-0.5 text-sm">
                                     @foreach ($links as [$href, $label])
-                                        <li><a href="{{ $href }}" class="inline-flex min-h-9 items-center text-slate-300 transition-colors hover:text-white motion-reduce:transition-none">{{ $label }}</a></li>
+                                        <li><a href="{{ $href }}" class="footer-link">{{ $label }}</a></li>
                                     @endforeach
                                 </ul>
                             </nav>
                         @endforeach
                     </div>
                 </div>
+
+                <p aria-hidden="true" class="pointer-events-none -mb-[0.12em] overflow-hidden text-center text-[clamp(4.5rem,19vw,17rem)] leading-[0.82] font-black tracking-tighter text-transparent select-none bg-gradient-to-b from-white/[0.09] to-transparent bg-clip-text">{{ strtoupper($siteName) }}</p>
             </div>
         @endunless
 
-        <div class="border-t border-white/10">
+        <div class="border-t border-white/10 bg-black/20 backdrop-blur-sm">
             <div class="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-5 text-sm text-slate-400 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
                 <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
                     <p>&copy; {{ now()->year }} {{ $siteName }}. All rights reserved.</p>
@@ -383,9 +390,9 @@
                         <x-storefront.currency-switcher id="currency-footer" dark />
                     @endunless
                 </div>
-                <nav aria-label="Legal" class="flex flex-wrap items-center gap-x-5 gap-y-2">
-                    <a href="{{ route('storefront.terms') }}" class="hover:text-white">Terms of use</a>
-                    <a href="{{ route('storefront.privacy') }}" class="hover:text-white">Privacy policy</a>
+                <nav aria-label="Legal" class="flex flex-wrap items-center gap-x-5 gap-y-2 lg:pr-20">
+                    <a href="{{ route('storefront.terms') }}" class="transition-colors hover:text-white">Terms of use</a>
+                    <a href="{{ route('storefront.privacy') }}" class="transition-colors hover:text-white">Privacy policy</a>
                     @if ($user?->isCustomer())
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf

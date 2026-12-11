@@ -938,3 +938,41 @@
     0% { opacity: 0.9; transform: scale(1); }
     35%, 100% { opacity: 0; transform: scale(1.45); }
 }
+
+/* Footer links: a brand dash grows in before the label on hover or focus. */
+.footer-link {
+    display: inline-flex;
+    min-height: 2.25rem;
+    align-items: center;
+    border-radius: .375rem;
+    color: #cbd5e1;
+    transition: color 200ms ease;
+}
+
+.footer-link::before {
+    width: 0;
+    height: 2px;
+    margin-right: 0;
+    border-radius: 2px;
+    background: #fb923c;
+    content: '';
+    transition: width 260ms cubic-bezier(.22, 1, .36, 1), margin 260ms cubic-bezier(.22, 1, .36, 1);
+}
+
+.footer-link:hover,
+.footer-link:focus-visible {
+    color: #fff;
+}
+
+.footer-link:hover::before,
+.footer-link:focus-visible::before {
+    width: .9rem;
+    margin-right: .55rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .footer-link,
+    .footer-link::before {
+        transition: none;
+    }
+}
