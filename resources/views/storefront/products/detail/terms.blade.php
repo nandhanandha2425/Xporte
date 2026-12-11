@@ -12,9 +12,9 @@
 @endphp
 
 @if ($commercialDetails !== [])
-    <dl class="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 border-b border-slate-100 pb-4 text-sm">
+    <dl class="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
         @foreach ($commercialDetails as $label => $value)
-            <div>
+            <div class="rounded-2xl border border-slate-200 px-4 py-3">
                 <dt class="text-xs text-slate-600">{{ $label }}</dt>
                 <dd class="mt-1 font-semibold text-slate-950">{{ $value }}</dd>
             </div>
@@ -23,29 +23,31 @@
 @endif
 
 @if ($showPrices && $offering->priceTiers !== [])
-    <table class="mt-4 w-full text-left text-sm">
-        <caption class="pb-1 text-left text-sm font-bold text-slate-950">Volume pricing</caption>
-        <thead class="border-b border-slate-200 text-xs text-slate-600">
+    <h3 class="mt-6 mb-3 text-sm font-bold text-slate-950">Volume pricing</h3>
+    <div class="overflow-hidden rounded-2xl ring-1 ring-slate-200">
+    <table aria-label="Volume pricing" class="w-full text-left text-sm">
+        <thead class="bg-slate-50 text-xs text-slate-600">
             <tr>
-                <th scope="col" class="py-2 font-medium">Quantity</th>
-                <th scope="col" class="py-2 text-right font-medium">Indicative unit price</th>
+                <th scope="col" class="px-4 py-2.5 font-medium">Quantity</th>
+                <th scope="col" class="px-4 py-2.5 text-right font-medium">Indicative unit price</th>
             </tr>
         </thead>
         <tbody class="divide-y divide-slate-100">
             @foreach ($offering->priceTiers as $tier)
-                <tr>
-                    <td class="py-2 text-slate-700">
+                <tr @class(['bg-brand-50/60' => $loop->last])>
+                    <td class="px-4 py-3 text-slate-700">
                         {{ \App\Support\Storefront\Formats::number($tier['min_qty']) }}{{ $tier['max_qty'] !== null ? ' – '.\App\Support\Storefront\Formats::number($tier['max_qty']) : '+' }} {{ \App\Support\Storefront\Formats::unit($product->unit, $tier['max_qty'] ?? $tier['min_qty']) }}
                     </td>
-                    <td class="py-2 text-right font-semibold text-slate-950">{{ $money($tier['unit_price']) }}</td>
+                    <td class="px-4 py-3 text-right font-bold text-slate-950">{{ $money($tier['unit_price']) }}</td>
                 </tr>
             @endforeach
         </tbody>
     </table>
+    </div>
 @endif
 
 @if ($offering->customizations !== [] || $offering->productionSpecs !== null)
-    <div class="mt-4 space-y-3 border-t border-slate-100 pt-4 text-sm leading-relaxed text-slate-700">
+    <div class="mt-6 space-y-5 text-sm leading-relaxed text-slate-700">
         @if ($offering->productionSpecs !== null)
             <div>
                 <h3 class="font-bold text-slate-950">Production details</h3>
@@ -55,16 +57,19 @@
         @if ($offering->customizations !== [])
             <div>
                 <h3 class="font-bold text-slate-950">Customization options</h3>
-                <ul class="mt-1 list-disc space-y-1 pl-5">
+                <ul class="mt-2 space-y-2">
                     @foreach ($offering->customizations as $customization)
-                        <li>
+                        <li class="flex items-start gap-2 rounded-xl bg-slate-50 px-3 py-2.5">
+                            @svg('heroicon-o-check-circle', 'mt-0.5 size-5 shrink-0 text-brand-700', ['aria-hidden' => 'true'])
+                            <span>
                             {{ \Illuminate\Support\Str::headline($customization['kind']) }}
                             @if ($customization['description'] !== '')
                                 · {{ $customization['description'] }}
                             @endif
                             @if ($showPrices && $customization['extra_charge'] !== null)
-                                (+{{ $money($customization['extra_charge']) }})
+                                <span class="font-semibold text-slate-950">(+{{ $money($customization['extra_charge']) }})</span>
                             @endif
+                            </span>
                         </li>
                     @endforeach
                 </ul>
