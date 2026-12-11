@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Auth\PermissionSync;
 use App\Auth\Roles;
 use App\Domain\Moderation\QuarantineUploads;
+use App\Domain\Moderation\ReviewUpload;
 use App\Domain\Products\RevisionService;
 use App\Enums\AccountType;
 use App\Enums\BusinessType;
@@ -12,6 +13,7 @@ use App\Enums\DbActor;
 use App\Enums\MarkupScope;
 use App\Enums\ModerationStatus;
 use App\Enums\OfferingType;
+use App\Enums\ReviewDecision;
 use App\Enums\UserStatus;
 use App\Enums\VendorSource;
 use App\Enums\VendorStatus;
@@ -20,6 +22,7 @@ use App\Models\CmsPage;
 use App\Models\Faq;
 use App\Models\MarkupRule;
 use App\Models\Media;
+use App\Models\ModerationScan;
 use App\Models\Product;
 use App\Models\User;
 use App\Models\Vendor;
@@ -92,6 +95,7 @@ class DemoCatalogSeeder extends Seeder
             ]);
             $photo = $uploads->store($product, $this->photo($entry['photo']), 'images');
             $this->assertScannedClean($context, $photo, $entry['photo']);
+            $this->clearHeldPhoto($context, $photo, $reviewer);
 
             $revisions->saveDraft($owner, $product->workingRevision()->firstOrFail(), [
                 'media_links' => [[
@@ -310,6 +314,22 @@ class DemoCatalogSeeder extends Seeder
         }
 
         return new UploadedFile($copy, $file, 'image/jpeg', null, true);
+    }
+
+    /**
+     * Without ClamAV and OCR an image is held for review (see assertScannedClean) and a product cannot be approved
+     * until staff clear it. These are the repository's own demo photographs, so the demo reviewer clears them, which is
+     * the same step staff take in the moderation queue.
+     */
+    protected function clearHeldPhoto(DatabaseContext $context, Media $photo, User $reviewer): void
+    {
+        if (Dialect::hasModerationTooling()) {
+            return;
+        }
+
+        $context->forUser($reviewer);
+        $scan = ModerationScan::query()->where('scannable_type', $photo->getMorphClass())->where('scannable_id', $photo->getKey())->latest('id')->firstOrFail();
+        app(ReviewUpload::class)->decide($reviewer, $scan, ReviewDecision::Cleared, 'Demo photograph from the repository.');
     }
 
     protected function assertScannedClean(DatabaseContext $context, Media $photo, string $file): void
