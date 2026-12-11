@@ -30,6 +30,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Number;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -58,6 +59,12 @@ class AppServiceProvider extends ServiceProvider
         // Money and numbers follow the marketplace locale and currency (en_IN, INR by default).
         Number::useLocale((string) config('app.locale'));
         Number::useCurrency((string) config('marketplace.currency'));
+
+        // Behind a TLS-terminating proxy (Render) the request itself looks like plain http, which would make asset and
+        // form URLs http and get them blocked as mixed content. An https APP_URL is the operator saying the site is https.
+        if (str_starts_with((string) config('app.url'), 'https://')) {
+            URL::forceScheme('https');
+        }
 
         Model::shouldBeStrict(! $this->app->isProduction());
         Relation::enforceMorphMap(self::morphMap());
