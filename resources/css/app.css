@@ -46,19 +46,19 @@
 
 @layer components {
     .storefront-nav-link {
-        @apply relative inline-flex min-h-11 items-center rounded-sm whitespace-nowrap transition-colors hover:text-brand-800;
+        @apply relative inline-flex min-h-9 items-center rounded-lg px-3 whitespace-nowrap transition-[color,background-color] duration-200 hover:bg-brand-50 hover:text-brand-800 focus-visible:bg-brand-50;
     }
 
     .storefront-nav-link[aria-current='page'] {
-        @apply font-semibold text-brand-800;
+        @apply bg-brand-50/70 font-semibold text-brand-800;
     }
 
     /* An underline that grows from the left on hover and focus, and stays under the current page. */
     .storefront-nav-link::after {
         content: '';
         position: absolute;
-        inset-inline: 0;
-        bottom: 0.4rem;
+        inset-inline: 0.75rem;
+        bottom: 0.3rem;
         height: 2px;
         border-radius: 2px;
         background: linear-gradient(90deg, var(--color-brand-500), var(--color-brand-700));

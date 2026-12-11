@@ -227,7 +227,7 @@
 
         @unless ($isPreview)
             <nav aria-label="Main navigation" class="hidden border-t border-slate-100 lg:block">
-                <div class="mx-auto flex h-11 max-w-7xl items-center gap-4 px-8 text-sm font-medium text-slate-700 xl:gap-7">
+                <div class="mx-auto flex h-12 max-w-7xl items-center gap-1 px-5 text-sm font-medium text-slate-700 xl:gap-2">
                     @if ($menuCategories !== [])
                         <details class="storefront-mega-menu" data-mega-menu>
                             <summary @class(['storefront-nav-link cursor-pointer list-none gap-1.5', 'font-semibold text-brand-800' => request()->routeIs('storefront.categories.*')])>
