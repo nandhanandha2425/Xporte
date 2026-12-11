@@ -50,7 +50,7 @@ class DemoCatalogSeeder extends Seeder
         QuarantineUploads $uploads,
         PermissionSync $permissions,
     ): void {
-        if (app()->isProduction()) {
+        if (app()->isProduction() && ! config('marketplace.allow_demo_seed')) {
             throw new RuntimeException('The demo catalog is for local development only.');
         }
 

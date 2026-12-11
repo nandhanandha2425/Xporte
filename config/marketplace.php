@@ -4,6 +4,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Allow the demo catalog seeder in production
+    |--------------------------------------------------------------------------
+    |
+    | Only the free Render preview sets SEED_DEMO=1 (render.yaml). The demo accounts have no passwords, but the
+    | seeder still refuses to run in production unless this is switched on explicitly.
+    |
+    */
+
+    'allow_demo_seed' => (bool) env('SEED_DEMO', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Display time zone
     |--------------------------------------------------------------------------
     |
