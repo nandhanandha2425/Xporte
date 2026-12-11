@@ -42,22 +42,36 @@
         <x-storefront.seo :title="$pageTitle" :description="$description" :canonical="$canonicalUrl" :indexable="$indexable" :breadcrumbs="$breadcrumbs" />
     </x-slot:meta>
 
-    <div class="border-b border-slate-200 bg-white">
-        <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-            <x-storefront.breadcrumbs :items="$breadcrumbs" class="mb-4" />
+    @php
+        $bannerImage = match (true) {
+            $landingCategory !== null && file_exists(public_path('images/storefront/categories/'.$landingCategory->slug.'.webp')) => 'images/storefront/categories/'.$landingCategory->slug.'.webp',
+            $landingOffering !== null => 'images/storefront/sourcing-warehouse.webp',
+            default => 'images/storefront/showroom-hero.webp',
+        };
+    @endphp
+    <div class="pbanner relative isolate overflow-hidden bg-[#071524] text-white">
+        <img src="{{ asset($bannerImage) }}" alt="" width="1536" height="1024" fetchpriority="high" decoding="async" class="pbanner-img absolute inset-0 -z-30 h-full w-full object-cover object-[center_35%]">
+        <div aria-hidden="true" class="absolute inset-0 -z-20 bg-gradient-to-r from-[#071524] via-[#071524]/80 to-[#071524]/20"></div>
+        <div aria-hidden="true" class="absolute inset-0 -z-20 bg-gradient-to-t from-[#071524] via-transparent to-[#071524]/40"></div>
+        <div aria-hidden="true" class="pbanner-orb pbanner-orb-a"></div>
+        <div aria-hidden="true" class="pbanner-orb pbanner-orb-b"></div>
+        <div aria-hidden="true" class="absolute inset-0 -z-10 bg-[linear-gradient(rgb(255_255_255/0.04)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255/0.04)_1px,transparent_1px)] [background-size:56px_56px] [mask-image:linear-gradient(to_right,black,transparent_75%)]"></div>
+        <div class="mx-auto max-w-7xl px-4 pt-6 pb-10 sm:px-6 sm:pt-8 sm:pb-14 lg:px-8 lg:pb-16">
+            <x-storefront.breadcrumbs :items="$breadcrumbs" dark class="pbanner-in mb-5" />
             @if ($landingCategory === null && $landingOffering === null)
-                <nav aria-label="Browse marketplace" class="mb-5 flex w-fit items-center rounded-xl border border-slate-200 bg-slate-50 p-1 text-sm font-semibold">
-                    <a href="{{ $pageUrl($filters) }}" aria-current="page" class="inline-flex min-h-11 items-center rounded-lg bg-white px-4 text-brand-800 shadow-sm">Products</a>
-                    <a href="{{ route('storefront.suppliers.index', array_intersect_key($filters, array_flip(['q', 'category', 'verified', 'certification']))) }}" class="inline-flex min-h-11 items-center rounded-lg px-4 text-slate-600 hover:text-brand-800" wire:navigate>Suppliers</a>
+                <nav aria-label="Browse marketplace" class="pbanner-in mb-6 flex w-fit items-center rounded-full border border-white/20 bg-white/10 p-1 text-sm font-semibold backdrop-blur-md [animation-delay:80ms]">
+                    <a href="{{ $pageUrl($filters) }}" aria-current="page" class="inline-flex min-h-11 items-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 px-5 text-white shadow-lg shadow-black/30">Products</a>
+                    <a href="{{ route('storefront.suppliers.index', array_intersect_key($filters, array_flip(['q', 'category', 'verified', 'certification']))) }}" class="inline-flex min-h-11 items-center rounded-full px-5 text-slate-200 transition-colors hover:text-white" wire:navigate>Suppliers</a>
                 </nav>
             @endif
-            <div class="min-w-0">
-                @if ($landingOffering !== null && ! $hasSearch)
-                    <p class="mb-2 text-xs font-bold tracking-[0.14em] text-brand-700 uppercase">Sourcing type</p>
-                @endif
-                <h1 class="text-3xl font-bold tracking-tight wrap-anywhere text-slate-950 sm:text-4xl">{{ $heading }}</h1>
+            <div class="min-w-0 max-w-3xl">
+                <p class="pbanner-in mb-3 inline-flex items-center gap-2 text-xs font-bold tracking-[0.2em] text-brand-200 uppercase [animation-delay:140ms]">
+                    <span class="h-px w-8 bg-brand-500" aria-hidden="true"></span>
+                    @if ($landingOffering !== null && ! $hasSearch) Sourcing type @elseif ($landingCategory !== null) Category @else XPORTE catalogue @endif
+                </p>
+                <h1 class="pbanner-in text-4xl leading-[1.05] font-extrabold tracking-tight wrap-anywhere sm:text-5xl lg:text-6xl [animation-delay:200ms]">{{ $heading }}</h1>
                 @unless ($hasSearch)
-                    <p class="mt-2 max-w-3xl text-sm leading-6 text-slate-600 sm:text-base">
+                    <p class="pbanner-in mt-4 max-w-2xl text-base leading-relaxed text-slate-200 sm:text-lg [animation-delay:280ms]">
                         @if ($landingCategory !== null)
                             {{ $landingCategory->description ?? 'Products in '.$landingCategory->name.' from suppliers on the marketplace.' }}
                         @elseif ($landingOffering !== null)
@@ -67,18 +81,32 @@
                         @endif
                     </p>
                 @endunless
+                <ul class="pbanner-in mt-6 flex flex-wrap gap-2.5 text-sm font-medium [animation-delay:360ms]">
+                    <li class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 backdrop-blur-md">
+                        @svg('heroicon-o-cube', 'size-4 text-brand-200', ['aria-hidden' => 'true'])
+                        <span><strong class="font-bold tabular-nums">{{ \App\Support\Storefront\Formats::number($products->total()) }}</strong> {{ Str::plural('product', $products->total()) }}</span>
+                    </li>
+                    <li class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 backdrop-blur-md">
+                        @svg('heroicon-o-shield-check', 'size-4 text-brand-200', ['aria-hidden' => 'true'])
+                        Verified suppliers
+                    </li>
+                    <li class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 backdrop-blur-md">
+                        @svg('heroicon-o-chat-bubble-left-right', 'size-4 text-brand-200', ['aria-hidden' => 'true'])
+                        One quotation, one team
+                    </li>
+                </ul>
             </div>
 
             @if ($landingOffering !== null && ! $hasSearch)
-                <ol class="mt-6 grid gap-3 sm:grid-cols-3 sm:gap-4">
+                <ol class="mt-8 grid gap-3 sm:grid-cols-3 sm:gap-4">
                     @foreach ($offeringGuide[$landingOffering->value] as [$icon, $title, $text])
-                        <li class="flex gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
-                            <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-white text-brand-700 shadow-sm">
+                        <li class="pbanner-in flex gap-3 rounded-2xl border border-white/15 bg-white/[0.07] p-4 backdrop-blur-md [animation-delay:440ms]">
+                            <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-lg shadow-black/30">
                                 @svg($icon, 'size-5', ['aria-hidden' => 'true'])
                             </span>
                             <span class="min-w-0">
-                                <span class="block text-sm font-semibold text-slate-900">{{ $title }}</span>
-                                <span class="mt-1 block text-sm leading-snug text-slate-600">{{ $text }}</span>
+                                <span class="block text-sm font-semibold text-white">{{ $title }}</span>
+                                <span class="mt-1 block text-sm leading-snug text-slate-300">{{ $text }}</span>
                             </span>
                         </li>
                     @endforeach
@@ -86,10 +114,10 @@
             @endif
 
             @if ($subcategories !== [])
-                <ul aria-label="Subcategories" class="mt-5 flex flex-wrap gap-2">
+                <ul aria-label="Subcategories" class="pbanner-in mt-6 flex flex-wrap gap-2 [animation-delay:440ms]">
                     @foreach ($subcategories as $subcategory)
                         <li>
-                            <a href="{{ route('storefront.categories.show', ['slug' => $subcategory->slug]) }}" class="product-filter-chip inline-flex min-h-11 items-center rounded-full border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 hover:border-brand-200 hover:bg-brand-50 hover:text-brand-800" wire:navigate.hover>{{ $subcategory->name }}</a>
+                            <a href="{{ route('storefront.categories.show', ['slug' => $subcategory->slug]) }}" class="inline-flex min-h-11 items-center rounded-full border border-white/20 bg-white/10 px-4 text-sm font-medium text-white backdrop-blur-md transition hover:border-brand-500 hover:bg-brand-600 motion-reduce:transition-none" wire:navigate.hover>{{ $subcategory->name }}</a>
                         </li>
                     @endforeach
                 </ul>

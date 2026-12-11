@@ -230,7 +230,7 @@
                 <div class="mx-auto flex h-14 max-w-7xl items-center gap-2 px-8 text-sm font-medium text-slate-700 xl:gap-2.5">
                     @if ($menuCategories !== [])
                         <details class="storefront-mega-menu" data-mega-menu>
-                            <summary @class(['storefront-nav-link cursor-pointer list-none gap-1.5', 'font-semibold text-brand-800' => request()->routeIs('storefront.categories.*')])>
+                            <summary @class(['storefront-nav-link cursor-pointer list-none gap-1.5'])>
                                 @svg('heroicon-o-bars-3', 'size-4 shrink-0', ['aria-hidden' => 'true'])
                                 All categories
                                 @svg('heroicon-o-chevron-down', 'storefront-mega-menu-chevron size-4 shrink-0', ['aria-hidden' => 'true'])
