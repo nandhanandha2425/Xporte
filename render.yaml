@@ -101,6 +101,11 @@ services:
           name: xporte-db
           property: database
 
+      # Preview only: reloads the demo catalog (and its photos) whenever a fresh container starts. See
+      # docker/php/render-start.sh. Never set this on a real deployment: it rebuilds the database.
+      - key: SEED_DEMO
+        value: "1"
+
       - key: SESSION_DRIVER
         value: database
       - key: CACHE_STORE
