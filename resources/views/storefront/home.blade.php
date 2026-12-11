@@ -157,46 +157,49 @@
 
     @include('storefront.partials.showroom-inquiry')
 
-    <section aria-labelledby="supplier-band-heading" class="relative isolate overflow-hidden bg-[#f6efe6] text-slate-950">
-        <div aria-hidden="true" class="absolute -top-32 -left-24 -z-10 size-96 rounded-full bg-brand-100 blur-3xl"></div>
-        <div aria-hidden="true" class="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand-500/50 to-transparent"></div>
-        <div class="mx-auto grid max-w-7xl items-center gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:px-8">
-            <div class="storefront-reveal">
-                <p class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-brand-700">
-                    <span class="h-px w-8 bg-brand-600" aria-hidden="true"></span>
+    <section data-reveal aria-labelledby="supplier-band-heading" class="sup-band relative isolate overflow-hidden bg-gradient-to-br from-white via-white to-[#fff1e4] text-slate-950">
+        <div aria-hidden="true" class="sup-orb sup-orb-a"></div>
+        <div aria-hidden="true" class="sup-orb sup-orb-b"></div>
+        <div aria-hidden="true" class="sup-orb sup-orb-c"></div>
+        <div aria-hidden="true" class="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_1px_1px,rgb(254_88_2/0.08)_1px,transparent_0)] [background-size:26px_26px] [mask-image:radial-gradient(ellipse_at_70%_40%,black,transparent_70%)]"></div>
+        <div aria-hidden="true" class="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand-500/60 to-transparent"></div>
+        <div class="mx-auto grid max-w-7xl items-center gap-12 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:px-8">
+            <div>
+                <p class="storefront-reveal inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-brand-700">
+                    <span class="sup-rule h-px w-8 bg-brand-600" aria-hidden="true"></span>
                     For suppliers
                 </p>
-                <h2 id="supplier-band-heading" class="mt-4 text-3xl leading-tight font-bold tracking-tight text-[#0b2542] sm:text-4xl lg:text-5xl">Bring your showroom to business buyers</h2>
-                <p class="mt-4 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">Show your products and capabilities to international fashion buyers. XPORTE screens every supplier and coordinates the inquiries, so you spend your time making.</p>
+                <h2 id="supplier-band-heading" class="storefront-reveal mt-4 text-3xl leading-tight font-bold tracking-tight text-[#0b2542] sm:text-4xl lg:text-5xl">Bring your showroom to <span class="sup-gradient-text">business buyers</span></h2>
+                <p class="storefront-reveal mt-4 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">Show your products and capabilities to international fashion buyers. XPORTE screens every supplier and coordinates the inquiries, so you spend your time making.</p>
                 <ul class="mt-6 grid gap-2.5 text-sm font-medium text-slate-700 sm:grid-cols-2">
                     @foreach (['Verified supplier badge', 'Your own virtual showroom', 'Qualified buyer inquiries', 'One team handles quotations'] as $point)
-                        <li class="flex items-center gap-2.5">
-                            @svg('heroicon-s-check-circle', 'size-5 shrink-0 text-brand-600', ['aria-hidden' => 'true'])
+                        <li class="storefront-reveal sup-point flex items-center gap-2.5">
+                            @svg('heroicon-s-check-circle', 'sup-tick size-5 shrink-0 text-brand-600', ['aria-hidden' => 'true'])
                             {{ $point }}
                         </li>
                     @endforeach
                 </ul>
-                <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-                    <a href="{{ route('storefront.become-supplier') }}" wire:navigate.hover class="inline-flex min-h-12 items-center justify-center gap-2.5 rounded-xl bg-[#0b2542] px-6 text-sm font-semibold text-white shadow-lg shadow-[#0b2542]/25 transition hover:-translate-y-0.5 hover:bg-[#071a2e] motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+                <div class="storefront-reveal mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+                    <a href="{{ route('storefront.become-supplier') }}" wire:navigate.hover class="sup-btn inline-flex min-h-12 items-center justify-center gap-2.5 rounded-xl bg-[#0b2542] px-6 text-sm font-semibold text-white shadow-lg shadow-[#0b2542]/25 transition hover:-translate-y-0.5 hover:bg-[#071a2e] hover:shadow-xl hover:shadow-[#0b2542]/30 motion-reduce:transition-none motion-reduce:hover:translate-y-0">
                         Become a supplier
-                        @svg('heroicon-o-arrow-right', 'size-4 shrink-0', ['aria-hidden' => 'true'])
+                        @svg('heroicon-o-arrow-right', 'sup-btn-arrow size-4 shrink-0', ['aria-hidden' => 'true'])
                     </a>
-                    <a href="{{ url('/vendor/login') }}" class="text-sm font-semibold text-[#0b2542] underline decoration-brand-500 decoration-2 underline-offset-4 hover:text-brand-700">Supplier sign in</a>
+                    <a href="{{ url('/vendor/login') }}" class="text-sm font-semibold text-[#0b2542] underline decoration-brand-500 decoration-2 underline-offset-4 transition-colors hover:text-brand-700">Supplier sign in</a>
                 </div>
             </div>
 
             <div class="storefront-reveal relative mx-auto grid w-full max-w-lg grid-cols-5 grid-rows-2 gap-3 sm:gap-4" aria-hidden="true">
-                <div class="col-span-3 row-span-2 overflow-hidden rounded-3xl shadow-2xl shadow-[#0b2542]/25 ring-1 ring-black/5">
+                <div class="sup-float sup-tile col-span-3 row-span-2 overflow-hidden rounded-3xl shadow-[0_30px_60px_-28px_rgb(15_23_42/0.35)] ring-1 ring-white/70">
                     <img src="{{ asset('images/storefront/categories/leather-garments.webp') }}" alt="" width="640" height="800" loading="lazy" decoding="async" class="aspect-[4/5] size-full object-cover">
                 </div>
-                <div class="col-span-2 overflow-hidden rounded-3xl shadow-xl shadow-[#0b2542]/20 ring-1 ring-black/5">
+                <div class="sup-float sup-float-b sup-tile col-span-2 overflow-hidden rounded-3xl shadow-[0_22px_44px_-24px_rgb(15_23_42/0.3)] ring-1 ring-white/70">
                     <img src="{{ asset('images/storefront/categories/knitwear.webp') }}" alt="" width="400" height="400" loading="lazy" decoding="async" class="aspect-square size-full object-cover">
                 </div>
-                <div class="col-span-2 overflow-hidden rounded-3xl shadow-xl shadow-[#0b2542]/20 ring-1 ring-black/5">
+                <div class="sup-float sup-float-c sup-tile col-span-2 overflow-hidden rounded-3xl shadow-[0_22px_44px_-24px_rgb(15_23_42/0.3)] ring-1 ring-white/70">
                     <img src="{{ asset('images/storefront/categories/apparel.webp') }}" alt="" width="400" height="400" loading="lazy" decoding="async" class="aspect-square size-full object-cover">
                 </div>
-                <div class="absolute -bottom-4 left-4 flex items-center gap-3 rounded-2xl bg-white px-4 py-3 shadow-xl shadow-[#0b2542]/15 ring-1 ring-black/5 sm:-left-6">
-                    <span class="grid size-10 place-items-center rounded-xl bg-brand-100 text-brand-700">
+                <div class="sup-bob absolute -bottom-4 left-4 flex items-center gap-3 rounded-2xl bg-white/95 px-4 py-3 shadow-[0_18px_36px_-14px_rgb(15_23_42/0.25)] ring-1 ring-brand-100 backdrop-blur sm:-left-6">
+                    <span class="sup-badge-icon grid size-10 place-items-center rounded-xl bg-brand-100 text-brand-700">
                         @svg('heroicon-o-shield-check', 'size-5', ['aria-hidden' => 'true'])
                     </span>
                     <span class="text-sm leading-tight">

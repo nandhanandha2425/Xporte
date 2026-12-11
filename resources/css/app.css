@@ -1111,3 +1111,136 @@
     from { opacity: 0; transform: translateY(-6px) scale(.97); }
     to { opacity: 1; transform: none; }
 }
+
+/* Supplier band: drifting orange and white glows, floating photo tiles, a shine on the button. */
+.sup-orb {
+    position: absolute;
+    z-index: -10;
+    border-radius: 9999px;
+    filter: blur(64px);
+    pointer-events: none;
+}
+
+.sup-orb-a {
+    top: -8rem;
+    right: -6rem;
+    width: 30rem;
+    height: 30rem;
+    background: rgb(254 88 2 / .12);
+}
+
+.sup-orb-b {
+    bottom: -10rem;
+    left: -8rem;
+    width: 26rem;
+    height: 26rem;
+    background: rgb(251 146 60 / .14);
+}
+
+.sup-orb-c {
+    top: 30%;
+    left: 38%;
+    width: 18rem;
+    height: 18rem;
+    background: rgb(255 255 255 / .9);
+}
+
+.sup-gradient-text {
+    background: linear-gradient(100deg, var(--color-brand-700), var(--color-brand-500) 50%, var(--color-brand-700));
+    background-size: 200% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.sup-tile {
+    transition: box-shadow 400ms ease;
+}
+
+.sup-tile img {
+    transition: transform 900ms cubic-bezier(.22, 1, .36, 1);
+}
+
+.sup-tile:hover img {
+    transform: scale(1.07);
+}
+
+.sup-btn {
+    position: relative;
+    overflow: hidden;
+}
+
+.sup-btn::after {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / .28) 50%, transparent 70%);
+    content: '';
+    transform: translateX(-120%);
+}
+
+.sup-btn:hover::after {
+    transition: transform 800ms ease;
+    transform: translateX(120%);
+}
+
+.sup-btn-arrow {
+    transition: transform 260ms ease;
+}
+
+.sup-btn:hover .sup-btn-arrow {
+    transform: translateX(4px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .sup-orb-a { animation: storefront-drift 16s ease-in-out infinite; }
+    .sup-orb-b { animation: storefront-drift 20s ease-in-out -6s infinite reverse; }
+    .sup-orb-c { animation: sup-breathe 9s ease-in-out infinite; }
+    .sup-gradient-text { animation: sup-shimmer 6s linear infinite; }
+    .sup-float { animation: sup-float 7s ease-in-out infinite; }
+    .sup-float-b { animation-delay: -2.2s; animation-duration: 8s; }
+    .sup-float-c { animation-delay: -4.5s; animation-duration: 9s; }
+    .sup-bob { animation: sup-bob 5s ease-in-out infinite; }
+    .sup-rule { transform-origin: left; animation: sup-rule 1s cubic-bezier(.22, 1, .36, 1) .3s both; }
+
+    [data-reveal][data-reveal-ready]:not([data-in]) .sup-rule { animation: none; transform: scaleX(0); }
+
+    .sup-tick { animation: sup-pop 600ms cubic-bezier(.34, 1.56, .64, 1) both; animation-delay: calc(var(--i, 0) * 110ms + 500ms); }
+
+    [data-reveal][data-reveal-ready]:not([data-in]) .sup-tick { animation: none; transform: scale(0); }
+
+    .sup-badge-icon { animation: sup-ping 3.2s ease-in-out infinite; }
+}
+
+@keyframes sup-float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+}
+
+@keyframes sup-bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(6px); }
+}
+
+@keyframes sup-breathe {
+    0%, 100% { opacity: .55; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.2); }
+}
+
+@keyframes sup-shimmer {
+    to { background-position: -200% 0; }
+}
+
+@keyframes sup-rule {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+}
+
+@keyframes sup-pop {
+    from { transform: scale(0) rotate(-40deg); }
+    to { transform: scale(1) rotate(0); }
+}
+
+@keyframes sup-ping {
+    0%, 100% { box-shadow: 0 0 0 0 rgb(254 88 2 / .2); }
+    50% { box-shadow: 0 0 0 8px rgb(254 88 2 / 0); }
+}
