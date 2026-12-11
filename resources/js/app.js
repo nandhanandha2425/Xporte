@@ -1,5 +1,6 @@
 import './ux-global.js';
 import './ux-products.js';
+import './ux-inquiry.js';
 
 function prepareQuoteForm(container) {
     container.querySelectorAll('[data-quote-destination]').forEach(updateQuoteDestination);

@@ -106,20 +106,52 @@
     @endif
 
 
-    <section id="how-it-works" aria-labelledby="sourcing-steps-heading" class="scroll-mt-6 border-y border-slate-200 bg-white">
-        <div class="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-            <h2 id="sourcing-steps-heading" class="text-3xl font-bold tracking-[-0.04em] text-slate-950 sm:text-4xl">How XPORTE works</h2>
-            <ol class="mt-6 grid gap-3 sm:mt-8 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
-                @foreach ($process as [$icon, $title, $description])
-                    <li class="rounded-xl border border-slate-200 bg-slate-50 p-5 sm:p-6">
-                        <span class="inline-grid size-11 place-items-center rounded-full bg-brand-100 text-brand-800">
-                            @svg($icon, 'size-5', ['aria-hidden' => 'true'])
-                        </span>
-                        <h3 class="mt-4 font-bold text-slate-950">{{ $title }}</h3>
-                        <p class="mt-2 text-sm leading-relaxed text-slate-600">{{ $description }}</p>
-                    </li>
-                @endforeach
-            </ol>
+    {{--
+        "How XPORTE works": four steps joined by a line that draws itself and a light that travels along it. Icons pulse
+        in turn. Plain markup without JavaScript (the line is simply drawn); reveal and motion respect reduced motion.
+    --}}
+    <section id="how-it-works" aria-labelledby="sourcing-steps-heading" class="relative isolate scroll-mt-6 overflow-hidden border-y border-slate-200 bg-white">
+        <div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10">
+            <div class="flow-orb absolute -top-32 -right-24 size-96 rounded-full bg-brand-100/70 blur-3xl"></div>
+            <div class="absolute inset-0 bg-[radial-gradient(circle_at_1px_1px,rgb(15_23_42/0.06)_1px,transparent_0)] bg-[size:26px_26px] mask-[radial-gradient(ellipse_at_top_left,black,transparent_70%)]"></div>
+        </div>
+        <div class="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
+            <div data-reveal class="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+                <div class="storefront-reveal">
+                    <p class="text-xs font-bold tracking-[0.18em] text-brand-700 uppercase">Simple, guided sourcing</p>
+                    <h2 id="sourcing-steps-heading" class="mt-2 text-3xl font-bold tracking-[-0.04em] text-slate-950 sm:text-5xl">How XPORTE works</h2>
+                    <p class="mt-3 max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base">From your first showroom visit to a confirmed production run, in four clear steps.</p>
+                </div>
+                <a href="#inquiry" class="storefront-reveal group/brief inline-flex min-h-11 items-center gap-2 rounded-full bg-slate-950 px-5 text-sm font-semibold text-white shadow-lg shadow-slate-950/15 transition hover:bg-brand-700 motion-reduce:transition-none">
+                    Send your brief
+                    @svg('heroicon-o-arrow-down', 'size-4 transition-transform group-hover/brief:translate-y-0.5', ['aria-hidden' => 'true'])
+                </a>
+            </div>
+
+            <div data-reveal class="relative mt-10 sm:mt-12">
+                {{-- The connector: runs from the first step's icon to the last, behind the cards, so it shows in the gaps. --}}
+                <div aria-hidden="true" class="absolute top-[3.25rem] left-[3.25rem] hidden h-0.5 w-[calc(75%+0.9375rem)] -translate-y-1/2 rounded-full bg-slate-200 lg:block">
+                    <div class="flow-line h-full origin-left rounded-full bg-linear-to-r from-brand-600 via-brand-500 to-brand-200"></div>
+                    <span class="flow-dot absolute top-1/2 left-0 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-500 shadow-[0_0_0_4px_rgb(249_115_22/0.2),0_0_18px_4px_rgb(249_115_22/0.5)]"></span>
+                </div>
+
+                <ol class="relative grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                    @foreach ($process as $index => [$icon, $title, $description])
+                        <li class="storefront-reveal flow-step group/step relative">
+                            <div class="relative h-full overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition duration-300 group-hover/step:-translate-y-1.5 group-hover/step:border-brand-200 group-hover/step:shadow-xl group-hover/step:shadow-brand-900/10 motion-reduce:transition-none motion-reduce:group-hover/step:translate-y-0">
+                                <span aria-hidden="true" class="pointer-events-none absolute -top-3 right-3 text-8xl font-black tracking-tighter text-slate-100 transition duration-300 select-none group-hover/step:text-brand-100">{{ $index + 1 }}</span>
+                                <span class="relative grid size-14 place-items-center rounded-2xl bg-linear-to-br from-brand-500 to-brand-700 text-white shadow-lg shadow-brand-600/30 transition duration-300 group-hover/step:rotate-[-6deg] group-hover/step:scale-110 motion-reduce:transition-none motion-reduce:group-hover/step:transform-none">
+                                    <span aria-hidden="true" class="flow-ring absolute inset-0 rounded-2xl border-2 border-brand-500"></span>
+                                    @svg($icon, 'size-6', ['aria-hidden' => 'true'])
+                                </span>
+                                <p class="relative mt-5 text-xs font-bold tracking-[0.16em] text-brand-700 uppercase">Step {{ $index + 1 }}</p>
+                                <h3 class="relative mt-1 text-lg font-bold text-slate-950">{{ $title }}</h3>
+                                <p class="relative mt-2 text-sm leading-relaxed text-slate-600">{{ $description }}</p>
+                            </div>
+                        </li>
+                    @endforeach
+                </ol>
+            </div>
         </div>
     </section>
 

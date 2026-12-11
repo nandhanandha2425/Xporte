@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import './ux-global.css';
 @import './ux-products.css';
+@import './ux-inquiry.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
@@ -838,7 +839,7 @@
     pointer-events: none;
     opacity: 0;
     transition: opacity 0.4s ease;
-    background: conic-gradient(from var(--storefront-angle), transparent 0 62%, var(--color-brand-500) 80%, #fff 88%, transparent 100%);
+    background: conic-gradient(from var(--storefront-angle), transparent 0 62%, var(--color-brand-500, #f97316) 80%, #fff 88%, transparent 100%);
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
     mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
@@ -875,4 +876,65 @@
 @keyframes storefront-drift {
     0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
     50% { transform: translate3d(60px, 40px, 0) scale(1.15); }
+}
+
+/* "How XPORTE works": the connector draws itself, a light travels along it and each icon pulses in turn. */
+[data-reveal][data-reveal-ready]:not([data-in]) .flow-line {
+    transform: scaleX(0);
+}
+
+.flow-line {
+    transition: transform 1.8s cubic-bezier(0.22, 1, 0.36, 1) 0.3s;
+}
+
+.flow-dot {
+    opacity: 0;
+}
+
+.flow-ring {
+    opacity: 0;
+}
+
+.flow-step:nth-child(1) { --flow-delay: 0s; }
+.flow-step:nth-child(2) { --flow-delay: 0.9s; }
+.flow-step:nth-child(3) { --flow-delay: 1.8s; }
+.flow-step:nth-child(4) { --flow-delay: 2.7s; }
+
+/* A short vertical link between stacked steps on phones. */
+@media (max-width: 639px) {
+    .flow-step:not(:last-child)::after {
+        content: '';
+        position: absolute;
+        left: 3.25rem;
+        bottom: -1.25rem;
+        width: 2px;
+        height: 1.25rem;
+        background: linear-gradient(to bottom, #fb923c, #fed7aa);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    [data-in] .flow-dot {
+        animation: flow-travel 5.5s cubic-bezier(0.45, 0, 0.25, 1) 2s infinite;
+    }
+
+    [data-in] .flow-ring {
+        animation: flow-pulse 3.6s ease-out var(--flow-delay, 0s) infinite;
+    }
+
+    .flow-orb {
+        animation: storefront-drift 18s ease-in-out infinite;
+    }
+}
+
+@keyframes flow-travel {
+    0% { left: 0; opacity: 0; }
+    8% { opacity: 1; }
+    92% { opacity: 1; }
+    100% { left: 100%; opacity: 0; }
+}
+
+@keyframes flow-pulse {
+    0% { opacity: 0.9; transform: scale(1); }
+    35%, 100% { opacity: 0; transform: scale(1.45); }
 }
