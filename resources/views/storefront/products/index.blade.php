@@ -126,7 +126,9 @@
         </div>
     </div>
 
-    <div class="mx-auto grid max-w-7xl gap-6 px-4 py-6 sm:px-6 sm:py-8 lg:grid-cols-[15rem_minmax(0,1fr)] lg:px-8">
+    <div class="listing-surface relative isolate overflow-hidden">
+    <div aria-hidden="true" class="listing-orb"></div>
+    <div class="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:px-6 sm:py-10 lg:grid-cols-[15rem_minmax(0,1fr)] lg:px-8">
         <aside aria-labelledby="desktop-filter-heading" class="hidden self-start overflow-visible rounded-2xl border border-slate-200 bg-white p-5 shadow-sm shadow-slate-900/5 lg:block">
             <div class="mb-5 flex items-center justify-between gap-2 border-b border-slate-100 pb-4">
                 <h2 id="desktop-filter-heading" class="flex items-center gap-2 text-base font-bold">
@@ -144,21 +146,21 @@
         </aside>
 
         <section aria-labelledby="listing-results" class="min-w-0">
-            <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="relative z-20 mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white/80 px-4 py-3 shadow-sm shadow-slate-900/[0.03] backdrop-blur sm:px-5">
                 <div>
-                    <h2 id="listing-results" class="text-sm font-semibold text-slate-800 sm:text-base">{{ \App\Support\Storefront\Formats::number($products->total()) }} {{ Str::plural('product', $products->total()) }}</h2>
+                    <h2 id="listing-results" class="text-base font-bold text-slate-900 sm:text-lg">{{ \App\Support\Storefront\Formats::number($products->total()) }} {{ Str::plural('product', $products->total()) }}</h2>
                     @if ($showPrices && $products->isNotEmpty())
-                        <p class="mt-0.5 text-xs text-slate-600">Indicative prices per unit, excluding GST</p>
+                        <p class="mt-0.5 text-xs text-slate-500">Indicative prices per unit, excluding GST</p>
                         <x-storefront.currency-note class="mt-0.5" />
                     @endif
                 </div>
 
                 <div class="flex items-center gap-2">
-                    <button type="button" data-dialog-open="listing-filters" aria-haspopup="dialog" class="inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold hover:bg-slate-100 lg:hidden">
-                        @svg('heroicon-o-adjustments-horizontal', 'size-4', ['aria-hidden' => 'true'])
+                    <button type="button" data-dialog-open="listing-filters" aria-haspopup="dialog" class="inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-sm font-semibold transition hover:border-brand-500 hover:bg-brand-50 lg:hidden">
+                        @svg('heroicon-o-adjustments-horizontal', 'size-4 text-brand-600', ['aria-hidden' => 'true'])
                         Filters
                         @if ($chips !== [])
-                            <span class="rounded-full bg-brand-50 px-1.5 py-0.5 text-xs font-bold text-brand-800">{{ count($chips) }}</span>
+                            <span class="rounded-full bg-brand-600 px-1.5 py-0.5 text-xs font-bold text-white">{{ count($chips) }}</span>
                         @endif
                     </button>
 
@@ -167,11 +169,13 @@
                             <input type="hidden" name="{{ $key }}" value="{{ $value }}">
                         @endforeach
                         <label for="listing-sort" class="sr-only">Sort by</label>
-                        <select id="listing-sort" name="sort" class="h-11 max-w-[9rem] rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-900 sm:max-w-none">
-                            @foreach ($sortOptions as $value => $label)
-                                <option value="{{ $value }}" @selected(($filters['sort'] ?? 'recommended') === $value)>{{ $label }}</option>
-                            @endforeach
-                        </select>
+                        <div class="fpick-sort">
+                            <select id="listing-sort" name="sort" data-picker data-picker-prefix="Sort by" class="h-11 max-w-[9rem] rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-sm text-slate-900 sm:max-w-none">
+                                @foreach ($sortOptions as $value => $label)
+                                    <option value="{{ $value }}" @selected(($filters['sort'] ?? 'recommended') === $value)>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </div>
                         <button type="submit" data-autosubmit-button class="size-11 cursor-pointer rounded-lg border border-slate-300 bg-white text-sm font-semibold hover:bg-slate-100" aria-label="Apply sort">Sort</button>
                     </form>
                 </div>
@@ -212,6 +216,7 @@
                 @endif
             @endif
         </section>
+    </div>
     </div>
 
     <dialog id="listing-filters" aria-labelledby="listing-filters-title" class="fixed inset-x-0 top-auto bottom-0 m-0 max-h-[85dvh] w-full max-w-none overscroll-contain rounded-t-2xl bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-950/50 lg:hidden">

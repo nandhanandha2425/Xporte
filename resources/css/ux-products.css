@@ -617,3 +617,67 @@ dialog .fpick-panel {
     from { opacity: 0; transform: translateY(-5px) scale(.98); }
     to { opacity: 1; transform: none; }
 }
+
+/* The sort picker sits in the results toolbar: a compact button with a muted prefix and a right-aligned list. */
+.fpick-compact .fpick-button {
+    min-height: 2.75rem;
+    min-width: 13.5rem;
+    background: var(--color-slate-50);
+}
+
+.fpick-prefix {
+    flex: none;
+    color: var(--color-slate-500);
+    font-size: .8125rem;
+}
+
+.fpick-prefix::after {
+    content: ':';
+}
+
+.fpick-compact .fpick-value {
+    font-weight: 700;
+}
+
+.fpick-compact .fpick-panel {
+    left: auto;
+    width: 15rem;
+}
+
+/* The page behind the listing: a cool white that warms towards the footer, with a soft glow and a fine dot grid. */
+.listing-surface {
+    background: linear-gradient(180deg, #f3f5f9 0%, #fbfbfd 38%, #fff7ee 100%);
+}
+
+.listing-surface::before {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image: radial-gradient(circle at 1px 1px, rgb(15 37 66 / .07) 1px, transparent 0);
+    background-size: 26px 26px;
+    content: '';
+    -webkit-mask-image: linear-gradient(to bottom, black, transparent 55%);
+    mask-image: linear-gradient(to bottom, black, transparent 55%);
+}
+
+.listing-orb {
+    position: absolute;
+    z-index: -1;
+    top: -10rem;
+    right: -8rem;
+    width: 30rem;
+    height: 30rem;
+    border-radius: 9999px;
+    background: rgb(254 88 2 / .07);
+    filter: blur(70px);
+}
+
+@media (max-width: 639px) {
+    .fpick-compact .fpick-button {
+        min-width: 0;
+    }
+
+    .fpick-prefix {
+        display: none;
+    }
+}

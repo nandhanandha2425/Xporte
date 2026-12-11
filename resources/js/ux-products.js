@@ -474,7 +474,7 @@ function buildPicker(select) {
     const label = select.id ? document.querySelector(`label[for="${select.id}"]`) : null;
     const searchable = select.options.length > 7;
     const wrapper = document.createElement('div');
-    wrapper.className = 'fpick';
+    wrapper.className = select.dataset.pickerPrefix ? 'fpick fpick-compact' : 'fpick';
     select.before(wrapper);
     wrapper.append(select);
     select.classList.add('fpick-native');
@@ -487,6 +487,12 @@ function buildPicker(select) {
     button.id = `fpick-${pickerSequence}`;
     button.setAttribute('aria-haspopup', 'listbox');
     button.setAttribute('aria-expanded', 'false');
+    if (select.dataset.pickerPrefix) {
+        const prefix = document.createElement('span');
+        prefix.className = 'fpick-prefix';
+        prefix.textContent = select.dataset.pickerPrefix;
+        button.append(prefix);
+    }
     const value = document.createElement('span');
     value.className = 'fpick-value';
     value.id = `fpick-${pickerSequence}-value`;
