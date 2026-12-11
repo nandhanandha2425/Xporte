@@ -19,16 +19,13 @@
     </x-slot:meta>
 
     <div class="border-b border-slate-200 bg-white">
-        <div class="mx-auto max-w-7xl px-4 pt-5 sm:px-6 lg:px-8">
-            <x-storefront.breadcrumbs :items="$breadcrumbs" />
-        </div>
         @if ($spotlight)
             @php
                 $featured = $spotlight['supplier'];
                 $featuredCover = isset($featured->showroomImages[0]) ? ['url' => $featured->showroomImages[0]] : ($spotlight['summary']['cover'] ?? null);
             @endphp
         @endif
-        <section class="relative isolate mt-5 overflow-hidden bg-[#071524] text-white">
+        <section class="relative isolate overflow-hidden bg-[#071524] text-white">
             @if ($spotlight && $featuredCover)
                 <img src="{{ $featuredCover['url'] }}" alt="" width="{{ $featuredCover['width'] ?? 1200 }}" height="{{ $featuredCover['height'] ?? 640 }}" fetchpriority="high" class="pbanner-img absolute inset-0 -z-30 h-full w-full object-cover object-center md:object-right">
             @endif
@@ -37,7 +34,10 @@
             <div aria-hidden="true" class="pbanner-orb pbanner-orb-a"></div>
             <div aria-hidden="true" class="pbanner-orb pbanner-orb-b"></div>
             <div aria-hidden="true" class="absolute inset-0 -z-10 bg-[linear-gradient(rgb(255_255_255/0.04)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255/0.04)_1px,transparent_1px)] [background-size:56px_56px] [mask-image:linear-gradient(to_right,black,transparent_75%)]"></div>
-            <div class="mx-auto flex min-h-64 max-w-7xl flex-col justify-center gap-7 px-4 py-10 sm:min-h-80 sm:px-6 lg:flex-row lg:items-end lg:justify-between lg:px-8">
+            <div class="mx-auto flex min-h-64 max-w-7xl flex-col justify-center gap-7 px-4 pt-16 pb-10 sm:min-h-80 sm:px-6 sm:pt-12 sm:pb-8 lg:flex-row lg:items-end lg:justify-between lg:px-8">
+                <div class="absolute inset-x-0 top-4">
+                    <x-storefront.breadcrumbs :items="$breadcrumbs" dark class="pbanner-in mx-auto max-w-7xl px-4 sm:px-6 lg:px-8" />
+                </div>
                 <div class="max-w-xl">
                     <p class="pbanner-in mb-3 inline-flex items-center gap-2 text-xs font-bold tracking-[0.2em] text-brand-200 uppercase">
                         <span class="h-px w-8 bg-brand-500" aria-hidden="true"></span>
