@@ -43,7 +43,7 @@ services:
     # restarting with Render stuck on "SERVICE WAKING UP" and no error visible from outside; booting anyway surfaces
     # the failure in the log and the app answers, which is what makes it diagnosable. Production must use
     # preDeployCommand (paid) and refuse to serve on a failed migration.
-    dockerCommand: sh -c "echo '[1/3] migrate'; php artisan migrate --force --no-interaction || echo 'MIGRATION FAILED - see the lines above'; echo '[2/3] permissions'; php artisan app:sync-permissions --no-interaction || echo 'PERMISSIONS FAILED - see the lines above'; echo '[3/3] serve on port' $PORT; exec php -S 0.0.0.0:$PORT -t public public/index.php"
+    dockerCommand: /usr/local/bin/render-start
     envVars:
       - key: APP_NAME
         value: XPORTE

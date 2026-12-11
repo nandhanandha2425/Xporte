@@ -11,6 +11,7 @@
 !docker/php/conf.d/
 !docker/php/install-runtime.sh
 !docker/php/marketplace.apache.conf
+!docker/php/render-start.sh
 !docker/office/render.sh
 !artisan
 !NOTICE
