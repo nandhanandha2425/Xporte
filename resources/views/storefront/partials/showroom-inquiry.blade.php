@@ -144,9 +144,9 @@
                             <select id="inquiry-category" name="category" required @error('category', 'showroomInquiry') aria-invalid="true" aria-describedby="inquiry-category-error" @enderror class="inquiry-input">
                                 <option value="">Select a product category</option>
                                 @foreach ($inquiryCatalog->categoryTree() as $group)
-                                    <option value="{{ $group['category']->slug }}" @selected($inquiryCategory === $group['category']->slug)>{{ $group['category']->name }}</option>
+                                    <option value="{{ $group['category']->slug }}" data-group="{{ $group['category']->name }}" data-thumb="{{ file_exists(public_path('images/storefront/categories/'.$group['category']->slug.'.webp')) ? asset('images/storefront/categories/'.$group['category']->slug.'.webp') : '' }}" @selected($inquiryCategory === $group['category']->slug)>{{ $group['category']->name }}</option>
                                     @foreach ($group['children'] as $child)
-                                        <option value="{{ $child->slug }}" @selected($inquiryCategory === $child->slug)>{{ $group['category']->name }} / {{ $child->name }}</option>
+                                        <option value="{{ $child->slug }}" data-group="{{ $group['category']->name }}" data-child="{{ $child->name }}" @selected($inquiryCategory === $child->slug)>{{ $group['category']->name }} / {{ $child->name }}</option>
                                     @endforeach
                                 @endforeach
                                 <option value="{{ $inquiryUnsureCategory }}" @selected($inquiryCategory === $inquiryUnsureCategory)>Other or not sure yet</option>
