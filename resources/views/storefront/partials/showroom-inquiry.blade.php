@@ -21,9 +21,9 @@
     $inquiryUser = auth()->user();
     $inquiryDefaults = $inquiryUser?->isCustomer() ? ['name' => $inquiryUser->name, 'email' => $inquiryUser->email] : [];
     $inquiryFields = [
-        ['name', 'Full name', 'text', 'name', 120, true, ''],
-        ['company', 'Company name', 'text', 'organization', 160, true, ''],
-        ['email', 'Email address', 'email', 'email', 255, true, ''],
+        ['name', 'Full name', 'text', 'name', 120, true, 'e.g. Alex Morgan'],
+        ['company', 'Company name', 'text', 'organization', 160, true, 'e.g. Northwind Apparel Ltd'],
+        ['email', 'Email address', 'email', 'email', 255, true, 'you@company.com'],
         ['phone', 'Phone number', 'tel', 'tel', 20, true, 'Include your country code'],
         ['quantity', 'Estimated quantity', 'text', 'off', 80, false, 'e.g. 500 pieces'],
         ['target_price', 'Target price range', 'text', 'off', 100, false, 'e.g. USD 8–12 per unit'],
