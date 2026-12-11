@@ -360,6 +360,7 @@
                                 @endforeach
                             </ul>
                         @endif
+                        <x-storefront.currency-switcher id="currency-footer" dark class="mt-6" />
                     </div>
                     <div class="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-4 lg:contents">
                         @foreach ($footerLinks as $heading => $links)
@@ -381,23 +382,20 @@
         @endunless
 
         <div class="border-t border-white/10 bg-black/20 backdrop-blur-sm">
-            <div class="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-5 text-sm text-slate-400 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-                <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
-                    <p>&copy; {{ now()->year }} {{ $siteName }}. All rights reserved.</p>
-                    @unless ($isPreview)
-                        <x-storefront.currency-switcher id="currency-footer" dark />
-                    @endunless
+            <div class="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-5 text-sm text-slate-400 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:gap-8 lg:px-8">
+                <p class="leading-relaxed">&copy; {{ now()->year }} {{ $siteName }}. All Rights Reserved. <span aria-hidden="true" class="mx-1.5 text-white/25">|</span> Designed &amp; Developed by <span class="font-semibold text-slate-200">The Website Makers</span></p>
+                <div class="flex flex-wrap items-center gap-x-6 gap-y-3 lg:pr-20">
+                    <nav aria-label="Legal" class="flex flex-wrap items-center gap-x-5 gap-y-2">
+                        <a href="{{ route('storefront.terms') }}" class="transition-colors hover:text-white">Terms of use</a>
+                        <a href="{{ route('storefront.privacy') }}" class="transition-colors hover:text-white">Privacy policy</a>
+                        @if ($user?->isCustomer())
+                            <form method="POST" action="{{ route('logout') }}">
+                                @csrf
+                                <button type="submit" class="cursor-pointer hover:text-white">Sign out</button>
+                            </form>
+                        @endif
+                    </nav>
                 </div>
-                <nav aria-label="Legal" class="flex flex-wrap items-center gap-x-5 gap-y-2 lg:pr-20">
-                    <a href="{{ route('storefront.terms') }}" class="transition-colors hover:text-white">Terms of use</a>
-                    <a href="{{ route('storefront.privacy') }}" class="transition-colors hover:text-white">Privacy policy</a>
-                    @if ($user?->isCustomer())
-                        <form method="POST" action="{{ route('logout') }}">
-                            @csrf
-                            <button type="submit" class="cursor-pointer hover:text-white">Sign out</button>
-                        </form>
-                    @endif
-                </nav>
             </div>
         </div>
     </footer>
