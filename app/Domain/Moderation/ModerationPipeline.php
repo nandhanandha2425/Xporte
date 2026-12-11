@@ -38,7 +38,11 @@ final class ModerationPipeline
             throw new RejectedUpload('Only JPEG, PNG and WebP images can be uploaded on this server. Convert the document to an image or contact us for another way to send it.');
         }
 
-        $this->malware->requireClean($source);
+        // Shared hosting and the Render preview run no ClamAV daemon. Only images get this far there, and they are
+        // re-encoded by GD (which discards anything that is not pixels) and always held for staff approval below.
+        if (Dialect::hasModerationTooling()) {
+            $this->malware->requireClean($source);
+        }
 
         // A showroom clip. Nothing here can decode video frames, so the file is scanned for malware and its container
         // is verified, but its contents are never inspected. It is always handed to staff rather than auto-approved.
