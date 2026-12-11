@@ -48,8 +48,8 @@ it('shows rupees only, with no currency menu, until an admin sets a rate', funct
 it('shows prices in the chosen currency, with a note, and keeps rupee filters in rupees', function () {
     setDisplayRates(['USD' => '84.00', 'EUR' => '91.00', 'bad' => '1', 'GBP' => '0', 'INR' => '1']);
 
-    $page = visitor($this)->get('/products')->assertOk()->assertSee(['name="currency"', '<option value="USD"', '<option value="EUR"'], false);
-    expect($page->getContent())->not->toContain('<option value="GBP"')->not->toContain('<option value="bad"')->not->toContain('<option value="INR" selected>USD');
+    $page = visitor($this)->get('/products')->assertOk()->assertSee(['name="currency" value="USD"', 'name="currency" value="EUR"'], false);
+    expect($page->getContent())->not->toContain('name="currency" value="GBP"')->not->toContain('name="currency" value="bad"');
 
     $response = $this->from('/products')->post('/currency', ['currency' => 'USD'])->assertRedirect('/products')->assertCookie('currency', 'USD');
     $cookie = collect($response->headers->getCookies())->first(fn ($cookie) => $cookie->getName() === 'currency');
