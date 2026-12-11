@@ -9,11 +9,17 @@
  */
 
 $root = '/app/public';
+// public/storage is a symlink to the published uploads, so a file under it resolves outside public/.
+$roots = [$root.'/', '/app/storage/app/public/'];
 $path = rawurldecode((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH));
 $file = realpath($root.$path);
 
-if ($path !== '/' && $file !== false && is_file($file) && str_starts_with($file, $root.'/') && ! str_ends_with($file, '.php')) {
-    return false;
+if ($path !== '/' && $file !== false && is_file($file) && ! str_ends_with($file, '.php')) {
+    foreach ($roots as $allowed) {
+        if (str_starts_with($file, $allowed)) {
+            return false;
+        }
+    }
 }
 
 require $root.'/index.php';
