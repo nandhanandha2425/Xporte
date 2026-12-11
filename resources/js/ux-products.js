@@ -452,9 +452,235 @@ function initFeatured() {
 
 document.addEventListener('livewire:navigating', () => stopFeatured?.());
 
+
+// Filter dropdowns: select[data-picker] keeps submitting the form, but is replaced on screen by a styled, searchable list.
+const pickerInputs = new WeakSet();
+let pickerSequence = 0;
+const CHECK_SVG = '<svg class="fpick-check" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M16.7 5.3a1 1 0 0 1 0 1.4l-7.5 7.5a1 1 0 0 1-1.4 0L3.3 9.7a1 1 0 1 1 1.4-1.4l3.8 3.8 6.8-6.8a1 1 0 0 1 1.4 0Z" clip-rule="evenodd"/></svg>';
+const CHEVRON_SVG = '<svg class="fpick-chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.2 7.7a1 1 0 0 1 1.4 0L10 11l3.4-3.3a1 1 0 1 1 1.4 1.4l-4.1 4a1 1 0 0 1-1.4 0l-4.1-4a1 1 0 0 1 0-1.4Z" clip-rule="evenodd"/></svg>';
+const SEARCH_SVG = '<svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M9 3a6 6 0 1 0 3.7 10.7l3.3 3.3a1 1 0 0 0 1.4-1.4l-3.3-3.3A6 6 0 0 0 9 3Zm-4 6a4 4 0 1 1 8 0 4 4 0 0 1-8 0Z" clip-rule="evenodd"/></svg>';
+
+function closePickers(except = null) {
+    document.querySelectorAll('.fpick[data-open]').forEach((picker) => {
+        if (picker !== except) {
+            picker.dispatchEvent(new CustomEvent('fpick:close'));
+        }
+    });
+}
+
+function buildPicker(select) {
+    pickerInputs.add(select);
+    pickerSequence += 1;
+    const label = select.id ? document.querySelector(`label[for="${select.id}"]`) : null;
+    const searchable = select.options.length > 7;
+    const wrapper = document.createElement('div');
+    wrapper.className = 'fpick';
+    select.before(wrapper);
+    wrapper.append(select);
+    select.classList.add('fpick-native');
+    select.tabIndex = -1;
+    select.setAttribute('aria-hidden', 'true');
+
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'fpick-button';
+    button.id = `fpick-${pickerSequence}`;
+    button.setAttribute('aria-haspopup', 'listbox');
+    button.setAttribute('aria-expanded', 'false');
+    const value = document.createElement('span');
+    value.className = 'fpick-value';
+    value.id = `fpick-${pickerSequence}-value`;
+    button.append(value);
+    button.insertAdjacentHTML('beforeend', CHEVRON_SVG);
+    if (label) {
+        label.setAttribute('for', button.id);
+        label.id ||= `fpick-${pickerSequence}-label`;
+        button.setAttribute('aria-labelledby', `${label.id} ${value.id}`);
+    }
+
+    const panel = document.createElement('div');
+    panel.className = 'fpick-panel';
+    panel.hidden = true;
+    let search = null;
+    if (searchable) {
+        const bar = document.createElement('div');
+        bar.className = 'fpick-search';
+        bar.insertAdjacentHTML('beforeend', SEARCH_SVG);
+        search = document.createElement('input');
+        search.type = 'text';
+        search.autocomplete = 'off';
+        search.placeholder = select.dataset.pickerSearch || 'Search';
+        search.setAttribute('aria-label', select.dataset.pickerSearch || 'Search options');
+        bar.append(search);
+        panel.append(bar);
+    }
+    const list = document.createElement('div');
+    list.className = 'fpick-list';
+    list.setAttribute('role', 'listbox');
+    panel.append(list);
+    const empty = document.createElement('p');
+    empty.className = 'fpick-empty';
+    empty.textContent = 'No matches';
+    empty.hidden = true;
+    panel.append(empty);
+
+    const items = [];
+    [...select.options].forEach((option) => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'fpick-option';
+        item.tabIndex = -1;
+        item.setAttribute('role', 'option');
+        item.dataset.value = option.value;
+        const text = option.textContent.trim();
+        const split = text.split(' / ');
+        const isChild = split.length === 2;
+        const nextIsChild = select.options[option.index + 1]?.textContent.includes(' / ') && select.options[option.index + 1].textContent.startsWith(`${text} / `);
+        if (isChild) {
+            item.dataset.child = '';
+        } else if (nextIsChild) {
+            item.dataset.parent = '';
+        }
+        const span = document.createElement('span');
+        span.className = 'fpick-option-text';
+        span.textContent = isChild ? split[1] : text;
+        item.append(span);
+        item.insertAdjacentHTML('beforeend', CHECK_SVG);
+        item.dataset.search = text.toLowerCase();
+        list.append(item);
+        items.push(item);
+    });
+
+    wrapper.append(button, panel);
+
+    const visible = () => items.filter((item) => !item.hidden);
+    const sync = () => {
+        const option = select.selectedOptions[0];
+        value.textContent = option ? option.textContent.trim() : '';
+        wrapper.toggleAttribute('data-empty', !option || option.value === '');
+        items.forEach((item) => item.setAttribute('aria-selected', String(option !== undefined && item.dataset.value === option.value)));
+    };
+    const close = (restore = false) => {
+        if (panel.hidden) {
+            return;
+        }
+        panel.hidden = true;
+        panel.classList.remove('fpick-up');
+        wrapper.removeAttribute('data-open');
+        button.setAttribute('aria-expanded', 'false');
+        if (restore) {
+            button.focus();
+        }
+    };
+    const open = () => {
+        closePickers(wrapper);
+        panel.hidden = false;
+        wrapper.setAttribute('data-open', '');
+        button.setAttribute('aria-expanded', 'true');
+        if (search) {
+            search.value = '';
+            items.forEach((item) => { item.hidden = false; });
+            empty.hidden = true;
+        }
+        const anchor = wrapper.getBoundingClientRect();
+        const below = window.innerHeight - anchor.bottom - 24;
+        const above = anchor.top - 24;
+        const inSheet = wrapper.closest('dialog') !== null;
+        const up = !inSheet && below < 200 && above > below;
+        panel.classList.toggle('fpick-up', up);
+        panel.style.setProperty('--fpick-max', `${inSheet ? 224 : Math.max(Math.min(up ? above - 56 : below - 56, 260), 120)}px`);
+        const selected = items.find((item) => item.getAttribute('aria-selected') === 'true');
+        if (search && !inSheet) {
+            search.focus({preventScroll: true});
+        } else {
+            (selected ?? items[0])?.focus({preventScroll: true});
+        }
+        selected?.scrollIntoView({block: 'center'});
+    };
+    const choose = (item) => {
+        select.value = item.dataset.value;
+        select.dispatchEvent(new Event('input', {bubbles: true}));
+        select.dispatchEvent(new Event('change', {bubbles: true}));
+        sync();
+        close(true);
+    };
+
+    button.addEventListener('click', () => (panel.hidden ? open() : close()));
+    button.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            open();
+        }
+    });
+    list.addEventListener('click', (event) => {
+        const item = event.target instanceof Element ? event.target.closest('[role="option"]') : null;
+        if (item) {
+            choose(item);
+        }
+    });
+    search?.addEventListener('input', () => {
+        const term = search.value.trim().toLowerCase();
+        items.forEach((item) => { item.hidden = term !== '' && !item.dataset.search.includes(term); });
+        empty.hidden = visible().length > 0;
+    });
+    panel.addEventListener('keydown', (event) => {
+        const shown = visible();
+        const index = shown.indexOf(document.activeElement);
+        const go = (next) => {
+            event.preventDefault();
+            const target = shown[Math.max(0, Math.min(shown.length - 1, next))];
+            target?.focus({preventScroll: true});
+            target?.scrollIntoView({block: 'nearest'});
+        };
+        if (event.key === 'ArrowDown') {
+            go(index + 1);
+        } else if (event.key === 'ArrowUp') {
+            if (index <= 0 && search) {
+                event.preventDefault();
+                search.focus();
+            } else {
+                go(index - 1);
+            }
+        } else if (event.key === 'Home' && event.target !== search) {
+            go(0);
+        } else if (event.key === 'End' && event.target !== search) {
+            go(shown.length - 1);
+        } else if (event.key === 'Enter' && event.target === search) {
+            event.preventDefault();
+            shown[0]?.click();
+        } else if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            close(true);
+        } else if (event.key === 'Tab') {
+            close();
+        }
+    });
+    wrapper.addEventListener('fpick:close', () => close());
+    select.addEventListener('change', sync);
+    sync();
+}
+
+function preparePickers() {
+    document.querySelectorAll('select[data-picker]').forEach((select) => {
+        if (!pickerInputs.has(select)) {
+            buildPicker(select);
+        }
+    });
+}
+
+document.addEventListener('pointerdown', (event) => {
+    if (event.target instanceof Element && !event.target.closest('.fpick')) {
+        closePickers();
+    }
+});
+document.addEventListener('livewire:navigating', () => closePickers());
+
 document.addEventListener('livewire:navigated', () => {
     prepareProducts();
     initFeatured();
+    preparePickers();
 });
 prepareProducts();
 initFeatured();
+preparePickers();

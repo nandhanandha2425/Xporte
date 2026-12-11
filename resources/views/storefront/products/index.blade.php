@@ -127,9 +127,15 @@
     </div>
 
     <div class="mx-auto grid max-w-7xl gap-6 px-4 py-6 sm:px-6 sm:py-8 lg:grid-cols-[15rem_minmax(0,1fr)] lg:px-8">
-        <aside aria-labelledby="desktop-filter-heading" class="hidden self-start rounded-xl border border-slate-200 bg-white p-5 lg:block">
-            <div class="mb-5 flex items-center justify-between gap-2 border-b border-slate-200 pb-4">
-                <h2 id="desktop-filter-heading" class="text-base font-bold">Filters</h2>
+        <aside aria-labelledby="desktop-filter-heading" class="hidden self-start overflow-visible rounded-2xl border border-slate-200 bg-white p-5 shadow-sm shadow-slate-900/5 lg:block">
+            <div class="mb-5 flex items-center justify-between gap-2 border-b border-slate-100 pb-4">
+                <h2 id="desktop-filter-heading" class="flex items-center gap-2 text-base font-bold">
+                    <span class="grid size-8 place-items-center rounded-lg bg-brand-50 text-brand-700">@svg('heroicon-o-funnel', 'size-4', ['aria-hidden' => 'true'])</span>
+                    Filters
+                    @if ($chips !== [])
+                        <span class="rounded-full bg-brand-600 px-2 py-0.5 text-xs font-bold text-white tabular-nums">{{ count($chips) }}</span>
+                    @endif
+                </h2>
                 @if ($chips !== [])
                     <a href="{{ $clearFilters }}" class="text-sm font-semibold text-brand-700 hover:underline" wire:navigate>Clear all</a>
                 @endif

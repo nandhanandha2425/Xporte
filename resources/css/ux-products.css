@@ -323,3 +323,297 @@
         }
     }
 }
+
+/* Filters panel: chips, a toggle switch, prefixed inputs and a custom picker in place of the native selects. */
+.filter-input {
+    transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.filter-input:focus {
+    box-shadow: 0 0 0 3px rgb(254 88 2 / .14);
+}
+
+.filter-chip {
+    cursor: pointer;
+}
+
+.filter-chip {
+    display: block;
+}
+
+.filter-chip > span {
+    display: flex;
+    min-height: 2.5rem;
+    align-items: center;
+    border: 1px solid var(--color-slate-200);
+    border-radius: .75rem;
+    background: var(--color-slate-50);
+    padding: 0 .9rem;
+    color: var(--color-slate-700);
+    font-size: .8125rem;
+    font-weight: 600;
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+
+.filter-chip:hover > span {
+    border-color: var(--color-brand-500);
+    background: var(--color-brand-50);
+}
+
+.filter-chip > input:checked + span {
+    border-color: transparent;
+    background: linear-gradient(135deg, var(--color-brand-500), var(--color-brand-700));
+    color: #fff;
+    box-shadow: 0 8px 14px -8px rgb(207 67 0 / .7);
+}
+
+.filter-chip > input:focus-visible + span,
+.filter-switch:has(input:focus-visible) {
+    outline: 2px solid var(--color-brand-600);
+    outline-offset: 2px;
+}
+
+.filter-switch {
+    transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.filter-switch:hover {
+    border-color: var(--color-brand-500);
+    background: var(--color-brand-50);
+}
+
+.filter-switch-track {
+    position: relative;
+    flex: none;
+    width: 2.5rem;
+    height: 1.4rem;
+    border-radius: 9999px;
+    background: var(--color-slate-300);
+    transition: background-color 220ms ease;
+}
+
+.filter-switch-thumb {
+    position: absolute;
+    top: .2rem;
+    left: .2rem;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 9999px;
+    background: #fff;
+    box-shadow: 0 1px 3px rgb(0 0 0 / .3);
+    transition: transform 260ms cubic-bezier(.34, 1.56, .64, 1);
+}
+
+.filter-switch input:checked ~ .filter-switch-track {
+    background: linear-gradient(135deg, var(--color-brand-500), var(--color-brand-700));
+}
+
+.filter-switch input:checked ~ .filter-switch-track .filter-switch-thumb {
+    transform: translateX(1.1rem);
+}
+
+/* The picker (built by ux-products.js from select[data-picker]); the select stays in the form as the real field. */
+.fpick {
+    position: relative;
+}
+
+.fpick-native {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.fpick-button {
+    display: flex;
+    width: 100%;
+    min-height: 2.75rem;
+    cursor: pointer;
+    align-items: center;
+    gap: .6rem;
+    border: 1px solid var(--color-slate-200);
+    border-radius: .75rem;
+    background: var(--color-slate-50);
+    padding: 0 .75rem 0 .9rem;
+    color: var(--color-slate-900);
+    font-size: .875rem;
+    text-align: left;
+    transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+
+@media (min-width: 1024px) {
+    .fpick-button {
+        min-height: 2.5rem;
+    }
+}
+
+.fpick-button:hover,
+.fpick[data-open] .fpick-button {
+    border-color: var(--color-brand-500);
+    background: #fff;
+}
+
+.fpick[data-open] .fpick-button {
+    box-shadow: 0 0 0 3px rgb(254 88 2 / .14);
+}
+
+.fpick-value {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fpick[data-empty] .fpick-value {
+    color: var(--color-slate-500);
+}
+
+.fpick-chevron {
+    width: 1rem;
+    height: 1rem;
+    flex: none;
+    color: var(--color-slate-400);
+    transition: transform 220ms ease;
+}
+
+.fpick[data-open] .fpick-chevron {
+    transform: rotate(180deg);
+    color: var(--color-brand-600);
+}
+
+.fpick-panel {
+    position: absolute;
+    z-index: 40;
+    top: calc(100% + .4rem);
+    right: 0;
+    left: 0;
+    overflow: hidden;
+    border: 1px solid var(--color-slate-200);
+    border-radius: .9rem;
+    background: #fff;
+    box-shadow: 0 22px 44px -14px rgb(15 23 42 / .3), 0 0 0 1px rgb(15 23 42 / .03);
+}
+
+.fpick-panel[hidden] {
+    display: none;
+}
+
+.fpick-panel.fpick-up {
+    top: auto;
+    bottom: calc(100% + .4rem);
+}
+
+.fpick-search {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    border-bottom: 1px solid var(--color-slate-100);
+    padding: .55rem .75rem;
+    color: var(--color-slate-400);
+}
+
+.fpick-search input {
+    width: 100%;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    font-size: .875rem;
+    color: var(--color-slate-900);
+    outline: 0;
+}
+
+.fpick-list {
+    max-height: var(--fpick-max, 15rem);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: .35rem;
+    scrollbar-width: thin;
+}
+
+.fpick-option {
+    display: flex;
+    width: 100%;
+    min-height: 2.5rem;
+    cursor: pointer;
+    align-items: center;
+    gap: .5rem;
+    border-radius: .55rem;
+    padding: .35rem .6rem;
+    color: var(--color-slate-800);
+    font-size: .875rem;
+    text-align: left;
+    transition: background-color 120ms ease, color 120ms ease;
+}
+
+.fpick-option[data-child] {
+    margin-left: .9rem;
+    padding-left: .85rem;
+    border-left: 2px solid var(--color-slate-100);
+    border-radius: 0 .55rem .55rem 0;
+    font-size: .8125rem;
+}
+
+.fpick-option[data-parent] {
+    font-weight: 700;
+}
+
+.fpick-option:hover,
+.fpick-option:focus-visible {
+    background: var(--color-brand-50);
+    color: var(--color-brand-800);
+    outline: 0;
+}
+
+.fpick-option[aria-selected='true'] {
+    background: var(--color-brand-50);
+    color: var(--color-brand-800);
+    font-weight: 700;
+}
+
+.fpick-option[aria-selected='true'] .fpick-check {
+    opacity: 1;
+    transform: scale(1);
+}
+
+.fpick-option-text {
+    min-width: 0;
+    flex: 1;
+}
+
+.fpick-check {
+    width: 1rem;
+    height: 1rem;
+    flex: none;
+    color: var(--color-brand-600);
+    opacity: 0;
+    transform: scale(.4);
+    transition: opacity 160ms ease, transform 220ms cubic-bezier(.34, 1.56, .64, 1);
+}
+
+.fpick-empty {
+    padding: .9rem;
+    color: var(--color-slate-500);
+    font-size: .8125rem;
+    text-align: center;
+}
+
+/* Inside the filter sheet the list opens in the flow of the page, so the sheet's scroll area never clips it. */
+dialog .fpick-panel {
+    position: static;
+    margin-top: .4rem;
+    box-shadow: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .fpick-panel:not([hidden]) {
+        animation: fpick-in 180ms cubic-bezier(.22, 1, .36, 1);
+        transform-origin: top center;
+    }
+}
+
+@keyframes fpick-in {
+    from { opacity: 0; transform: translateY(-5px) scale(.98); }
+    to { opacity: 1; transform: none; }
+}
